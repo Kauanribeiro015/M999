@@ -41,7 +41,7 @@ public partial class MainWindow
         return c;
     }
 
-    static TextBlock Label(string text, double size = 13.5, bool center = false) => new()
+    static TextBlock Label(string text, double size = 13, bool center = false) => new()
     {
         Text = text,
         FontSize = size,
@@ -50,7 +50,7 @@ public partial class MainWindow
         TextAlignment = center ? TextAlignment.Center : TextAlignment.Left,
         VerticalAlignment = VerticalAlignment.Center
     };
-    static TextBlock Put(Canvas p, string text, double x, double y, double w, double h = 24, double size = 13.5, bool center = false)
+    static TextBlock Put(Canvas p, string text, double x, double y, double w, double h = 24, double size = 13, bool center = false)
     {
         var label = Label(text, size, center);
         At(p, new Border { Child = label }, x, y, w, h);
@@ -127,7 +127,7 @@ public partial class MainWindow
             Height = 486,
             Background = Brushes.Black
         };
-        Host.Children.Add(new Border { Child = panel, BorderBrush = Red, BorderThickness = new Thickness(1) });
+        Host.Children.Add(new Border { Child = panel, BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) });
         return panel;
     }
 
@@ -136,11 +136,12 @@ public partial class MainWindow
     {
         string[] items = entries.ToArray();
         Grid g = Pair("Control/" + (white ? "combox_normal" : width >= 200 ? "comboxred1_normal" : "comboxred_normal"));
-        g.Background = Coal;
+        g.Background = white ? Coal : Brushes.Black;
         g.Width = width;
         g.Height = 30;
-        var text = Label(current);
-        text.Margin = new Thickness(white ? 5 : 8, 0, 31, 0);
+        var text = Label(current, 13, !white && width >= 200);
+        text.Foreground = white ? Brushes.White : Brush.Parse("#DADADA");
+        text.Margin = new Thickness(white ? 7 : 5, 0, 30, 0);
         g.Children.Add(text);
         Button b = null!;
         b = Art(current, g, () =>
@@ -170,11 +171,12 @@ public partial class MainWindow
         {
             ItemsSource = entries,
             SelectedIndex = Array.IndexOf(entries, current),
-            Background = Coal,
+            Background = Brushes.Black,
             BorderThickness = new Thickness(1),
-            BorderBrush = Red,
+            BorderBrush = Brush.Parse("#666666"),
             Padding = new Thickness(0)
         };
+        list.Classes.Add("options");
         At(Choices, list, Math.Min(995 - width, x), Math.Max(4, top), width, h);
         void Pick()
         {
@@ -273,7 +275,7 @@ public partial class MainWindow
         At(panel, IconButton("Fechar", "sysbtn/btn_close_normal", EndDialog, "sysbtn/btn_close_hot"), w - 32, 12, 17, 17);
         Modal.Children.Add(new Border { Width = w, Height = h, BorderThickness = new Thickness(1), BorderBrush = Red, Child = panel });
         Modal.IsVisible = true;
-        Sidebar.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
+        Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
         return panel;
     }
 
@@ -285,7 +287,7 @@ public partial class MainWindow
         cleanup?.Invoke();
         Modal.Children.Clear();
         Modal.IsVisible = false;
-        Sidebar.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = true;
+        Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = true;
     }
 
     void Prompt(string title, string? initial, Action<string> commit)

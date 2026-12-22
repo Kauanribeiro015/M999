@@ -113,13 +113,13 @@ void BatteryTests()
         frame!.Save(encoded);
         using var pixels = SkiaSharp.SKBitmap.Decode(encoded.ToArray());
         int red = 0, white = 0;
-        for (int x = 572; x <= 621; x++)
+        for (int x = 574; x <= 624; x++)
         {
             var pixel = pixels.GetPixel(x, 87);
             if (pixel.Red > 190 && pixel.Green < 100 && pixel.Blue < 100) red++;
             if (pixel.Red > 220 && pixel.Green > 220 && pixel.Blue > 220) white++;
         }
-        Check(Math.Abs(red+white-50*percent/100.0)<=2 && (percent<=15 ? white==0 : red==0),
+        Check(Math.Abs(red+white-51*percent/100.0)<=1 && (percent<=15 ? white==0 : red==0),
             $"bateria simulada {percent}% • {red} px vermelhos e {white} brancos");
         if (percent==15) frame.Save(Path.Combine(dir, "10-Bateria.png"));
         display.Close();
@@ -168,8 +168,10 @@ void StateTests()
     File.WriteAllText(repo.FilePath, "{");
     var recovered = new Store(folder);
     Check(recovered.Warning != null && Directory.GetFiles(folder, "*.bak").Length == 1, "preservação de configuração corrompida");
-    Desktop.Autostart(true, Desktop.AutoPath, "/opt/com espaço/M999");
-    Check(File.ReadAllText(Desktop.AutoPath).Contains("Exec=\"/opt/com espaço/M999\" --autostart"), "inicialização no perfil temporário");
+    string executavel = OperatingSystem.IsWindows() ? @"C:\com espaço\M999" : "/opt/com espaço/M999";
+    Desktop.Autostart(true, Desktop.AutoPath, executavel);
+    string esperado = OperatingSystem.IsWindows() ? @"C:\\\\com espaço\\\\M999" : executavel;
+    Check(File.ReadAllText(Desktop.AutoPath).Contains($"Exec=\"{esperado}\" --autostart"), "inicialização no perfil temporário");
     Desktop.Autostart(false, Desktop.AutoPath, "/tmp/exemplo");
     Check(!File.Exists(Desktop.AutoPath), "remoção da inicialização");
     using var lock1 = new Instance(folder);
@@ -200,6 +202,7 @@ try
     Flush();
     Move(890, 340);
     Foto("01-Botoes");
+    Check(win.FindControl<Canvas>("ProfileUsb")!.Children.Count == 0, "simulador não oferece gravação no aparelho");
     var bts = win.FindControl<Grid>("Host")!;
     var parts = new[]
     {
@@ -222,7 +225,7 @@ try
     var original = File.ReadAllText(store.FilePath);
     Click(656, 266);
     Click(848, 535);
-    Check(bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("1200 DPI") == true),
+    Check(bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("1600 DPI") == true),
           "Testar exibe a simulação do próximo nível");
     Check(perfil.Active == 1 && File.ReadAllText(store.FilePath) == original && new Store().Data.Selected.Active == 1,
           "Testar não altera os 800 DPI em memória nem no arquivo");
@@ -233,8 +236,28 @@ try
     Click(600, 280);
     Move(890, 340);
     Foto("02-Selecao");
+    bool TextoNaAba(string s) => bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == s);
+    Check(TextoNaAba("Default Function"), "botão de fábrica exibe a função padrão");
+    Click(502, 469);
+    Foto("02-Funcoes");
+    SelectRow(6);
+    Click(500, 532);
+    SelectRow(4);
+    Check(perfil.Keys[0].Value == "LB", "atalho escolhido só altera o rascunho");
+    Click(952, 467);
+    Check(perfil.Keys[0] == new Binding(Mode.Keyboard, "Control + C") && TextoNaAba("Copy"),
+        "Copiar usa o atalho de teclado compatível com o perfil");
+    Foto("02-Atalho");
+    Click(502, 469);
+    SelectRow(0);
+    Check(perfil.Keys[0].Type == Mode.Keyboard, "restaurar a função também requer o disquete");
+    Click(952, 467);
+    Check(perfil.Keys[0] == new Binding(Mode.Mouse, "LB"), "retorno à função original do botão");
     Tab(1);
     Foto("03-Macros");
+    Check(!bts.GetVisualDescendants().OfType<Button>().Single(b =>
+        Avalonia.Automation.AutomationProperties.GetName(b) == "Record in this window").IsEnabled,
+        "gravação aguarda uma macro selecionada");
     Tab(2);
     Foto("04-DPI");
     Tab(3);
@@ -262,15 +285,26 @@ try
     Click(155, 107);
     SelectRow(1);
     Click(190, 433);
-    Field().Text = "CS2 - treino";
+    var nomePerfil = win.FindControl<Canvas>("Sidebar")!.Children.OfType<TextBox>().Single();
+    Check(nomePerfil.IsFocused && !Modal(), "lápis edita o nome no próprio perfil");
+    nomePerfil.Text = "Descartar";
+    KeyTap(Key.Escape);
+    Check(nomePerfil.Text == "CS2" && store.Data.Selected.Name == "CS2", "Esc reverte o nome sem salvar");
+    nomePerfil.Text = "CS2 - treino";
     KeyTap(Key.Enter);
     Check(store.Data.Selected.Name == "CS2 - treino", "renomear");
     Click(634, 196);
-    SelectRow(1);
-    Check(store.Data.Selected.Debounce == 8, "debounce");
+    SelectRow(2);
+    Check(store.Data.Selected.Debounce == 12, "debounce");
     Click(407, 198);
     SelectRow(0);
     Check(store.Data.Selected.Sleep[0] == 1, "suspensão");
+    Click(634, 271);
+    SelectRow(0);
+    Check(store.Data.Selected.Led == "Steady" && TextoNaAba("Normal"), "Normal mantém o código de luz fixa");
+    Click(634, 271);
+    SelectRow(1);
+    Check(store.Data.Selected.Led == "Breath", "segunda entrada do menu é Respiração");
     Tab(2);
     Click(401, 580);
     Check(store.Data.Selected.Rate == 500, "taxa USB");
@@ -285,6 +319,11 @@ try
     Flush();
     Check(store.Data.Selected.Dpi[0] > 15000, "arrastar DPI");
     var field = bts.GetVisualDescendants().OfType<TextBox>().First();
+    field.Focus();
+    field.Text = "45000";
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Dpi[0] == 45000 && bts.GetVisualDescendants().OfType<TextBlock>()
+        .Any(t => t.Text == "Local only" && t.IsVisible), "limite de 45000 indica uso local");
     field.Focus();
     field.Text = "1350";
     KeyTap(Key.Enter);
@@ -313,7 +352,7 @@ try
     Check(macro.Steps.Count == 6 && macro.Steps[5].Key == "V", "passo manual");
     Click(710, 595);
     Check(macro.Steps[0].Key == "V", "reordenar");
-    Click(560, 191);
+    Click(560, 204);
     KeyTap(Key.Enter);
     Check(Modal(), "editar linha");
     Field(1).Text = "75";
@@ -329,12 +368,12 @@ try
     Tab(0);
     Click(656, 266);
     Click(502, 469);
-    SelectRow(4);
+    SelectRow(5);
     Click(954, 467);
     Check(store.Data.Selected.Keys[3] == new Binding(Mode.Macro, "Exemplo"), "macro no botão lateral");
     Click(690, 227);
     Click(502, 469);
-    SelectRow(1);
+    SelectRow(3);
     Click(295, 536);
     KeyTap(Key.K);
     Click(952, 467);

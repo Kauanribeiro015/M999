@@ -199,30 +199,7 @@ public partial class MainWindow
         if ((ativo ?? ReceptorPendente) is not { } d)
             return;
         bool receptor = Identificacao.Receptor(d);
-        var tela = new Canvas
-        {
-            Width = 162,
-            Height = 30,
-            Background = Brushes.Transparent
-        };
-        if (receptor)
-            At(tela, Pic("power/wuxian_logo"), 5, 3, 33, 24);
-        else
-            Put(tela, "USB", 1, 2, 40, 27, 13, true);
         int? n = ativo?.Percentual;
-        bool baixo = n is <= 15 && d.Carregando != true;
-        if (n.HasValue)
-        {
-            double largura = Math.Round(52 * n.Value / 100d);
-            At(tela, Rule(baixo ? Red : Brushes.White), 99 - largura, 7, largura, 16);
-        }
-        else
-            Put(tela, "?", 45, 0, 54, 30, 13, true);
-        At(tela, Pic(ativo?.Carregando == true ? "power/powering" : "power/powered"), 41, 3, 62, 24);
-        var texto = Put(tela, n.HasValue ? n + "%" : "—", 108, 0, 53, 30, 13.5);
-        texto.FontWeight = FontWeight.SemiBold;
-        if (baixo)
-            texto.Foreground = Brush.Parse("#FF6565");
         string prefixo = ativo == null ? T("Confirm receiver", "Confirmar receptor")
             : receptor ? T("M999 receiver", "Receptor M999") : "King Ultra M999";
         string dica = prefixo + "  •  " + d.VidPid + "  •  " + d.Porta;
@@ -234,7 +211,7 @@ public partial class MainWindow
         if (compativel && HidLinux.MesmoReceptor(d, Usb.Visiveis)) ControlesDoMouse(d);
         if (compativel)
             dica += "\n" + T("Click or press F7 to check the battery.", "Clique ou aperte F7 para consultar a bateria.");
-        At(Top, Art(dica, tela, AcionarBateria), 524, 72, 162, 30);
+        DesenharBateria(receptor ? Link.Wireless : Link.Usb, n, ativo?.Carregando == true, dica, AcionarBateria);
         if (compativel && n == null)
         {
             string ajuda = T("Check battery • F7", "Consultar bateria • F7");

@@ -125,6 +125,8 @@ public static class LeitorUsb
     // Uma desconexão pode remover arquivos e subpastas durante a leitura.
     private static string[] Pastas(string pasta, string padrao)
     {
+        // Apenas a árvore fictícia dos testes no Windows precisa desta adaptação.
+        if (OperatingSystem.IsWindows()) padrao = padrao.Replace(':', '_');
         try
         {
             return Directory.GetDirectories(pasta, padrao).Order(StringComparer.Ordinal).ToArray();

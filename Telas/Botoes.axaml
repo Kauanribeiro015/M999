@@ -18,6 +18,7 @@
              Source="/Assets/ms/key_back_down.png"/>
     </Canvas>
 
-    <Canvas x:Name="Detalhes" Canvas.Top="308" Width="766" Height="180" IsVisible="False"/>
+    <Border Canvas.Top="306" Width="766" Height="182" Background="#66222421" IsHitTestVisible="False"/>
+    <Canvas x:Name="Detalhes" Canvas.Top="306" Width="766" Height="182" IsVisible="False"/>
   </Canvas>
 </UserControl>

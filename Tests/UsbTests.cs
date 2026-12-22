@@ -36,11 +36,13 @@ static class UsbTests
 
         string Funcao(string port, int n, string protocolo, byte[]? dados, int node = 0)
         {
-            var f = Path.Combine(raiz, port, port + ":1." + n);
+            // O NTFS não aceita dois-pontos nos nomes da árvore sysfs fictícia.
+            static string Pasta(string nome) => OperatingSystem.IsWindows() ? nome.Replace(':', '_') : nome;
+            var f = Path.Combine(raiz, port, Pasta(port + ":1." + n));
             Texto(f, "bInterfaceNumber", n.ToString("x2"));
             Texto(f, "bInterfaceClass", "03");
             Texto(f, "bInterfaceProtocol", protocolo);
-            string hid = Path.Combine(f, "0003:0000:0000.000" + node);
+            string hid = Path.Combine(f, Pasta("0003:0000:0000.000" + node));
             Directory.CreateDirectory(Path.Combine(hid, "hidraw", "hidraw" + node));
             if (dados != null)
                 File.WriteAllBytes(Path.Combine(hid, "report_descriptor"), dados);
@@ -208,8 +210,17 @@ static class UsbTests
         Texto(fonte, "capacity", "78");
         var alvo = Path.Combine(temp, "aparelho-ligado");
         Directory.Move(porta, alvo);
-        void Ligar() => Directory.CreateSymbolicLink(porta, alvo);
-        void Desligar() => Directory.Delete(porta);
+        // A simulação no Windows não exige permissão para criar links simbólicos.
+        void Ligar()
+        {
+            if (OperatingSystem.IsWindows()) Directory.Move(alvo, porta);
+            else Directory.CreateSymbolicLink(porta, alvo);
+        }
+        void Desligar()
+        {
+            if (OperatingSystem.IsWindows()) Directory.Move(porta, alvo);
+            else Directory.Delete(porta);
+        }
         TestesConexao.Executar(temp, fotos, check, Ler, Ligar, Desligar, receptor);
     }
 }

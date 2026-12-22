@@ -10,6 +10,7 @@ public partial class Botoes : UserControl
     private record Parte(Image Imagem, string Acao, Geometry Contorno);
     private readonly Parte[] partes;
     private Parte? selecionada;
+    private Parte? sobCursor;
     private readonly MainWindow? main;
     public Botoes(MainWindow parent) : this() => main = parent;
     public Botoes()
@@ -35,17 +36,26 @@ public partial class Botoes : UserControl
     private void PassarCursor(object? sender, PointerEventArgs e)
     {
         Parte? atual = ParteEm(e.GetPosition(Mouse));
+        if (atual == sobCursor) return;
+        sobCursor = atual;
+        ToolTip.SetTip(Mouse, atual == null ? null : main?.DicaBotao(Array.IndexOf(Profile.MouseKeys, atual.Acao)));
         Mouse.Cursor = atual is null ? Cursor.Default : Mao;
         Destacar(atual ?? selecionada);
     }
 
     private static readonly Cursor Mao = new(StandardCursorType.Hand);
-    private void SairDoMouse(object? sender, PointerEventArgs e) => Destacar(selecionada);
+    private void SairDoMouse(object? sender, PointerEventArgs e)
+    {
+        sobCursor = null;
+        Mouse.Cursor = Cursor.Default;
+        ToolTip.SetTip(Mouse, null);
+        Destacar(selecionada);
+    }
     private void EscolherBotao(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
-        if (e.GetPosition(this).Y >= 308 || main == null)
+        if (e.GetPosition(this).Y >= 306 || main == null)
             return;
         main.StopPreview();
         Parte? atual = ParteEm(e.GetPosition(Mouse));

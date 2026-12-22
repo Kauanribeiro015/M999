@@ -62,8 +62,9 @@ public partial class MainWindow
             At(panel, Btn(T("Run on Linux", "Executar no Linux"), () => Guard(() => ReverMacro(macro!))),
                 602, 1, 142, 22);
         pageStatus.Foreground = Brush.Parse("#DEDEDE");
-        Put(panel, T("Macroname", "Nome da macro"), 15, 25, 177, 29, 13.5, true);
-        var names = At(panel, new ListBox { ItemsSource = p.Macros.Select(m => m.Name).ToList(), Background = Brushes.Transparent, Padding = new Thickness(0), SelectedIndex = macroIndex }, 15, 55, 177, 150);
+        Put(panel, T("Macroname", "Nome da macro"), 15, 28, 177, 31, 13, true);
+        var names = At(panel, new ListBox { ItemsSource = p.Macros.Select(m => m.Name).ToList(), Background = Brushes.Transparent, Padding = new Thickness(0), SelectedIndex = macroIndex }, 15, 59, 177, 148);
+        names.Classes.Add("macroNames");
         names.SelectionChanged += (_, _) =>
         {
             if (names.SelectedIndex < 0 || names.SelectedIndex == macroIndex)
@@ -108,7 +109,8 @@ public partial class MainWindow
                 Toast(T("Click + to create a macro first.", "Clique em + para criar uma macro."));
         }
 
-        Put(panel, T("Insert the mouse action", "Inserir movimento"), 15, 215, 178, 21);
+        Put(panel, T("Insert the mouse action", "Inserir movimento"), 15, 217, 178, 20)
+            .Foreground = Brush.Parse("#DADADA");
         for (int i = 0; i < 4; i++)
         {
             int y = 237 + 33 * i;
@@ -122,10 +124,13 @@ public partial class MainWindow
                 PlaceStep(m, new Step(d.ToString(), kind, p.Fixed ? p.Interval : 0));
             }));
             At(panel, move, 15, y, 128, 30);
+            move.IsEnabled = distance.IsEnabled = macro != null;
         }
 
         At(panel, Rule(Brush.Parse("#242424")), 15, 441, 177, 30);
-        void Tool(int n, string name, string title, Action click) => At(panel, IconButton(title, "common/profile_" + name, click), 15 + n * 36.75, 441, 30, 30);
+        void Tool(int n, string name, string title, Action click) =>
+            At(panel, IconButton(title, "common/profile_" + name, click), 15 + n * 35, 441, 30, 30)
+                .IsEnabled = n is 0 or 2 || macro != null;
         Tool(0, "import_normal", T("Import macro", "Importar macro"), () => _ = FileAction(true, false));
         Tool(1, "sub_normal", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Delete macro? ", "Excluir macro? ") + m.Name, null, _ =>
         {
@@ -140,10 +145,9 @@ public partial class MainWindow
         {
             var grid = new Grid
             {
-                ColumnDefinitions = new ColumnDefinitions("*,*,*"),
-                Background = head ? Brush.Parse("#858585") : Brushes.Transparent,
-                Width = head ? 540 : 514,
-                Height = head ? 20 : 25
+                ColumnDefinitions = new ColumnDefinitions("4*,3*,3*"),
+                Background = head ? Brush.Parse("#848484") : Brushes.Transparent,
+                Height = head ? 30 : 29
             };
             string[] columns = [a, b, c];
             for (int i = 0; i < 3; i++)
@@ -152,7 +156,7 @@ public partial class MainWindow
                 {
                     Child = Label(columns[i], 13, true),
                     BorderThickness = new Thickness(i == 0 ? 0 : 1, 0, 0, 0),
-                    BorderBrush = Brush.Parse("#353535")
+                    BorderBrush = Brush.Parse(head ? "#010101" : "#353535")
                 };
                 Grid.SetColumn(cell, i);
                 grid.Children.Add(cell);
@@ -162,8 +166,10 @@ public partial class MainWindow
         }
 
         At(panel, new Border { BorderThickness = new Thickness(1), BorderBrush = Brush.Parse("#333333") }, 205, 25, 542, 410);
-        At(panel, Line(T("Keystroke", "Tecla"), T("Action", "Ação"), T("Delay(ms)", "Espera (ms)"), true), 206, 26, 540, 20);
-        var rows = At(panel, new ListBox { Background = Brushes.Black, Padding = new Thickness(0) }, 206, 47, 540, 387);
+        At(panel, Line(T("Keystroke", "Tecla"), T("Action", "Ação"), T("Delay(ms)", "Espera (ms)"), true), 206, 26, 540, 30);
+        var rows = At(panel, new ListBox { Background = Brushes.Black, Padding = new Thickness(0) }, 206, 57, 540, 377);
+        rows.Classes.Add("macroSteps");
+        ScrollViewer.SetHorizontalScrollBarVisibility(rows, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         if (macro != null)
         {
             var eventsList = StepsText;
@@ -203,7 +209,8 @@ public partial class MainWindow
         }
 
         At(panel, Rule(Brush.Parse("#242424")), 205, 445, 542, 30);
-        At(panel, IconButton(T("Record in this window", "Gravar nesta janela"), "macro/rec_normal", () => Need(Record)), 205, 445, 50, 30);
+        At(panel, IconButton(T("Record in this window", "Gravar nesta janela"), "macro/rec_normal", () => Need(Record)), 205, 445, 50, 30)
+            .IsEnabled = macro != null;
         var interval = At(panel, Input(p.Interval.ToString(), 5, true), 394, 446, 54, 28);
         void IntervalCommit()
         {
@@ -231,7 +238,7 @@ public partial class MainWindow
                 e.Handled = true;
             }
         };
-        interval.IsEnabled = p.Fixed;
+        interval.IsEnabled = macro != null && p.Fixed;
         var fixedZone = new Canvas
         {
             Width = 132,
@@ -246,7 +253,7 @@ public partial class MainWindow
             interval.IsEnabled = p.Fixed;
             light.Source = Source(p.Fixed ? "Control/checked" : "Control/unchecked");
             Save();
-        }), 258, 445, 132, 30);
+        }), 258, 445, 132, 30).IsEnabled = macro != null;
         Put(panel, "ms", 453, 445, 25, 30, 12);
         void MoveRow(int target)
         {

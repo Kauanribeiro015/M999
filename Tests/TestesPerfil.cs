@@ -105,6 +105,14 @@ static class TestesPerfil
             p.Keys.SequenceEqual(new Profile().Keys), "perfil recebido • desempenho e ordem física dos botões");
         Parte todos = Parte.Dpi | Parte.Taxa | Parte.Desempenho | Parte.Botoes;
         check(lido.Igual(lido.Alterar(p, todos)), "ida e volta preserva todos os bytes");
+        check(lido.Diferencas(new Profile()) == Parte.Nenhuma, "perfil novo coincide com os ajustes do M999 de referência");
+        var alto = Store.Copy(p);
+        alto.Dpi[0] = 45000;
+        Store.Validate(alto);
+        Recusa(() => lido.Alterar(alto, Parte.Dpi), "45000 DPI ficam locais sem ampliar o limite de gravação");
+        check(lido.Igual(lido.Alterar(alto, Parte.Taxa)), "DPI local não interfere nos demais grupos");
+        alto.Dpi[0]++;
+        Recusa(() => Store.Validate(alto), "perfil recusa DPI acima de 45000");
         p.Keys[0] = new(Mode.Mouse, "RB");
         Recusa(() => lido.Alterar(p, Parte.Botoes), "clique esquerdo obrigatório");
         p.Keys[0] = new(Mode.Mouse, "LB");

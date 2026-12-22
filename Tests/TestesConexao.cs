@@ -136,24 +136,42 @@ static class TestesConexao
         var m = new MouseTeste();
         var sessao = new SessaoUsb(() => [radio]) { TesteDePerfil = m.Trocar };
         var loja = new Store(Path.Combine(temp, "interface-perfil"));
+        // Um perfil salvo antes da correção dos padrões deve sobreviver à leitura.
+        loja.Data.Selected.Dpi[2] = 1200;
+        loja.Data.Selected.Debounce = 6;
+        loja.Save();
+        loja = new Store(loja.DirectoryPath);
         var tela = new MainWindow(loja, sessao);
         var modal = tela.FindControl<Grid>("Modal")!;
+        var atalhos = tela.FindControl<Canvas>("ProfileUsb")!;
+        void Acionar(string nome)
+        {
+            Flush();
+            var botao = atalhos.Children.OfType<Button>().Single(b => b.Name == nome);
+            var ponto = botao.TranslatePoint(new Point(50, 15), tela)!.Value;
+            Clicar(tela, (int)ponto.X, (int)ponto.Y);
+        }
         bool EmRevisao() => modal.IsVisible && modal.GetVisualDescendants().OfType<CheckBox>().Any();
         tela.Show();
         try
         {
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && m.Comandos.Count == 0,
                 "perfil USB sem consulta automática");
-            Clicar(tela, 285, 87);
+            check(atalhos.Children.OfType<Button>().Count() == 2 &&
+                !tela.FindControl<Canvas>("Top")!.GetVisualDescendants().OfType<TextBlock>()
+                    .Any(t => t.Text is "Ler do mouse" or "Aplicar no mouse"),
+                "os dois comandos do perfil ficam na lateral, fora da faixa da bateria");
+            Acionar("ReadMouse");
             check(EmRevisao() && m.Comandos.Count == 0, "Ler do mouse exige confirmação na janela principal");
             Clicar(tela, 291, 340);
             Clicar(tela, 650, 386);
             check(Esperar(() => !modal.IsVisible && loja.Data.Selected.Dpi[2] == 1600) && loja.Data.Selected.Debounce == 8
-                && loja.Data.Profiles.Count == 2 && loja.Data.Profiles[0].Dpi[2] == 1200 && m.Escritas == 0,
+                && loja.Data.Profiles.Count == 2 && loja.Data.Profiles[0].Dpi[2] == 1200 &&
+                loja.Data.Profiles[0].Debounce == 6 && m.Escritas == 0,
                 "leitura realmente preenche a interface e preserva o perfil anterior");
             Clicar(tela, 115, 261);
             Captura(tela, fotos, "M999-Perfil");
-            Clicar(tela, 285, 87);
+            Acionar("ReadMouse");
             check(Esperar(() => !modal.IsVisible) && loja.Data.Profiles.Count == 2 && m.Escritas == 0,
                 "nova consulta sem duplicar perfis");
             // Repete em memória o caminho do teste físico no nível ativo.
@@ -171,7 +189,7 @@ static class TestesConexao
                 Flush();
                 check(loja.Data.Selected.Active == 1 && loja.Data.Selected.Dpi[1] == dpi && m.Escritas == 0,
                     $"DPI 2 • digitar {dpi} e pressionar Enter só edita o perfil");
-                Clicar(tela, 425, 87);
+                Acionar("ApplyMouse");
                 check(Esperar(EmRevisao) && modal.GetVisualDescendants().OfType<CheckBox>()
                     .Single().Content as string == "DPI" && m.Escritas == 0,
                     $"DPI 2 • somente o grupo DPI disponível antes de aplicar {dpi}");
@@ -182,10 +200,10 @@ static class TestesConexao
                 check(Esperar(() => !modal.IsVisible) && m.Escritas == 6 && m.Dados.SequenceEqual(esperado)
                     && original.Teclas.SequenceEqual(m.Botoes) && !m.Comandos.Contains(9),
                     $"DPI 2 • grava {dpi} e confere todos os demais bytes do perfil e dos botões");
-                Clicar(tela, 285, 87);
-                check(Esperar(() => !modal.IsVisible) && tela.FindControl<Canvas>("Top")!
+                Acionar("ReadMouse");
+                check(Esperar(() => !modal.IsVisible) && atalhos
                     .GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains(dpi + " DPI") == true),
-                    $"DPI 2 • Ler do mouse confirma {dpi} no topo da janela");
+                    $"DPI 2 • Ler do mouse confirma {dpi} na lateral da janela");
             }
             foreach (int nivel in new[] { 2, 1 })
             {
@@ -193,7 +211,7 @@ static class TestesConexao
                 Clicar(tela, 362, 183 + 45 * nivel);
                 check(loja.Data.Selected.Active == nivel && m.Escritas == 0,
                     $"seleção do nível {nivel+1} ainda não grava");
-                Clicar(tela, 425, 87);
+                Acionar("ApplyMouse");
                 check(Esperar(EmRevisao) && m.Escritas == 0, "revisão da troca de nível de DPI");
                 Clicar(tela, 160, 304);
                 Clicar(tela, 767, 423);
@@ -204,9 +222,18 @@ static class TestesConexao
                     $"ativar nível {nivel+1} preserva a tabela de DPI e todos os demais campos");
             }
             m.Comandos.Clear();
+            loja.Data.Selected.Dpi[0] = 45000;
+            Acionar("ApplyMouse");
+            check(Esperar(EmRevisao) && !modal.GetVisualDescendants().OfType<CheckBox>().Single().IsEnabled,
+                "revisão não permite marcar um DPI acima do limite de gravação");
+            Clicar(tela, 767, 423);
+            check(EmRevisao() && m.Escritas == 0, "a revisão de 45000 DPI não envia ajustes ao receptor");
+            Clicar(tela, 610, 423);
+            loja.Data.Selected.Dpi[0] = 400;
+            m.Comandos.Clear();
             Clicar(tela, 400, 580);
             check(loja.Data.Selected.Rate == 500 && m.Escritas == 0, "edição de taxa permanece local");
-            Clicar(tela, 425, 87);
+            Acionar("ApplyMouse");
             check(Esperar(EmRevisao) && m.Escritas == 0, "Aplicar abre uma revisão sem gravar nada");
             Clicar(tela, 767, 423);
             check(EmRevisao() && m.Escritas == 0, "sem seleção explícita o envio fica bloqueado");
@@ -215,14 +242,14 @@ static class TestesConexao
             check(EmRevisao() && m.Escritas == 0, "selecionar uma alteração ainda não grava");
             Clicar(tela, 610, 423);
             check(!modal.IsVisible && m.Escritas == 0, "cancelar não altera o receptor");
-            Clicar(tela, 425, 87);
+            Acionar("ApplyMouse");
             check(Esperar(EmRevisao), "é possível revisar novamente");
             Clicar(tela, 160, 304);
             Clicar(tela, 767, 423);
             check(Esperar(() => !modal.IsVisible) && m.Dados[11] == 2 && m.Escritas == 6 && !m.Comandos.Contains(9),
                 "confirmação envia somente o ajuste selecionado ao receptor de teste");
             Clicar(tela, 300, 580);
-            Clicar(tela, 425, 87);
+            Acionar("ApplyMouse");
             check(Esperar(EmRevisao), "nova edição abre revisão");
             radio = radio with { Instancia = 88 };
             check(Esperar(() => !modal.IsVisible) && m.Escritas == 6, "trocar o receptor cancela a revisão");

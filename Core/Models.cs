@@ -47,14 +47,15 @@ public sealed class Profile
     public static readonly int[] SleepOptions = [1, 2, 3, 5, 10, 15, 30];
     public static readonly string[] Lights = ["Breath", "Steady", "Off"];
     public static readonly int[] DebounceOptions = [6, 8, 12];
-    public const int MinDpi = 100, MaxDpi = 42000; // Limites do simulador.
+    public const int MinDpi = 100, MaxDpi = 45000;
+    public const int MaxDpiGravavel = 42000; // Limite anterior do protocolo experimental.
     public string Name { get; set; } = "Profile1";
-    public int[] Dpi { get; set; } = [400, 800, 1200, 2400, 3200];
+    public int[] Dpi { get; set; } = [400, 800, 1600, 2400, 3200];
     public bool[] Enabled { get; set; } = [true, true, true, true, true ];
     public int Active { get; set; } = 1;
     public int Rate { get; set; } = 1000;
     public int[] Sleep { get; set; } = [3, 10, 3, 10];
-    public int Debounce { get; set; } = 6;
+    public int Debounce { get; set; } = 8;
     public string Led { get; set; } = "Breath";
     public Binding[] Keys { get; set; } = MouseKeys.Take(5).Select(k => new Binding(Mode.Mouse, k)).ToArray();
     public List<Sequence> Macros { get; set; } = [];

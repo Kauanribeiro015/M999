@@ -22,23 +22,34 @@ TESTE RÁPIDO NO CACHYOS
 
 COMO MUDAR O DPI
 
-1. Clique em Ler do mouse e abra Outros ajustes.
+1. Na lateral, clique em Ler do mouse e abra Outros ajustes.
 2. Marque o quadrado ao lado de Dpi3 para usar o terceiro nível.
    Na tabela testada são 1600 DPI. A bolinha da esquerda serve
    para habilitar ou desabilitar o nível. Para editar o valor,
    digite o número à direita da barra e pressione Enter.
 3. Clique em Aplicar no mouse, marque só DPI e clique em Confirmar
-   e gravar. Confira o valor no topo. Para voltar, selecione Dpi2
+   e gravar. Confira o valor na lateral. Para voltar, selecione Dpi2
    (800 DPI na tabela testada) e repita o passo 3.
 
+Perfis novos e restaurados usam 400, 800, 1600, 2400 e 3200 DPI,
+com o nível 2 ativo e intervalo de clique de 8 ms. Perfis já salvos
+mantêm seus ajustes. O editor aceita até 45000 DPI. Acima de 42000,
+o novo valor fica apenas no perfil local e não pode ser aplicado.
+Versões anteriores da Preview 3 aceitam perfis até 42000 DPI.
+
 AJUSTES NA JANELA PRINCIPAL
+
+Para renomear o perfil, clique no lápis na lateral, digite o nome e
+pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 1. Clique em Ler do mouse e confirme o seu receptor, se solicitado.
    A leitura carrega os cinco níveis de DPI, a taxa USB, o desempenho e
    os botões compatíveis. O perfil anterior é preservado. O horário sob
    os botões indica a última consulta. F7 consulta somente a bateria.
 2. Edite o perfil nas quatro abas. Para trocar a função de um botão,
-   clique nele no desenho e salve a escolha no disquete. Em Outros
+   clique nele no desenho e salve a escolha no disquete. Função padrão
+   restaura a ação original. Atalhos de escritório inclui Copiar,
+   Colar e outros comandos com Ctrl. Em Outros
    ajustes, Opções do ponteiro abre os controles de mouse do KDE.
 3. Para gravar, clique em Aplicar no mouse. Compare os valores do
    mouse e do perfil. Marque os grupos desejados. Apenas Confirmar e
@@ -48,7 +59,8 @@ AJUSTES NA JANELA PRINCIPAL
    os dados e só confirma se coincidirem. Em caso de falha, use Ler do
    mouse. Pode haver mudanças parciais. A cópia dos ajustes compatíveis
    pode ser importada da pasta de configuração, em antes-de-aplicar/.
-4. Em Macros, o triângulo faz uma prévia. Executar no Linux abre uma
+4. Em Macros, use + para criar a primeira sequência e habilitar os
+   controles. O triângulo faz uma prévia. Executar no Linux abre uma
    revisão. Use Iniciar uma vez apenas em sequências que você conferiu.
    Troque para a janela de destino nos três segundos de contagem. As
    teclas e cliques vão para a janela ativa. Volte ao M999 para parar.

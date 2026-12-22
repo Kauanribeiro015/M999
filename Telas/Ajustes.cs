@@ -14,7 +14,7 @@ public partial class MainWindow
         Put(page, T("Dpi Settings", "Ajustes de DPI"), 16, 10, 320, 22, 14);
         for (int i = 0; i < 5; i++)
             DpiRow(page, p, i, 34 + i * 45);
-        At(page, Rule(Brush.Parse("#314140")), 23, 273, 720, 1);
+        At(page, Rule(Brush.Parse("#032D2B")), 23, 273, 720, 1);
         Put(page, T("Quick mouse setup", "Configuração rápida do mouse"), 27, 288, 400, 21, 14);
         var quick = new Canvas
         {
@@ -58,16 +58,14 @@ public partial class MainWindow
             Background = Brushes.Transparent
         };
         var led = Pic(enabled ? "Control/checked" : "Control/unchecked");
-        led.Width = led.Height = 14;
+        led.Width = led.Height = 12;
         toggle.Children.Add(led);
-        if (current)
-            toggle.Children.Add(new Border { CornerRadius = new CornerRadius(8), Background = Red, Width = 13, Height = 13 });
         At(page, Art(T("Enable / disable ", "Ativar ou desativar ") + name, toggle, () => Guard(() =>
         {
             p.Enable(index);
             Save();
             Draw();
-        })), 32, y + 3, 24, 24);
+        })), 31, y + 4, 24, 24);
         void Choose()
         {
             p.Active = index;
@@ -79,7 +77,7 @@ public partial class MainWindow
         var title = Label(name, 14);
         title.Width = 50;
         At(page, Art(name, title, Choose, false), 68, y, 50, 30).Opacity = enabled ? 1 : .52;
-        At(page, Rule(Brush.Parse("#394241")), 128, y + 7, 1, 16);
+        At(page, Rule(Brush.Parse("#032D2B")), 128, y + 7, 1, 16);
         var checkbox = new Grid
         {
             Background = Brushes.Transparent,
@@ -93,7 +91,13 @@ public partial class MainWindow
         var edit = At(page, Input(p.Dpi[index].ToString(), 5, true), 521, y, 60, 30);
         AutomationProperties.SetName(edit, name);
         var bar = At(page, new Canvas { Background = Brushes.Transparent, Focusable = true, Cursor = new Cursor(StandardCursorType.Hand) }, 163, y, 348, 30);
-        AutomationProperties.SetName(bar, name + " • 100 – 42000");
+        AutomationProperties.SetName(bar, $"{name} • {Profile.MinDpi} – {Profile.MaxDpi}");
+        string limite = T($"Above {Profile.MaxDpiGravavel} DPI, the setting is local only.",
+            $"Acima de {Profile.MaxDpiGravavel} DPI, o ajuste fica apenas no perfil local.");
+        ToolTip.SetTip(edit, $"{Profile.MinDpi} – {Profile.MaxDpi} DPI\n{limite}");
+        var aviso = Put(page, T("Local only", "Só no perfil"), 593, y, 155, 30, 12);
+        aviso.Foreground = Brush.Parse("#FFB39D");
+        ToolTip.SetTip(aviso, limite);
         At(bar, Pic("Control/SliderBar_BK"), 0, 8, 348, 14);
         var fill = At(bar, Pic("Control/SliderBar_BK1"), 0, 8, 1, 14);
         var thumb = At(bar, Pic("Control/SliderBar1_Thumb"), 0, 8, 7, 14);
@@ -102,6 +106,7 @@ public partial class MainWindow
         void Update(int value)
         {
             p.Dpi[index] = Math.Clamp(value, Profile.MinDpi, Profile.MaxDpi);
+            aviso.IsVisible = p.Dpi[index] > Profile.MaxDpiGravavel;
             double x = 341d * (p.Dpi[index] - Profile.MinDpi) / (Profile.MaxDpi - Profile.MinDpi);
             Canvas.SetLeft(thumb, x);
             fill.Width = x + 3;
@@ -122,7 +127,8 @@ public partial class MainWindow
             else
             {
                 Update(p.Dpi[index]);
-                Toast(T("Enter 100–42000 DPI.", "Informe um valor de 100 a 42000 DPI."));
+                Toast(T($"Enter {Profile.MinDpi}–{Profile.MaxDpi} DPI.",
+                    $"Informe um valor de {Profile.MinDpi} a {Profile.MaxDpi} DPI."));
             }
         }
 
@@ -264,10 +270,12 @@ public partial class MainWindow
             Save();
         }, 281, 46);
         Put(page, T("Bottom LED Light", "Iluminação da base"), 298, 96, 211, 25);
-        string[] led = Data.Portuguese ? ["Respiração", "Fixa", "Desligada"] : Profile.Lights;
-        Drop(page, led[Array.IndexOf(Profile.Lights, p.Led)], led, i =>
+        // A ordem do menu não é a dos códigos gravados pelo receptor.
+        string[] luzes = ["Steady", "Breath", "Off"];
+        string[] led = Data.Portuguese ? ["Fixa", "Respiração", "Desligada"] : ["Normal", "Breath", "Off"];
+        Drop(page, led[Array.IndexOf(luzes, p.Led)], led, i =>
         {
-            p.Led = Profile.Lights[i];
+            p.Led = luzes[i];
             Save();
         }, 281, 121);
     }

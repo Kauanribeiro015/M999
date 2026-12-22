@@ -4,7 +4,7 @@
         Width="1000" Height="640" CanResize="False" SystemDecorations="None"
         WindowStartupLocation="CenterScreen" Background="Transparent"
         TransparencyLevelHint="Transparent" Icon="/Assets/app.png"
-        FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter" FontSize="13.5" Foreground="White">
+        FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter" FontSize="13" Foreground="White">
   <Window.Styles>
     <Style Selector="Button.plain"><Setter Property="Background" Value="#191919"/></Style>
     <Style Selector="Button">
@@ -47,6 +47,25 @@
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#8B0B0B"/>
     </Style>
+    <Style Selector="ListBox.options ListBoxItem">
+      <Setter Property="MinHeight" Value="31"/>
+      <Setter Property="Foreground" Value="#DADADA"/>
+    </Style>
+    <Style Selector="ListBox.macroNames ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ListBox.macroSteps ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Height" Value="30"/>
+    </Style>
+    <Style Selector="ListBox.macroNames ListBoxItem:selected /template/ ContentPresenter, ListBox.macroSteps ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#AE0000"/>
+    </Style>
+    <Style Selector="ListBox.options ListBoxItem:selected /template/ ContentPresenter, ListBox.options ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Red"/>
+      <Setter Property="Foreground" Value="Black"/>
+    </Style>
   </Window.Styles>
   <Viewbox Stretch="Uniform">
     <Canvas x:Name="Root" Width="1000" Height="640">
@@ -54,8 +73,9 @@
       <Border Canvas.Left="6" Canvas.Top="5" Width="878" Height="60"
               Background="Transparent" PointerPressed="ArrastarJanela"/>
       <Canvas x:Name="Top" Width="1000" Height="124"/>
-      <Canvas x:Name="Sidebar" Canvas.Left="18" Canvas.Top="62" Width="187" Height="562"
+      <Canvas x:Name="Sidebar" Canvas.Left="18" Canvas.Top="61" Width="187" Height="562"
               Background="#88222421"/>
+      <Canvas x:Name="ProfileUsb" Canvas.Left="19" Canvas.Top="455" Width="185" Height="125"/>
       <Grid x:Name="Host" Canvas.Left="216" Canvas.Top="134" Width="766" Height="488"/>
       <Grid x:Name="Offline" Canvas.Left="14" Canvas.Top="105" Width="972" Height="518"
             Background="#EF1A1C1B" IsVisible="False"/>

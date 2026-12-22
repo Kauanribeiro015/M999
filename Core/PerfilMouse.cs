@@ -82,6 +82,10 @@ internal sealed class PerfilMouse
             {
                 int n = 14 + 9 * i;
                 novo[n] = (byte)(p.Enabled[i] ? 1 : 0);
+                // Podemos exibir valores acima do limite de escrita sem reconfigurar o sensor.
+                if (p.Dpi[i] > Profile.MaxDpiGravavel &&
+                    p.Dpi[i] != BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(n + 2)) + 10)
+                    throw new InvalidDataException($"Acima de {Profile.MaxDpiGravavel} DPI, o ajuste fica no perfil local.");
                 if (p.Dpi[i] > 30000 && p.Dpi[i] % 2 != 0)
                     throw new InvalidDataException("Acima de 30000 DPI, escolha um número par.");
                 BinaryPrimitives.WriteUInt16LittleEndian(novo.AsSpan(n + 2), (ushort)(p.Dpi[i] - 10));

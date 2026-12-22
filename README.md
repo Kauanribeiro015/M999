@@ -1,10 +1,27 @@
 # King Ultra M999 • 3.0 Preview 3
 
-Aplicativo independente em C# e Avalonia para o mouse no Linux. O catálogo contém somente o **Redragon King Ultra M999**. A interface mantém as quatro abas, a arte, as dimensões e os controles da versão anterior. Abra o [guia de uso e instalação](LEIA-ME.txt) para testar a versão portátil no CachyOS.
+Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux. A janela de 1000 × 640 mantém as quatro abas do driver de Windows. Veja o [guia de uso e instalação](LEIA-ME.txt) para testar a versão portátil no CachyOS.
 
 ![Janela principal no modo real](Previews/M999-Principal.png)
 
 A captura de abertura usa um dispositivo de teste. A seção de DPI inclui também duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
+
+## Interface do M999
+
+Na janela do Windows, a bateria fica acima do mouse. A versão Linux mantém esse espaço livre e coloca **Ler do mouse** e **Aplicar no mouse** na lateral, abaixo do nome do perfil, quando há um receptor compatível. A consulta de bateria continua manual pelo ícone ou por **F7**. Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
+
+| Aba | O que conferir |
+| --- | --- |
+| [Botões](Previews/01-Botoes.png) | Passe o ponteiro sobre o desenho para ver a atribuição. Clique no botão desejado, escolha a função e salve no disquete. **Função padrão** restaura a ação original desse botão. |
+| [Macros](Previews/03-Macros.png) | Crie uma macro com **+** para habilitar a gravação e os movimentos. A tabela usa 40% da largura para a tecla, 30% para a ação e 30% para a espera. |
+| [Outros ajustes](Previews/04-DPI.png) | Perfis novos ou restaurados começam em 800 DPI, com os níveis 400, 800, 1600, 2400 e 3200. Os perfis salvos preservam seus valores. |
+| [Desempenho](Previews/05-Desempenho.png) | O intervalo inicial do clique é 8 ms. O menu de iluminação apresenta Fixa, Respiração e Desligada, nessa ordem. |
+
+Em **Atalhos de escritório**, as opções Abrir, Novo, Desfazer, Salvar, Copiar, Recortar, Colar, Localizar e Selecionar tudo usam as combinações com Ctrl já aceitas pelo perfil. O aplicativo em foco determina o efeito do atalho. O teste na interface só mostra a ação. As capturas em inglês, como a de [atribuição de Copiar](Previews/02-Atalho.png), usam o simulador.
+
+O [fabricante informa até 45.000 DPI](https://novo.redragon.com.br/produto/king-ultra-c-dock). O editor aceita esse valor localmente. A gravação de novos valores no receptor continua limitada a 42.000 DPI. Se uma proposta ultrapassar esse limite, o grupo DPI fica indisponível na revisão. Outros grupos podem ser selecionados normalmente. Para abrir o perfil em uma versão anterior da Preview 3, mantenha os valores até 42.000 DPI.
+
+A comparação usou a janela inicial do Redragon M999 instalado no Windows e as definições de interface e de perfil fornecidas com o driver. O aplicativo usa Verdana quando disponível e Inter como alternativa. O projeto continua independente do executável do Windows. Funções como comandos de energia do sistema e disparo repetido não foram adicionadas.
 
 ## Continuar o projeto no Windows e no CachyOS
 
@@ -47,7 +64,7 @@ O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilha
 
 ## Ler e aplicar ajustes
 
-Com o M999 em 2,4 GHz, use **Ler do mouse** na janela principal e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
+Com o M999 em 2,4 GHz, use **Ler do mouse** na barra lateral e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
 
 ![Perfil de exemplo na aba de DPI](Previews/M999-Perfil.png)
 
@@ -62,7 +79,7 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 1. Clique em **Ler do mouse** e abra **Outros ajustes**.
 2. Para escolher o nível ativo, marque o quadradinho à direita do nome da linha. Por exemplo, **Dpi3** seleciona 1600 DPI na tabela testada. A bolinha da esquerda serve para habilitar ou desabilitar o nível.
 3. Para definir um valor personalizado, digite o número na caixa à direita da barra e aperte **Enter**. Confira qual linha está marcada.
-4. Clique em **Aplicar no mouse**, marque apenas **DPI** e clique em **Confirmar e gravar**. Confira a linha marcada e o valor no topo. Para voltar a 800 DPI com a tabela testada, selecione **Dpi2** e repita a aplicação.
+4. Clique em **Aplicar no mouse**, marque apenas **DPI** e clique em **Confirmar e gravar**. Confira a linha marcada e o valor na lateral. Para voltar a 800 DPI com a tabela testada, selecione **Dpi2** e repita a aplicação.
 
 **Teste físico no CachyOS** — O receptor confirmou a edição de 800 para 1200 DPI no nível 2 e a restauração para 800. A diferença de velocidade dessa edição não foi percebida no teste. Ao selecionar o nível 3 de 1600 DPI, o usuário confirmou que o ponteiro ficou mais rápido. A leitura seguinte confirmou o retorno ao nível 2 de 800 DPI. Nenhum outro campo do perfil ou da tabela de botões mudou. A verificação usou uma janela do aplicativo renderizada fora da tela, com o receptor físico e um perfil local isolado.
 
@@ -143,7 +160,7 @@ Com `--diagnostico`, o terminal mostra o resultado das ações manuais de F6 e F
 
 A opção `--verificar-hid` usa identificação automática. Para um receptor que exija confirmação manual, use F6 na janela do diagnóstico. No terminal, a saída 2 indica falha ao listar USB, a 3 indica ausência de um alvo identificado para a conferência e a 4 indica que a conferência não foi concluída.
 
-A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. O primeiro comando executa todos os testes. O segundo limita a execução ao diagnóstico e à integração USB. O último gera o pacote portátil em uma nova pasta dentro de Pacotes.
+A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. No Windows, a simulação adapta os nomes das pastas USB e dispensa links simbólicos. O primeiro comando executa todos os testes. O segundo limita a execução ao diagnóstico e à integração USB. O último gera o pacote portátil no Linux em uma nova pasta dentro de Pacotes.
 
 ```bash
 dotnet run --project Tests/Tests.csproj -- ./Capturas

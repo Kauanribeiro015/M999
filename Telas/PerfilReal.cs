@@ -18,9 +18,15 @@ public partial class MainWindow
             if (Usb.Marcado(d)) _ = LerAjustesAsync(d, comparar);
             else ConfirmarReceptor(d, comparar);
         }
-        At(Top, Btn(T("Read mouse", "Ler do mouse"), () => Abrir(false)), 226, 72, 118, 30);
-        At(Top, Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true)), 354, 72, 146, 30);
-        estadoPerfil = Put(Top, "", 224, 103, 278, 21, 12, true);
+        // Separado de Sidebar para que uma leitura de bateria não recrie o campo de nome.
+        var ler = Btn(T("Read mouse", "Ler do mouse"), () => Abrir(false));
+        var aplicar = Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true));
+        ler.Name = "ReadMouse";
+        aplicar.Name = "ApplyMouse";
+        ler.BorderBrush = aplicar.BorderBrush = Brush.Parse("#777777");
+        At(ProfileUsb, ler, 0, 4, 185, 30);
+        At(ProfileUsb, aplicar, 0, 40, 185, 30);
+        estadoPerfil = Put(ProfileUsb, "", 0, 73, 185, 48, 12, true);
         estadoPerfil.Foreground = Brush.Parse("#D5D5D5");
         AtualizarEstadoPerfil();
     }
@@ -34,7 +40,7 @@ public partial class MainWindow
             var leitura when leitura.Perfil.Diferencas(P) != Parte.Nenhuma => T("Local changes", "Alterações locais"),
             var leitura when !leitura.Perfil.BotoesConhecidos => T("Local button mappings", "Botões do perfil local"),
             var leitura => T("Read at ", "Leitura às ") + leitura.Hora.ToString("HH:mm:ss")
-                + $"  •  {P.Dpi[P.Active]} DPI  •  {P.Rate} Hz"
+                + $"\n{P.Dpi[P.Active]} DPI  •  {P.Rate} Hz"
         };
     }
 

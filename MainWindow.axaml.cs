@@ -30,6 +30,9 @@ public partial class MainWindow : Window
         store = data;
         sessao=origem ?? new SessaoUsb();
         InitializeComponent();
+        // O driver usa Verdana. No Linux, Inter acompanha o aplicativo.
+        if (FontManager.Current.SystemFonts.Any(f => f.Name == "Verdana"))
+            FontFamily = new FontFamily("Verdana");
         timer.Tick += (_, _) =>
         {
             Notice.IsVisible = false;
@@ -188,15 +191,17 @@ public partial class MainWindow : Window
 
     void DrawTop()
     {
-        At(Top, IconButton(Data.Real ? T("Settings • USB", "Configurações • USB") : T("Settings • Simulation", "Configurações • Simulação"), "sysbtn/btn_Skin_normal", ShowSettings, "sysbtn/btn_Skin_hot"), 896, 12, 20, 20);
+        ProfileUsb.Children.Clear();
+        estadoPerfil = null;
+        At(Top, IconButton(Data.Real ? T("Settings • USB", "Configurações • USB") : T("Settings • Simulation", "Configurações • Simulação"), "sysbtn/btn_Skin_normal", ShowSettings, "sysbtn/btn_Skin_hot"), 897, 12, 20, 20);
         At(Top, IconButton("Minimizar", "sysbtn/btn_mini_normal", () =>
         {
             if (RequestedMinimize == null)
                 WindowState = WindowState.Minimized;
             else
                 RequestedMinimize();
-        }, "sysbtn/btn_mini_hot"), 931, 12, 20, 20);
-        At(Top, IconButton("Fechar", "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot"), 966, 12, 20, 20);
+        }, "sysbtn/btn_mini_hot"), 932, 12, 20, 20);
+        At(Top, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot"), 967, 12, 20, 20);
         Title = "King Ultra M999 • 3.0 Preview 3 • " + EstadoBandeja;
         if (fullscreenStatus) return;
         if (Data.Real)
@@ -204,28 +209,32 @@ public partial class MainWindow : Window
             IndicadorReal();
             return;
         }
-        var battery = new Canvas
-        {
-            Width = 162,
-            Height = 30,
-            Background = Brushes.Transparent
-        };
-        if (Data.Connection == Link.Wireless)
-            At(battery, Pic("power/wuxian_logo"), 5, 3, 33, 24);
-        else if (Data.Connection == Link.Bluetooth)
-            At(battery, new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M1 5 L14 18 L8 23 L8 1 L14 6 L1 19"), Stroke = Brushes.White, StrokeThickness = 2 }, 16, 3, 18, 24);
+        DesenharBateria(Data.Connection, Data.Battery, Data.Charging,
+            T("Simulated battery • Edit connection", "Bateria simulada • Editar conexão"), ShowSettings);
+    }
+
+    void DesenharBateria(Link link, int? percentual, bool carregando, string dica, Action consultar)
+    {
+        var tela = new Canvas { Width = 162, Height = 30, Background = Brushes.Transparent };
+        if (link == Link.Wireless)
+            At(tela, Pic("power/wuxian_logo"), 0, 3, 33, 24);
+        else if (link == Link.Bluetooth)
+            At(tela, new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M1 5 L14 18 L8 23 L8 1 L14 6 L1 19"), Stroke = Brushes.White, StrokeThickness = 2 }, 10, 3, 18, 24);
         else
-            Put(battery, "USB", 1, 2, 40, 27, 13, true);
-        bool low = Data.Battery <= 15 && !Data.Charging;
-        double width = Math.Round(52 * Data.Battery / 100d);
-        At(battery, Rule(low ? Red : Brushes.White), 99 - width, 7, width, 16);
-        // A moldura vazada deixa a carga visível, inclusive quando está em 0%.
-        At(battery, Pic(Data.Charging ? "power/powering" : "power/powered"), 41, 3, 62, 24);
-        var val = Put(battery, Data.Battery + "%", 108, 0, 53, 30, 13.5);
-        val.FontWeight = FontWeight.SemiBold;
-        if (low)
-            val.Foreground = Brush.Parse("#FF6565");
-        At(Top, Art(T("Simulated battery • Edit connection", "Bateria simulada • Editar conexão"), battery, ShowSettings), 524, 72, 162, 30);
+            Put(tela, "USB", 0, 0, 33, 30, 13, true);
+
+        bool baixa = percentual is <= 15 && !carregando;
+        if (percentual is int n)
+        {
+            double largura = Math.Round(51 * n / 100d);
+            At(tela, Rule(baixa ? Red : Brushes.White), 95 - largura, 7, largura, 16);
+        }
+        else
+            Put(tela, "?", 44, 0, 51, 30, 13, true);
+        At(tela, Pic(carregando ? "power/powering" : "power/powered"), 38, 3, 62, 24);
+        var texto = Put(tela, percentual.HasValue ? percentual + "%" : "—", 105, 0, 55, 30);
+        if (baixa) texto.Foreground = Brush.Parse("#FF6565");
+        At(Top, Art(dica, tela, consultar), 530, 71, 162, 30);
     }
 
     void DrawSidebar()
@@ -244,9 +253,9 @@ public partial class MainWindow : Window
             int n = i;
             var stem = "Control/" + icons[i];
             var layer = Pair(stem + (tab == i ? "_down" : "_normal"), tab == i ? null : stem + "_hot");
-            var text = Label(names[i]);
+            var text = Label(names[i], 13);
             text.Margin = new Thickness(44, 0, 0, 0);
-            text.Foreground = tab == i ? Brushes.White : Brush.Parse("#CACACA");
+            text.Foreground = tab == i ? Brushes.White : Brush.Parse("#DADADA");
             layer.Children.Add(text);
             var nav = Art(names[i], layer, () =>
             {
@@ -260,15 +269,41 @@ public partial class MainWindow : Window
             At(Sidebar, nav, 0, 98 + i * 35, 187, 35);
         }
 
-        void Rename() => Prompt(T("Rename profile", "Renomear perfil"), P.Name, name => P.Name = Store.Title(name, Data.Profiles.Where(p => p != P).Select(p => p.Name)));
-        var current = Btn(P.Name, Rename);
-        current.BorderBrush = Brushes.White;
-        At(Sidebar, current, 1, 356, 155, 30);
-        At(Sidebar, IconButton(T("Rename", "Renomear"), "common/profile_editname_normal", Rename), 157, 356, 30, 30);
+        var nome = At(Sidebar, Input(P.Name, 24, true), 1, 356, 155, 30);
+        nome.BorderBrush = Brushes.White;
+        nome.FontSize = 13;
+        string dica = T("Rename profile • Enter to save, Esc to cancel", "Renomear perfil • Enter salva, Esc cancela");
+        Avalonia.Automation.AutomationProperties.SetName(nome, dica);
+        ToolTip.SetTip(nome, dica);
+        void Renomear()
+        {
+            if (nome.Text == P.Name)
+            {
+                nome.Focus();
+                nome.SelectAll();
+                return;
+            }
+            Guard(() =>
+            {
+                P.Name = Store.Title(nome.Text, Data.Profiles.Where(p => p != P).Select(p => p.Name));
+                // Não recriar a aba atual nem descartar a atribuição que está sendo editada.
+                Sidebar.Children.Clear();
+                DrawSidebar();
+                Save();
+            });
+        }
+        nome.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) Renomear();
+            else if (e.Key == Key.Escape) nome.Text = P.Name;
+            else return;
+            e.Handled = true;
+        };
+        At(Sidebar, IconButton(T("Rename", "Renomear"), "common/profile_editname_normal", Renomear), 157, 356, 30, 30);
         At(Sidebar, new Border { Background = Coal, BorderThickness = new Thickness(1), BorderBrush = Brushes.White }, 0, 526, 187, 35);
         void Tool(int n, string key, string hint, Action action)
         {
-            At(Sidebar, IconButton(hint, "common/profile_" + key + "_normal", action), 1 + n * 38.75, 528, 30, 30);
+            At(Sidebar, IconButton(hint, "common/profile_" + key + "_normal", action), 1 + n * 39, 527, 30, 30);
         }
 
         Tool(0, "import", T("Import profile", "Importar perfil"), () => _ = FileAction(true, true));
