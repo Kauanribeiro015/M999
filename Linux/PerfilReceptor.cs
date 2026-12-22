@@ -2,7 +2,8 @@ using System.Buffers.Binary;
 
 namespace M999;
 
-internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta);
+internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
+    int? Botoes = null, bool ConfirmarBanco = false);
 
 public static partial class HidLinux
 {
@@ -124,7 +125,9 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
     internal PerfilMouse Aplicar(Aplicacao pedido)
     {
         var antes = pedido.Anterior;
-        var destino = antes.Alterar(pedido.Destino, pedido.Partes);
+        var (destino, banco) = antes.Planejar(pedido.Destino, pedido.Partes, pedido.Botoes);
+        if (banco != null && (!pedido.ConfirmarBanco || pedido.Botoes == null))
+            throw new InvalidOperationException("Confirme a substituição do banco de macros antes do envio.");
         if (antes.Igual(destino)) throw new InvalidOperationException("Não há alterações para aplicar.");
         if (!antes.Igual(Ler()))
             throw new IOException("Os ajustes do mouse mudaram. Confira de novo antes de aplicar.");
@@ -138,6 +141,15 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
                 if (!conferido.Dados.SequenceEqual(destino.Dados) || !conferido.Teclas.SequenceEqual(antes.Teclas))
                     throw new IOException();
                 if (conferido.Igual(destino)) return conferido;
+            }
+            if (banco != null)
+            {
+                // O M999 não oferece uma leitura de eventos conhecida. Exigir resposta a
+                // cada bloco e conferir o perfil antes de habilitar qualquer vínculo.
+                GravarBlocos(0x15, banco);
+                var aposBanco = Ler();
+                if (!aposBanco.Dados.SequenceEqual(destino.Dados) || !aposBanco.Teclas.SequenceEqual(antes.Teclas))
+                    throw new IOException("O perfil mudou durante o envio das macros.");
             }
             GravarBlocos(9, destino.Teclas);
             var resultado = Ler();

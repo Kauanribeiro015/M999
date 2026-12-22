@@ -47,9 +47,9 @@ COMO MUDAR O DPI
 
 Perfis novos e restaurados usam 400, 800, 1600, 2400 e 3200 DPI,
 com o nível 2 ativo e intervalo de clique de 8 ms. Perfis já salvos
-mantêm seus ajustes. O editor aceita até 45000 DPI. Acima de 42000,
-o novo valor fica apenas no perfil local e não pode ser aplicado.
-Versões anteriores da Preview 3 aceitam perfis até 42000 DPI.
+mantêm seus ajustes. O sensor 0070 aceita propostas de 100 a 45000 DPI.
+Acima de 30000, valores ímpares sobem para o próximo número par.
+O valor máximo foi testado por simulação.
 
 AJUSTES NA JANELA PRINCIPAL
 
@@ -63,24 +63,42 @@ pressione Enter ou clique de novo no lápis. Esc cancela a edição.
    os botões indica a última consulta. F7 consulta somente a bateria.
 2. Edite o perfil nas quatro abas. Para trocar a função de um botão,
    clique nele no desenho e salve a escolha no disquete. Função padrão
-   restaura a ação original. Atalhos de escritório inclui Copiar,
-   Colar e outros comandos com Ctrl. Em Outros
-   ajustes, Opções do ponteiro abre os controles de mouse do KDE.
-3. Para gravar, clique em Aplicar no mouse. Compare os valores do
-   mouse e do perfil. Marque os grupos desejados. Apenas Confirmar e
-   gravar envia as mudanças. Não desconecte nem desligue o mouse.
-   A troca entre 800 e 1600 DPI foi testada no mouse físico. Os
-   demais grupos foram testados em simulação. O programa lê de volta
-   os dados e só confirma se coincidirem. Em caso de falha, use Ler do
-   mouse. Pode haver mudanças parciais. A cópia dos ajustes compatíveis
-   pode ser importada da pasta de configuração, em antes-de-aplicar/.
-4. Em Macros, use + para criar a primeira sequência e habilitar os
-   controles. O triângulo faz uma prévia. Executar no Linux abre uma
-   revisão. Use Iniciar uma vez apenas em sequências que você conferiu.
-   Troque para a janela de destino nos três segundos de contagem. As
-   teclas e cliques vão para a janela ativa. Volte ao M999 para parar.
-   Esse recurso usa libevdev.so.2 e acesso a /dev/uinput. As macros
-   ficam no computador e não são gravadas nos botões do mouse.
+   restaura a ação original. Em Outros ajustes, Opções do ponteiro abre
+   os controles de mouse do KDE.
+3. Clique em Aplicar no mouse. Marque cada botão que quer gravar e
+   confira os grupos de DPI, taxa USB e desempenho. Os itens desmarcados
+   mantêm os valores lidos no mouse. Preserve um clique esquerdo.
+   Só Confirmar e gravar envia as mudanças. Mantenha o mouse acordado e
+   conectado. O programa faz uma cópia antes e relê o perfil e os botões
+   depois. Se houver falha, use Ler do mouse antes de tentar de novo.
+   A gravação pode ter sido parcial.
+4. Para recuperar ajustes, importe o JSON em antes-de-aplicar/ na pasta
+   de configuração, revise as diferenças e aplique os itens desejados.
+   A subpasta bytes/ guarda os dados brutos para diagnóstico. Esses
+   arquivos não são importáveis e não contêm os eventos das macros.
+
+MACROS
+
+1. Na aba Macros, use + para criar uma sequência. O triângulo mostra
+   uma prévia. Confira os eventos antes de associá-los a um botão.
+2. Em Botões, escolha Macro, selecione a sequência e o modo. O último
+   modo permite de 1 a 255 repetições. Salve no disquete. Use F8 e
+   Aplicar no mouse para marcar juntos os botões que devem usar macros.
+3. O envio experimental requer aceitar a substituição do banco de
+   macros inativas. Os eventos antigos podem ser perdidos. O app só
+   consegue conferir a resposta aos blocos e reler os vínculos.
+   Se já houver macros ativas, o envio fica bloqueado. Para trocar
+   as macros, guarde as sequências originais e aplique primeiro outras
+   funções nos botões vinculados. Uma cópia do perfil do mouse sozinha
+   não restaura esses vínculos nem os eventos. Em caso de dúvida, cancele.
+4. Cabem até 60 eventos por sequência no editor de envio. Cada clique
+   usa dois eventos. Solte as teclas que pressionou e termine com uma
+   ação. A espera antes de cada ação pode somar até 65535 ms.
+
+Executar no Linux é uma reprodução local separada. Use Iniciar uma vez
+só depois de conferir a sequência. Troque para a janela de destino em
+três segundos. As teclas e cliques vão para a janela ativa. Volte ao
+M999 para parar. Esse recurso usa libevdev.so.2 e acesso a /dev/uinput.
 
 DIAGNÓSTICO OPCIONAL
 
@@ -116,17 +134,20 @@ O receptor ligado direto e o receptor na base mostram o mesmo código
 O cabo direto do mouse usa 320f:22a4. A base sozinha não apresentou ID
 separado nos testes. A opção de luz altera o campo do perfil. O efeito
 físico ainda requer teste. Bluetooth direto e pareamento ficam pendentes.
-Nos botões, o projeto codifica os cinco cliques, clique duplo, DPI,
-seis funções de mídia e teclas comuns. Mantenha o clique esquerdo.
-O disparo de 2 cliques com intervalo de 50 ms usa o clique duplo. Os
-demais valores, comandos de energia, zoom, rolagem, desativar e outras
-funções sem código confirmado ficam apenas no perfil local. Isso
-bloqueia a gravação do grupo de botões, preservando os outros grupos.
 
-Os cinco modos das macros são guardados no perfil local. O último
-revela o campo de repetições. F8 e Testar simulam a contagem. O mouse
-não reproduz esses modos. Os arquivos de perfil e macro são JSON do
-projeto Linux. Guarde uma cópia antes de voltar a uma versão anterior,
+O receptor físico confirmou as alterações e a restauração de DPI e do
+botão Voltar. O ensaio de botão releu o atalho de reduzir zoom, sem
+acioná-lo. As demais funções novas, inclusive o envio de macros, foram
+testadas em simulação. Não há confirmação física da execução de macros.
+
+O envio inclui os cinco cliques básicos, DPI, atalhos de teclado, 18
+ações multimídia, 11 de escritório e 3 de energia. Um botão com função
+de energia pode desligar ou suspender o PC ao ser pressionado. Disparo
+aceita 1 a 255 cliques e intervalos de 10 a 255 ms. Ao salvar, valores
+de 1 a 9 ms sobem para 10 ms. Rolagem e desativação ficam locais.
+Uma função desconhecida no mouse é preservada.
+
+Os arquivos de perfil e macro são JSON do projeto Linux. Guarde uma cópia antes de voltar a uma versão anterior,
 pois os novos campos podem ser incompatíveis com versões antigas.
 
 Com o cabo no mouse, a consulta via receptor fica bloqueada. Se o Linux

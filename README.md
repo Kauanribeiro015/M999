@@ -24,16 +24,22 @@ A interface reproduz as quatro abas e os menus observados diretamente no Redrago
 
 ### Funções dos botões
 
-O [menu de funções](Previews/02-Funcoes.png) tem as nove categorias do Windows. As imagens dessa seção usam o simulador. Clique no disquete para guardar o rascunho no perfil. A gravação no receptor tem uma revisão separada.
+O [menu de funções](Previews/02-Funcoes.png) segue as nove categorias do Windows. O disquete guarda a escolha no perfil local. Para enviar ao mouse, use **F8 → Aplicar no mouse**, marque os botões e revise as mudanças antes de clicar em **Confirmar e gravar**.
 
-- **Função padrão**, **Botão do mouse** e **DPI** restauram ou configuram os cliques e os níveis de sensibilidade.
-- Em [Disparo](Previews/02-Disparo.png), cada campo aceita de 1 a 255. Dois cliques com intervalo de 50 ms usam o comando de clique duplo já conhecido. Os outros valores ficam locais.
-- Em [Teclado](Previews/02-Teclado.png), marque SHIFT, CTRL, ALT ou WIN e pressione uma tecla no campo. **None** limpa os modificadores. [Escritório](Previews/02-Atalho.png) inclui nove combinações com Ctrl e duas opções locais de zoom.
-- **Multimídia** lista 18 ações. O projeto codifica volume, silenciar, reproduzir ou pausar e faixa anterior ou seguinte. As demais e as três opções de **Sistema** são salvas apenas no computador. Selecionar uma função de energia não a executa.
-- Em [Macro](Previews/02-Repeticoes.png), escolha uma sequência e um dos cinco modos. A última opção abre o campo de 1 a 255 repetições. **F8 → Testar** simula a contagem na janela. O perfil guarda os modos de pressionar e soltar, mas o receptor ainda não executa essas macros. **Executar no Linux** continua com revisão e execução única.
-- Com **F8** ficam disponíveis também **Desativar** e a rolagem local. Uma atribuição marcada como **Local profile only** impede a gravação do grupo de botões. Os outros grupos compatíveis continuam disponíveis.
+| Função | Como usar |
+| --- | --- |
+| Padrão, botão do mouse e DPI | Restaure a função original ou escolha um dos cinco botões, aumentar, reduzir ou alternar o DPI. Mantenha um clique esquerdo entre os cinco botões. |
+| [Disparo](Previews/02-Disparo.png) | Escolha de 1 a 255 cliques e de 10 a 255 ms. Ao salvar, intervalos de 1 a 9 ms sobem para 10 ms. O clique duplo usa 50 ms. |
+| [Teclado](Previews/02-Teclado.png) | Combine SHIFT, CTRL, ALT ou WIN com uma tecla. **None** limpa os modificadores. Há suporte a letras, números, navegação, F1 a F12, teclado numérico e pontuação. |
+| [Escritório](Previews/02-Atalho.png) | Os 11 atalhos incluem reduzir e ampliar o zoom. O M999 distingue o Ctrl direito dos atalhos de escritório do Ctrl esquerdo do teclado. |
+| Multimídia e sistema | São 18 ações de mídia, navegador e aplicativos, além de três funções de energia. Selecionar uma função no editor é seguro. Pressionar o botão já programado pode desligar ou suspender o computador. |
+| [Macro](Previews/02-Repeticoes.png) | Escolha uma sequência e um dos cinco modos. O último permite de 1 a 255 repetições. A transferência do banco é experimental e tem uma confirmação separada. |
 
-O [fabricante informa até 45.000 DPI](https://novo.redragon.com.br/produto/king-ultra-c-dock). O editor aceita esse valor localmente. A gravação de novos valores no receptor continua limitada a 42.000 DPI. Se uma proposta ultrapassar esse limite, o grupo DPI fica indisponível na revisão. Outros grupos podem ser selecionados normalmente. Para abrir o perfil em uma versão anterior da Preview 3, mantenha os valores até 42.000 DPI.
+Com **F8** também aparecem as opções locais de rolagem e desativação. Uma função sem código compatível fica indisponível na revisão. Os outros botões podem ser gravados separadamente.
+
+### DPI do sensor 0070
+
+O editor e o protocolo trabalham de 100 a [45.000 DPI](https://novo.redragon.com.br/produto/king-ultra-c-dock). Acima de 30.000, um valor ímpar sobe para o próximo par. O aplicativo preserva os bytes originais de um nível sem alteração. O limite superior foi validado em simulação.
 
 A comparação incluiu as quatro abas, a engrenagem, os seletores de desempenho e os submenus de botões da versão Windows. Os campos e limites foram conferidos também nos arquivos locais de interface. A versão Linux usa Verdana quando disponível e Inter como alternativa. Os perfis exportados usam o JSON deste projeto. Não há dependência do executável do Windows.
 
@@ -84,7 +90,7 @@ Com o M999 em 2,4 GHz, pressione **F8**, use **Ler do mouse** na barra lateral e
 
 A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segundo nível estava ativo a 800 DPI e a taxa configurada era 1000 Hz. Os cinco níveis eram 400, 800, 1600, 2400 e 3200 DPI. Os dois pares de suspensão eram de 3 e 10 minutos. O intervalo do clique era 8 ms e o campo de iluminação indicava Respiração. Os cinco botões correspondiam à configuração de fábrica. São valores da consulta, não padrões fixos.
 
-**Aplicar no mouse** primeiro lê os dados para comparação. Marque os grupos desejados e só use **Confirmar e gravar** se quiser mudar o aparelho. O aplicativo consulta o perfil novamente, interrompe se algo mudou e salva um JSON importável em `antes-de-aplicar/` na pasta de configurações. Envia os grupos selecionados e confere o resultado por uma nova leitura. Se a comunicação falhar, podem ocorrer alterações parciais. Leia de novo antes de decidir se deve restaurar a cópia.
+**Aplicar no mouse** primeiro lê os dados para comparação. Marque somente os botões e os grupos desejados. Ao clicar em **Confirmar e gravar**, o aplicativo relê o perfil e interrompe o envio se algo mudou. Antes da escrita, ele salva um JSON importável em `antes-de-aplicar/` na pasta de configurações. A subpasta `bytes/` contém a cópia bruta do perfil e da tabela de botões para diagnóstico. O receptor recebe os campos escolhidos e o aplicativo confere o resultado por uma nova leitura. Se a comunicação falhar, podem ocorrer alterações parciais. Leia de novo antes de decidir se deve restaurar a cópia.
 
 ![Revisão com mudança de taxa em receptor de teste](Previews/M999-Revisao.png)
 
@@ -99,9 +105,23 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 [Ver leitura em 1600 DPI](Previews/M999-DPI-1600.png) · [Ver leitura após restaurar 800 DPI](Previews/M999-DPI-800.png)
 
-A gravação dos demais grupos continua experimental e foi verificada apenas com o transporte simulado. Os campos foram identificados pela comparação do software fornecido com o perfil lido no receptor. O projeto não inclui o executável do Windows. A presença do campo de iluminação por si só não comprova o efeito físico na base.
+**Teste do protocolo com o receptor físico no Windows** — Um programa de teste usou o mesmo código de leitura e gravação do projeto com transporte HID para Windows. Após duas leituras iguais e a validação de cópias, o receptor confirmou a edição e a restauração do DPI e a sequência **Voltar → Reduzir zoom → Voltar**. A comparação final dos 87 bytes de perfil e dos 126 bytes da tabela de botões coincidiu com as cópias. O ensaio não pressionou o botão, não enviou macros e não verificou a retenção após desligar o mouse.
 
-- Em **Botões**, salve no disquete antes de aplicar. O envio cobre os cinco comandos básicos, clique duplo, funções de DPI, multimídia, letras, números, F1 a F12 e teclas comuns de navegação. Mantenha o clique esquerdo em pelo menos um botão. Comandos desconhecidos, desativar, rolagem e macros ficam locais.
+As outras gravações novas foram testadas em memória. O efeito físico da iluminação na base e o comportamento dos atalhos em cada ambiente gráfico precisam de verificação.
+
+### Enviar macros ao mouse
+
+![Seleção individual dos botões e confirmação do banco de macros em simulação](Previews/M999-Botoes-USB.png)
+
+1. Em **Macros**, crie a sequência, confira cada ação e exporte uma cópia. Em **Botões**, associe a macro a um botão e salve no disquete.
+2. Abra **F8 → Aplicar no mouse**. Marque juntos os botões que devem usar macros. Uma mesma sequência pode ter modos de repetição diferentes por botão.
+3. Confira a seleção e a confirmação de substituição do banco. **Os eventos anteriores podem ser perdidos.** Se houver vínculos ativos, o envio de outro banco fica bloqueado. Para trocar as macros, guarde os originais e aplique primeiro outras funções nos botões vinculados. Se houver uma função desconhecida ou um vínculo fora dos cinco botões, o banco continua protegido.
+4. O aplicativo aguarda a resposta de cada bloco, confere o perfil e só então envia os vínculos. É possível reler os vínculos, mas ainda não foi identificado um comando confiável para ler os eventos. A cópia automática do perfil não permite reconstruir uma macro removida.
+
+O envio aceita até 60 eventos por sequência. Um clique conta como pressionar e soltar. Cada espera acumulada antes de uma ação vai até 65.535 ms. Teclas sem soltura, ações sem código e esperas finais avulsas são recusadas. A execução dessas macros no aparelho ainda precisa de validação física.
+
+### Recursos locais e desempenho
+
 - Em **Macros**, o triângulo faz a prévia. **Executar no Linux** exibe os passos e pede confirmação para uma reprodução local. Confira toda a sequência antes de iniciar. Há três segundos para trocar de janela. A reprodução envia teclas e movimentos à sessão ativa e para ao voltar ao M999. Usa `libevdev.so.2` e a permissão existente em `/dev/uinput`. Não há captura global. A suíte testa os eventos em memória.
 - Em **Outros ajustes**, o botão do ponteiro chama `kcmshell6 kcm_mouse` no modo real. No simulador, ele continua editando o perfil local.
 - Em **Desempenho**, os tempos de suspensão de Bluetooth e 2,4 GHz são campos do perfil lido pelo receptor.
@@ -147,6 +167,8 @@ O protocolo experimental usa as observações do projeto independente [Wireless 
 | [Telas/ConexaoReal.cs](Telas/ConexaoReal.cs) | Atualizar a tela e o estado da bateria sem perder a aba aberta. |
 | [Linux/PerfilReceptor.cs](Linux/PerfilReceptor.cs) | Validar o modelo, ler os blocos do perfil e conferir as gravações. |
 | [Core/PerfilMouse.cs](Core/PerfilMouse.cs) | Converter os campos e preservar os dados fora da seleção. |
+| [Core/ComandosMouse.cs](Core/ComandosMouse.cs) | Interpretar as funções de três bytes dos botões. |
+| [Core/MacrosMouse.cs](Core/MacrosMouse.cs) | Validar eventos e montar o banco das macros escolhidas. |
 | [Telas/PerfilReal.cs](Telas/PerfilReal.cs) | Carregar perfis e confirmar mudanças. |
 | [Linux/MacroLinux.cs](Linux/MacroLinux.cs) | Reproduzir a sequência local após a confirmação. |
 | [Usb/RelatorioUsb.cs](Usb/RelatorioUsb.cs) | Guardar as etapas e exportar dados selecionados. |
@@ -174,11 +196,12 @@ Com `--diagnostico`, o terminal mostra o resultado das ações manuais de F6 e F
 
 A opção `--verificar-hid` usa identificação automática. Para um receptor que exija confirmação manual, use F6 na janela do diagnóstico. No terminal, a saída 2 indica falha ao listar USB, a 3 indica ausência de um alvo identificado para a conferência e a 4 indica que a conferência não foi concluída.
 
-A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. No Windows, a simulação adapta os nomes das pastas USB e dispensa links simbólicos. O primeiro comando executa todos os testes. O segundo limita a execução ao diagnóstico e à integração USB. O último gera o pacote portátil no Linux em uma nova pasta dentro de Pacotes.
+A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. No Windows, a simulação adapta os nomes das pastas USB e dispensa links simbólicos. O primeiro comando executa todos os testes. O segundo limita a execução ao diagnóstico e à integração USB. O terceiro testa o protocolo de perfil em memória sem servidor gráfico nem receptor. O último gera o pacote portátil no Linux em uma nova pasta dentro de Pacotes.
 
 ```bash
 dotnet run --project Tests/Tests.csproj -- ./Capturas
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-usb
+dotnet run --project Tests/Tests.csproj -- --so-perfil
 bash Linux/publicar.sh
 ```
 

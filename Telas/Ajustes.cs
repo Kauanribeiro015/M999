@@ -93,12 +93,9 @@ public partial class MainWindow
         AutomationProperties.SetName(edit, name);
         var bar = At(page, new Canvas { Background = Brushes.Transparent, Focusable = true, Cursor = new Cursor(StandardCursorType.Hand) }, 163, y, 348, 30);
         AutomationProperties.SetName(bar, $"{name} • {Profile.MinDpi} – {Profile.MaxDpi}");
-        string limite = T($"Above {Profile.MaxDpiGravavel} DPI, the setting is local only.",
-            $"Acima de {Profile.MaxDpiGravavel} DPI, o ajuste fica apenas no perfil local.");
+        string limite = T("Above 30000 DPI, odd values round up to the next even number.",
+            "Acima de 30000 DPI, valores ímpares sobem para o próximo par.");
         ToolTip.SetTip(edit, $"{Profile.MinDpi} – {Profile.MaxDpi} DPI\n{limite}");
-        var aviso = Put(page, T("Local only", "Só no perfil"), 593, y, 155, 30, 12);
-        aviso.Foreground = Brush.Parse("#FFB39D");
-        ToolTip.SetTip(aviso, limite);
         At(bar, Pic("Control/SliderBar_BK"), 0, 8, 348, 14);
         var fill = At(bar, Pic("Control/SliderBar_BK1"), 0, 8, 1, 14);
         var thumb = At(bar, Pic("Control/SliderBar1_Thumb"), 0, 8, 7, 14);
@@ -106,8 +103,7 @@ public partial class MainWindow
         bar.Opacity = edit.Opacity = enabled ? 1 : .42;
         void Update(int value)
         {
-            p.Dpi[index] = Math.Clamp(value, Profile.MinDpi, Profile.MaxDpi);
-            aviso.IsVisible = p.Dpi[index] > Profile.MaxDpiGravavel;
+            p.Dpi[index] = Profile.DpiEfetivo(Math.Clamp(value, Profile.MinDpi, Profile.MaxDpi));
             double x = 341d * (p.Dpi[index] - Profile.MinDpi) / (Profile.MaxDpi - Profile.MinDpi);
             Canvas.SetLeft(thumb, x);
             fill.Width = x + 3;

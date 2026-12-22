@@ -227,10 +227,13 @@ public sealed class Store
                 Mode.Mouse => Profile.MouseKeys.Contains(b.Value),
                 Mode.Media => Profile.MediaMenu.Contains(b.Value),
                 Mode.SystemKey => Profile.SystemKeys.Contains(b.Value),
+                Mode.Office => Profile.OfficeKeys.Contains(b.Value),
+                // Este texto identifica um campo lido. Nunca é convertido em comando USB.
+                Mode.Preserved => b.Value.Length == 6 && b.Value.All(char.IsAsciiHexDigit),
                 Mode.Fire => b.Value == "Fire" && b.Interval is >= 1 and <= 255,
                 Mode.Dpi => Profile.DpiKeys.Contains(b.Value),
                 Mode.Macro => names.Contains(b.Value) && Enum.IsDefined(b.Release),
-                Mode.Keyboard => TextOk(b.Value, 32),
+                Mode.Keyboard => TextOk(b.Value, Profile.MaxShortcut),
                 Mode.Disabled => b.Value == "-",
                 _ => false
             });

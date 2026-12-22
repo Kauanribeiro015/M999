@@ -5,9 +5,10 @@ using M999;
 internal sealed class MouseTeste
 {
     internal byte[] Base = new byte[24], Botoes = new byte[126], Dados = new byte[87];
+    internal byte[] Banco = new byte[MacrosMouse.Capacidade];
     internal List<int> Comandos = [];
     internal bool Online = true, IgnorarEscrita, Aberto;
-    internal int Escritas => Comandos.Count(n => n is 1 or 2 or 6 or 9);
+    internal int Escritas => Comandos.Count(n => n is 1 or 2 or 6 or 9 or 0x15);
 
     internal MouseTeste()
     {
@@ -37,7 +38,7 @@ internal sealed class MouseTeste
             BinaryPrimitives.ReadUInt16LittleEndian(pacote.AsSpan(1)) != pacote.Skip(3).Sum(b => b))
             throw new Exception("Cabeçalho inválido.");
         int id = pacote[3], n = pacote[4], pos = BinaryPrimitives.ReadUInt16LittleEndian(pacote.AsSpan(5));
-        if (n > 24 || pacote.Skip(id is 6 or 9 ? 8 + n : 8).Any(b => b != 0))
+        if (n > 24 || pacote.Skip(id is 6 or 9 or 0x15 ? 8 + n : 8).Any(b => b != 0))
             throw new Exception("Bloco de dados inválido.");
         Comandos.Add(id);
         byte[] r = [.. pacote];
@@ -50,6 +51,9 @@ internal sealed class MouseTeste
             case 8: Array.Copy(Botoes, pos, r, 8, n); break;
             case 1 when !Aberto: Aberto = true; break;
             case 2 when Aberto: Aberto = false; break;
+            case 0x15 when Aberto:
+                if (!IgnorarEscrita) Array.Copy(pacote, 8, Banco, pos, n);
+                break;
             case 6 or 9 when Aberto:
                 if (!IgnorarEscrita) Array.Copy(pacote, 8, id == 6 ? Dados : Botoes, pos, n);
                 break;
@@ -118,7 +122,7 @@ static class TestesPerfil
         {
             local.Keys[3] = b;
             Store.Validate(local);
-            Recusa(() => lido.Alterar(local, Parte.Botoes), "impede gravação de " + b.Value);
+            check(lido.Alterar(local, Parte.Botoes).Botao(3) == b, "gravação e leitura de " + b.Value);
             check(lido.Alterar(local, Parte.Dpi).Teclas.SequenceEqual(lido.Teclas), "DPI preserva a tabela com " + b.Value);
         }
         check(ComandosMouse.Codificar(Binding.Fire(50, 2)).SequenceEqual(new byte[] { 0x14, 50, 2 }),
@@ -135,7 +139,17 @@ static class TestesPerfil
         var alto = Store.Copy(p);
         alto.Dpi[0] = 45000;
         Store.Validate(alto);
-        Recusa(() => lido.Alterar(alto, Parte.Dpi), "45000 DPI ficam locais sem ampliar o limite de gravação");
+        var limite = lido.Alterar(alto, Parte.Dpi);
+        check(BinaryPrimitives.ReadUInt16LittleEndian(limite.Dados[16..]) == 44990 &&
+            limite.Carregar(p).Dpi[0] == 45000, "45000 DPI no sensor 0070");
+        foreach (int valor in new[] { 100, 29999, 30000, 30001, 42001, 44999 })
+        {
+            alto.Dpi[0] = valor;
+            var ajustado = lido.Alterar(alto, Parte.Dpi);
+            check(ajustado.Carregar(p).Dpi[0] == (valor > 30000 ? valor + 1 : valor) &&
+                ajustado.Diferencas(alto) == Parte.Nenhuma, "arredondamento do sensor • " + valor);
+        }
+        alto.Dpi[0] = 45000;
         check(lido.Igual(lido.Alterar(alto, Parte.Taxa)), "DPI local não interfere nos demais grupos");
         alto.Dpi[0]++;
         Recusa(() => Store.Validate(alto), "perfil recusa DPI acima de 45000");
@@ -187,6 +201,107 @@ static class TestesPerfil
         var desconhecido = Ler();
         Recusa(() => desconhecido.Alterar(p, Parte.Botoes), "macros desconhecidas protegidas");
         check(desconhecido.Alterar(p, Parte.Dpi).Teclas.SequenceEqual(m.Botoes), "DPI não modifica funções desconhecidas");
+        m = new MouseTeste();
+        var auxiliar = desconhecido.Carregar(new Profile());
+        check(auxiliar.Keys[2] is { Type: Mode.Preserved, Value: "700400" } && auxiliar.Keys[1].Value == "RB",
+            "um vínculo de macro não esconde os demais botões");
+        auxiliar.Keys[4] = Binding.Fire(255, 255);
+        var parcial = desconhecido.Alterar(auxiliar, Parte.Botoes, 1 << 4);
+        check(parcial.Teclas[..9].SequenceEqual(desconhecido.Teclas[..9]) &&
+            parcial.Teclas[9..12].SequenceEqual(new byte[] { 0x14, 255, 255 }) &&
+            parcial.Teclas[12..].SequenceEqual(desconhecido.Teclas[12..]), "grava só o botão marcado");
+        Recusa(() => desconhecido.Alterar(auxiliar, Parte.Botoes, 0), "sem botão marcado não grava a tabela");
+        Recusa(() => desconhecido.Alterar(auxiliar, Parte.Botoes, 32), "protege posições extras da tabela");
+        Recusa(() => ComandosMouse.Codificar(Binding.Fire(9, 1)), "mínimo de dez milissegundos no mouse");
+        Recusa(() => ComandosMouse.Codificar(new Binding(Mode.Preserved, "400100")), "texto preservado nunca vira comando");
+        string[] midia = ["308301","30CD00","30B700","30B600","30B500","30EA00","30E900","30E200",
+            "302302","302702","302602","302402","302502","302A02","302102","309401","309201","308A01"];
+        void ConferirCodigos(Mode tipo, string[] nomes, string[] codigos)
+        {
+            for (int i = 0; i < nomes.Length; i++)
+            {
+                var b = new Binding(tipo, nomes[i]);
+                var bytes = Convert.FromHexString(codigos[i]);
+                check(bytes.SequenceEqual(ComandosMouse.Codificar(b)) && ComandosMouse.Decodificar(bytes) == b,
+                    $"Windows • {tipo} • {nomes[i]}");
+            }
+        }
+        ConferirCodigos(Mode.Media, Profile.MediaMenu, midia);
+        ConferirCodigos(Mode.SystemKey, Profile.SystemKeys, ["400100","400200","400400"]);
+        ConferirCodigos(Mode.Office, Profile.OfficeKeys, ["201012","201011","20101D","201016","201006","20101B",
+            "201019","201009","201004","20102D","20102E"]);
+        ConferirCodigos(Mode.Keyboard, ["NumPad1","Control + K","NumPad0","OemMinus","OemPlus","F12","Apps"],
+            ["200059","20010E","200062","20002D","20002E","200045","200065"]);
+        var seq = new Sequence { Name = "Teclas", Steps = [
+            new("LeftCtrl", Stroke.Down, 0), new("K", Stroke.Click, 300), new("LeftCtrl", Stroke.Up, 1),
+            new("LB", Stroke.Click, 20), new("-", Stroke.Wait, 5), new("6", Stroke.MoveLeft, 10),
+            new("1", Stroke.MoveDown, 0)] };
+        byte[] eventosUsb = Convert.FromHexString("000089012C018A0E00000A0E0100090114008101000001010F00840600000501");
+        check(MacrosMouse.CodificarEventos(seq).SequenceEqual(eventosUsb), "macro • teclas, clique, espera, movimento e ordem dos bytes");
+        foreach (Stroke direcao in new[] {Stroke.MoveLeft, Stroke.MoveRight, Stroke.MoveUp, Stroke.MoveDown})
+        {
+            byte[] tipos = [0x84, 4, 0x85, 5];
+            check(MacrosMouse.CodificarEventos(new() { Steps = [new("255", direcao, 0)] })[2] ==
+                tipos[(int)direcao - (int)Stroke.MoveLeft], "eixo e sentido • " + direcao);
+        }
+        foreach (var invalida in new Sequence[] { new(), new() { Steps = [new("K", Stroke.Down, 0)] },
+            new() { Steps = [new("K", Stroke.Up, 0)] }, new() { Steps = [new("?", Stroke.Click, 0)] },
+            new() { Steps = [new("-", Stroke.Wait, 60000), new("A", Stroke.Click, 6000)] },
+            new() { Steps = [new("B", Stroke.Click, 0), new("-", Stroke.Wait, 50)] },
+            new() { Steps = Enumerable.Repeat(new Step("A", Stroke.Click, 1), 31).ToList() } })
+            Recusa(() => MacrosMouse.CodificarEventos(invalida), "macro não representável recusada antes da escrita");
+        var perfilMacro = new Profile { Macros = [seq, new() { Name = "Mover", Steps = [new("1", Stroke.MoveUp, 20)] }] };
+        perfilMacro.Keys[2] = new Binding(Mode.Macro, "Teclas");
+        perfilMacro.Keys[3] = perfilMacro.Keys[2] with { Release = ReleaseMode.Counted, Count = 4 };
+        perfilMacro.Keys[4] = new Binding(Mode.Macro, "Mover") { Release = ReleaseMode.ReleaseStop };
+        var teclasTeste = lido.Teclas.ToArray();
+        Convert.FromHexString("200F30").CopyTo(teclasTeste, 6);
+        var longo = new PerfilMouse(lido.Dados.ToArray(), teclasTeste);
+        check(longo.Carregar(new Profile()).Keys[1].Value == "Alt + Control + Shift + Meta + OemCloseBrackets" &&
+            longo.Alterar(longo.Carregar(new Profile()), Parte.Botoes, 2).Igual(longo),
+            "combinação longa de quatro modificadores pode ser lida e gravada");
+        teclasTeste[6] = 0xfe;
+        var comIncognita = new PerfilMouse(lido.Dados.ToArray(), teclasTeste);
+        Recusa(() => comIncognita.Planejar(perfilMacro, Parte.Botoes, 28), "botão desconhecido protege o banco de macros");
+        teclasTeste = lido.Teclas.ToArray();
+        teclasTeste[123] = 0x71;
+        var posicaoExtra = new PerfilMouse(lido.Dados.ToArray(), teclasTeste);
+        Recusa(() => posicaoExtra.Planejar(perfilMacro, Parte.Botoes, 28), "macro na última posição protege todo o banco");
+        var plano = lido.Planejar(perfilMacro, Parte.Botoes, 28);
+        var banco = plano.Banco!;
+        check(banco.Length == 64 && banco[..24].SequenceEqual(Convert.FromHexString("AA5540000200000000000000000000001400380008000000")) &&
+            banco[24..56].SequenceEqual(eventosUsb) && banco[56..].SequenceEqual(Convert.FromHexString("0100000014008501")),
+            "banco • duas sequências, índices compactos e deslocamentos");
+        check(plano.Depois.Teclas.Slice(3, 3).SequenceEqual(Convert.FromHexString("700000")) &&
+            plano.Depois.Teclas.Slice(9, 6).SequenceEqual(Convert.FromHexString("700101710004")),
+            "dois botões usam a mesma sequência com modos independentes");
+        foreach (var modo in Enum.GetValues<ReleaseMode>())
+        {
+            var b = new Binding(Mode.Macro, "Teclas") { Release = modo, Count = modo == ReleaseMode.Counted ? 255 : 0 };
+            byte[] codigo = new MacrosMouse().Vincular(perfilMacro, b);
+            check(codigo[0] == (modo == ReleaseMode.Counted ? 0x71 : 0x70) && codigo[1] == 0 &&
+                codigo[2] == (modo == ReleaseMode.Counted ? 255 : (int)modo), "modo gravável • " + modo);
+        }
+        var pedidoMacro = new Aplicacao(lido, perfilMacro, Parte.Botoes, pasta, 28, true);
+        Recusa(() => HidLinux.AplicarPerfil(radio, origem, listar, default,
+            pedidoMacro with { ConfirmarBanco = false }, m.Trocar), "exige aceite separado para substituir o banco");
+        check(m.Escritas == 0, "sem confirmação não abre transação");
+        var comMacro = HidLinux.AplicarPerfil(radio, origem, listar, default, pedidoMacro, m.Trocar);
+        check(comMacro.Igual(plano.Depois) && m.Banco[..64].SequenceEqual(banco) &&
+            m.Comandos.Count(i => i == 0x15) == 3 && m.Comandos.LastIndexOf(0x15) < m.Comandos.IndexOf(9),
+            "envio de 24 + 24 + 16 bytes seguido da ativação dos botões e releitura");
+        Recusa(() => comMacro.Planejar(perfilMacro, Parte.Botoes, 28), "protege macros já vinculadas no mouse");
+        var removido = comMacro.Alterar(new Profile(), Parte.Botoes, 28);
+        check(removido.Igual(lido), "restaura os três botões selecionados sem tocar no banco");
+        m = new MouseTeste();
+        Recusa(() => HidLinux.AplicarPerfil(radio, origem, listar, default, pedidoMacro, pacote =>
+        {
+            var resposta = m.Trocar(pacote);
+            if (pacote[3] == 0x15 && pacote[5] == 24) resposta[7] = 1;
+            return resposta;
+        }), "uma falha no banco interrompe o envio");
+        check(!m.Aberto && !m.Comandos.Contains(9) && m.Botoes.SequenceEqual(lido.Teclas.ToArray()),
+            "nenhum vínculo ativo após erro no segundo bloco");
         m = new MouseTeste();
         int instancia = radio.Instancia;
         Recusa(() => HidLinux.AplicarPerfil(radio, origem, () => [radio with { Instancia = instancia }], default,

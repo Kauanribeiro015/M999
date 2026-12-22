@@ -38,7 +38,7 @@ public partial class MainWindow
         {
             null => T("Local profile", "Perfil local"),
             var leitura when leitura.Perfil.Diferencas(P) != Parte.Nenhuma => T("Local changes", "Alterações locais"),
-            var leitura when !leitura.Perfil.BotoesConhecidos => T("Local button mappings", "Botões do perfil local"),
+            var leitura when !leitura.Perfil.BotoesConhecidos => T("Device bindings preserved", "Vínculos preservados"),
             var leitura => T("Read at ", "Leitura às ") + leitura.Hora.ToString("HH:mm:ss")
                 + $"\n{P.Dpi[P.Active]} DPI  •  {P.Rate} Hz"
         };
@@ -78,8 +78,8 @@ public partial class MainWindow
             }
             Draw();
             if (!dados.BotoesConhecidos)
-                Toast(T("Settings loaded. Unrecognized buttons kept local.",
-                    "Ajustes carregados. Os botões têm funções desconhecidas e continuam no perfil local."));
+                Toast(T("Settings loaded. Device-only assignments preserved.",
+                    "Ajustes carregados. Funções exclusivas do mouse foram preservadas."));
             Save();
         }
         catch (OperationCanceledException)
@@ -114,26 +114,30 @@ public partial class MainWindow
         {
             "Breath" => "Respiração", "Steady" => "Fixa", _ => "Desligada"
         };
-        string Nome(Binding b)
-        {
-            if (b.Type == Mode.Fire) return $"{b.Count} × {b.Interval} ms";
-            if (b.Type == Mode.Macro && b.Release == ReleaseMode.Counted) return $"{b.Value} × {b.Count}";
-            if (!Data.Portuguese || b.Type != Mode.Mouse) return b.Value;
-            return b.Value switch
-            {
-                "LB" => "Esq.", "RB" => "Dir.", "MB" => "Meio",
-                "Forward" => "Avançar", "Backward" => "Voltar", _ => b.Value
-            };
-        }
         return parte switch
         {
             Parte.Dpi => string.Join("  /  ", p.Dpi.Select((valor, i) =>
-                (i == p.Active ? "● " : "") + valor + (p.Enabled[i] ? "" : " ×"))),
+                (i == p.Active ? "● " : "") + Profile.DpiEfetivo(valor) + (p.Enabled[i] ? "" : " ×"))),
             Parte.Taxa => p.Rate + " Hz",
             Parte.Desempenho => $"BT {p.Sleep[0]}/{p.Sleep[1]} min   •   2.4G {p.Sleep[2]}/{p.Sleep[3]} min   •   {p.Debounce} ms   •   {Luz()}",
-            _ => string.Join("  /  ", p.Keys.Select(Nome))
+            _ => string.Join("  /  ", p.Keys.Select(NomeAtribuicao))
         };
     }
+
+    private string NomeAtribuicao(Binding b) => b.Type switch
+    {
+        Mode.Fire => $"{b.Count} × {b.Interval} ms",
+        Mode.Mouse => NomeBotao(Array.IndexOf(Profile.MouseKeys, b.Value)),
+        Mode.Macro => b.Release == ReleaseMode.Counted ? $"{b.Value} × {b.Count}" : $"{b.Value} ({NomesModos[(int)b.Release]})",
+        Mode.Preserved when b.Value.StartsWith("70") || b.Value.StartsWith("71") =>
+            T("Onboard macro", "Macro do mouse") + " " + (Convert.ToInt32(b.Value.Substring(2, 2), 16) + 1),
+        Mode.Preserved => T("Unknown", "Desconhecida") + " " + b.Value,
+        Mode.SystemKey => T("System", "Sistema") + " • " + NomesSistema[Array.IndexOf(Profile.SystemKeys, b.Value)],
+        Mode.Media => NomesMidia[Array.IndexOf(Profile.MediaMenu, b.Value)],
+        Mode.Office => NomesEscritorio[Array.IndexOf(Profile.OfficeKeys, b.Value)],
+        Mode.Disabled => T("Disabled", "Desativado"),
+        _ => b.Value
+    };
 
     private void RevisarAjustes(DispositivoUsb alvo, PerfilMouse antes)
     {
@@ -142,25 +146,54 @@ public partial class MainWindow
         var diferencas = antes.Diferencas(proposto);
         if (diferencas == Parte.Nenhuma)
         {
-            Toast(!antes.BotoesConhecidos ? T("Settings match. Button mappings are local only.",
-                "Ajustes iguais. Os botões têm funções incompatíveis e ficam locais.") :
+            Toast(!antes.BotoesConhecidos ? T("Settings match. Device-only assignments preserved.",
+                "Ajustes iguais. Funções exclusivas do mouse preservadas.") :
                 T("The mouse already has these settings.", "O mouse já está com esses ajustes."));
             return;
         }
 
-        int altura = 202 + 72 * System.Numerics.BitOperations.PopCount((uint)diferencas);
+        int[] alterados = Enumerable.Range(0, 5).Where(i => antes.Diferente(i, proposto.Keys[i])).ToArray();
+        bool temMacro = alterados.Any(i => proposto.Keys[i].Type == Mode.Macro);
+        int altura = 202 + 72 * System.Numerics.BitOperations.PopCount((uint)(diferencas & ~Parte.Botoes))
+            + 31 * alterados.Length + (temMacro ? 45 : 0);
         var painel = Dialog(T("Apply to mouse", "Aplicar no mouse") + "   •   " + proposto.Name, 744, altura);
         confirmandoReceptor = alvo;
         modalCleanup = () => confirmandoReceptor = null;
         Put(painel, T("Select what you want to write. All other settings will be kept.",
             "Marque o que quer gravar no mouse. Os outros ajustes serão mantidos."), 22, 52, 700, 26, 14);
         Parte marcadas = Parte.Nenhuma;
+        int selecao = 0;
+        bool bancoAceito = false;
+        bool EnviaMacro() => alterados.Any(i => (selecao & (1 << i)) != 0 && proposto.Keys[i].Type == Mode.Macro);
         var gravar = Btn(T("Confirm and write", "Confirmar e gravar"), () =>
         {
-            if (marcadas != Parte.Nenhuma && !ocupadoPerfil)
-                _ = GravarAjustesAsync(alvo, new(antes, proposto, marcadas, store.DirectoryPath));
+            if (marcadas != Parte.Nenhuma && !ocupadoPerfil && (!EnviaMacro() || bancoAceito))
+                _ = GravarAjustesAsync(alvo, new(antes, proposto, marcadas, store.DirectoryPath, selecao, bancoAceito));
         });
         gravar.IsEnabled = false;
+        TextBlock? aviso = null;
+        void Conferir()
+        {
+            gravar.IsEnabled = false;
+            if (aviso == null) return;
+            try
+            {
+                if (marcadas != Parte.Nenhuma) antes.Planejar(proposto, marcadas, selecao);
+                bool pendente = EnviaMacro() && !bancoAceito;
+                bool energia = alterados.Any(i => (selecao & (1 << i)) != 0 && proposto.Keys[i].Type == Mode.SystemKey);
+                bool remover = alterados.Any(i => (selecao & (1 << i)) != 0 && antes.VinculoMacro(i));
+                aviso.Text = pendente ? T("Confirm the macro bank replacement above.", "Confirme a substituição do banco de macros acima.")
+                    : energia ? T("The selected button can control system power. Avoid pressing it while testing.",
+                        "O botão selecionado controla a energia do computador. Evite pressioná-lo no teste.")
+                    : remover ? T("Removing a macro binding cannot be undone by importing the backup.",
+                        "Importar a cópia não restaura o vínculo da macro que você vai remover.")
+                    : T("Experimental write. Keep the mouse awake and connected.",
+                        "Gravação experimental. Mantenha o mouse acordado e conectado.");
+                gravar.IsEnabled = marcadas != Parte.Nenhuma && !pendente;
+            }
+            catch (InvalidDataException e) { aviso.Text = e.Message; }
+            ToolTip.SetTip(aviso, aviso.Text);
+        }
         int y = 86;
         void Grupo(Parte parte, string titulo)
         {
@@ -170,7 +203,7 @@ public partial class MainWindow
             {
                 if (ativo) marcadas |= parte;
                 else marcadas &= ~parte;
-                gravar.IsEnabled = marcadas != Parte.Nenhuma;
+                Conferir();
             });
             At(painel, marcar, 22, y + 17, 158, 36);
             void Linha(string texto, int altura, bool destaque)
@@ -195,14 +228,62 @@ public partial class MainWindow
         Grupo(Parte.Dpi, "DPI");
         Grupo(Parte.Taxa, T("USB rate", "Taxa USB"));
         Grupo(Parte.Desempenho, T("Performance", "Desempenho"));
-        Grupo(Parte.Botoes, T("Buttons", "Botões"));
-        Put(painel, antes.BotoesConhecidos ? T("A backup of supported settings will be saved on your PC.",
-            "Uma cópia dos ajustes compatíveis será salva no computador.") :
-            T("Unknown button assignments will be kept.", "O mouse tem botões incompatíveis. Eles serão preservados."),
-            22, y + 5, 696, 24, 13);
-        Put(painel, T("Experimental write. Keep the mouse awake and connected.",
-            "Gravação experimental. Mantenha o mouse acordado e conectado."), 22, y + 29, 696, 25, 13)
-            .Foreground = Brush.Parse("#FFB39D");
+        foreach (int i in alterados)
+        {
+            int bit = 1 << i;
+            var b = proposto.Keys[i];
+            var botao = Check(NomeBotao(i), false, marcado =>
+            {
+                if (marcado) selecao |= bit;
+                else selecao &= ~bit;
+                if (selecao != 0) marcadas |= Parte.Botoes;
+                else marcadas &= ~Parte.Botoes;
+                Conferir();
+            });
+            botao.Name = "WriteButton" + i;
+            At(painel, botao, 22, y, 156, 30);
+            string resumo = NomeAtribuicao(atual.Keys[i]) + "  →  " + NomeAtribuicao(b);
+            try
+            {
+                if (atual.Keys[i].Type == Mode.Preserved && !antes.VinculoMacro(i))
+                    throw new InvalidDataException(T("Unknown assignment protected", "Função desconhecida protegida"));
+                if (b.Type == Mode.Macro)
+                {
+                    if (antes.TemMacros)
+                        throw new InvalidDataException(T("Remove the previous macro bindings first", "Remova os vínculos de macro anteriores primeiro"));
+                    if (!antes.BotoesConhecidos)
+                        throw new InvalidDataException(T("Unknown assignment protected", "Função desconhecida protegida"));
+                    _ = new MacrosMouse().Vincular(proposto, b);
+                }
+                else if (!ComandosMouse.Suporta(b))
+                    throw new InvalidDataException(T("Local only", "Apenas local"));
+            }
+            catch (InvalidDataException e)
+            {
+                botao.IsEnabled = false;
+                resumo += " • " + e.Message;
+            }
+            var linha = Put(painel, resumo, 182, y, 536, 30);
+            if (!botao.IsEnabled || b.Type == Mode.SystemKey || antes.VinculoMacro(i))
+                linha.Foreground = Brush.Parse("#FFB39D");
+            ToolTip.SetTip(linha, resumo);
+            y += 31;
+        }
+        if (temMacro)
+        {
+            var aceitar = Check(T("Replace inactive macros. Previous events cannot be read or backed up.",
+                "Substituir macros inativas. Não é possível ler nem copiar os eventos anteriores."), false,
+                ativo => { bancoAceito = ativo; Conferir(); });
+            aceitar.Name = "ConfirmMacroBank";
+            aceitar.IsEnabled = !antes.TemMacros && antes.BotoesConhecidos;
+            At(painel, aceitar, 22, y + 6, 698, 34);
+            y += 45;
+        }
+        Put(painel, T("The app backs up the profile and bindings before writing and reads them back afterwards.",
+            "O app fará uma cópia do perfil e dos botões antes de gravar e vai relê-los depois."), 22, y + 5, 696, 24, 13);
+        aviso = Put(painel, "", 22, y + 29, 696, 25, 13);
+        aviso.Foreground = Brush.Parse("#FFB39D");
+        Conferir();
         At(painel, Btn(T("Cancel", "Cancelar"), EndDialog), 426, altura - 50, 120, 32);
         At(painel, gravar, 559, altura - 50, 160, 32);
     }
@@ -223,7 +304,11 @@ public partial class MainWindow
         {
             var conferido = await sessao.PerfilAsync(alvo, CancellationToken.None, pedido);
             perfilLido = new(alvo, conferido, DateTime.Now);
-            Toast(T("Settings written and verified on the mouse.", "Ajustes gravados e conferidos no mouse."));
+            Toast(pedido.ConfirmarBanco && Enumerable.Range(0, 5).Any(i =>
+                ((pedido.Botoes ?? 0) & (1 << i)) != 0 && pedido.Destino.Keys[i].Type == Mode.Macro)
+                ? T("Macro transfer acknowledged. Bindings verified. Event playback is unverified.",
+                    "Envio da macro aceito. Vínculos conferidos. A execução dos eventos não foi verificada.")
+                : T("Settings written and verified on the mouse.", "Ajustes gravados e conferidos no mouse."));
         }
         catch (Exception e)
         {

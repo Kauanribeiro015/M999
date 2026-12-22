@@ -7,10 +7,21 @@ namespace M999;
 public partial class MainWindow
 {
     // A ordem das listas segue a janela de configuração do M999, não os bytes USB.
-    enum Funcao { Padrao, Mouse, Dpi, Disparo, Teclado, Midia, Sistema, Macro, Escritorio, Desativar }
-    static readonly string[] Atalhos = ["Control + O", "Control + N", "Control + Z", "Control + S",
-        "Control + C", "Control + X", "Control + V", "Control + F", "Control + A",
-        "Control + OemMinus", "Control + OemPlus"];
+    enum Funcao { Padrao, Mouse, Dpi, Disparo, Teclado, Midia, Sistema, Macro, Escritorio, Desativar, Preservada }
+    static readonly string[] Atalhos = Profile.OfficeKeys;
+    string[] NomesMidia => Data.Portuguese
+        ? ["Abrir reprodutor", "Tocar / Pausar", "Parar", "Anterior", "Próxima", "Volume -", "Volume +",
+            "Silenciar", "Página inicial", "Atualizar", "Parar carregamento", "Voltar", "Avançar",
+            "Favoritos", "Pesquisar", "Meu computador", "Calculadora", "E-mail"]
+        : ["Open Player", "Play/Pause", "Stop", "Pre Track", "Next Track", .. Profile.MediaMenu[5..]];
+    string[] NomesSistema => Data.Portuguese ? ["Desligar", "Suspender", "Despertar"] : Profile.SystemKeys;
+    string[] NomesEscritorio => Data.Portuguese
+        ? ["Abrir", "Novo", "Desfazer", "Salvar", "Copiar", "Recortar", "Colar", "Localizar",
+            "Selecionar tudo", "Reduzir zoom", "Ampliar zoom"]
+        : ["Open", "New", "Undo", "Save", "Copy", "Cut", "Paste", "Find", "Select All", "Zoom Out", "Zoom In"];
+    string[] NomesModos => Data.Portuguese
+        ? ["Normal", "Parar ao soltar", "Ao pressionar", "Soltar imediatamente", "Parar após o número de repetições"]
+        : ["Regular", "Release Stop", "Press Down", "Release Immediately", "Stop after the specified number of times"];
 
     string NomeBotao(int i) => Data.Portuguese ? i switch
     {
@@ -21,13 +32,7 @@ public partial class MainWindow
     internal Control DicaBotao(int i)
     {
         var comando = P.Keys[i];
-        string destino = comando.Type switch
-        {
-            Mode.Mouse => NomeBotao(Array.IndexOf(Profile.MouseKeys, comando.Value)),
-            Mode.Disabled => T("Disabled", "Desativado"),
-            Mode.Fire => $"{comando.Count} × {comando.Interval} ms",
-            _ => comando.Value
-        };
+        string destino = NomeAtribuicao(comando);
         Border Linha(string texto, IBrush cor) => new()
         {
             Background = cor, Height = 40, MinWidth = 100, Padding = new Thickness(12, 0),
@@ -52,7 +57,8 @@ public partial class MainWindow
             Mode.Mouse => Funcao.Mouse,
             Mode.Fire => Funcao.Disparo,
             Mode.Dpi => Funcao.Dpi,
-            Mode.Keyboard when Atalhos.Contains(salvo.Value) => Funcao.Escritorio,
+            Mode.Office => Funcao.Escritorio,
+            Mode.Preserved => Funcao.Preservada,
             Mode.Keyboard => Funcao.Teclado,
             Mode.Media => Funcao.Midia,
             Mode.SystemKey => Funcao.Sistema,
@@ -70,7 +76,7 @@ public partial class MainWindow
             Funcao.Midia => new Binding(Mode.Media, Profile.MediaMenu[0]),
             Funcao.Sistema => new Binding(Mode.SystemKey, Profile.SystemKeys[0]),
             Funcao.Macro => new Binding(Mode.Macro, p.Macros.FirstOrDefault()?.Name ?? ""),
-            Funcao.Escritorio => new Binding(Mode.Keyboard, Atalhos[0]),
+            Funcao.Escritorio => new Binding(Mode.Office, Atalhos[0]),
             _ => new Binding(Mode.Disabled, "-")
         };
         string[] modes = Data.Portuguese
@@ -78,13 +84,14 @@ public partial class MainWindow
                 "Função do sistema", "Macro", "Atalhos de escritório", "Desativar"]
             : ["Default Function", "Mouse Key", "DPI Key", "The fire key", "Standard keyboard button",
                 "Multimedia Key", "System Function", "Macro Function", "Office Key", "Disable"];
-        Drop(pane, modes[(int)funcao], modes, n => EditarFuncao(pane, key, (Funcao)n),
+        string titulo = funcao == Funcao.Preservada ? NomeAtribuicao(salvo) : modes[(int)funcao];
+        Drop(pane, titulo, modes, n => EditarFuncao(pane, key, (Funcao)n),
             7, 11, 300, compact: true, classicCount: 9);
         var status = Put(pane, "", 320, 11, 246, 30, 12);
         status.Foreground = Brush.Parse("#DADADA");
         var salvar = IconButton(T("Save mapping", "Salvar atribuição"), "common/profile_save_normal", () =>
         {
-            p.Keys[key] = value;
+            p.Keys[key] = value is { Type: Mode.Fire, Interval: < 10 } ? value with { Interval = 10 } : value;
             Save();
             DrawKey(pane, key);
         }, "common/profile_save_hot");
@@ -117,12 +124,15 @@ public partial class MainWindow
         void Atualizar(bool valido = true)
         {
             StopPreview();
-            testar.IsEnabled = valido && value.Value.Length != 0;
+            testar.IsEnabled = valido && value.Value.Length != 0 && value.Type != Mode.Preserved;
             salvar.IsEnabled = testar.IsEnabled && value != salvo;
             salvar.Opacity = salvar.IsEnabled ? 1 : .65;
             status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
-                : !testar.IsEnabled ? "" : !ComandosMouse.Suporta(value) || perfilLido?.Perfil.BotoesConhecidos == false
-                    ? T("Local profile only", "Apenas no perfil local") : "";
+                : !testar.IsEnabled ? ""
+                : value.Type == Mode.Macro ? T("Review macro with F8", "Revise a macro pelo F8")
+                : value.Type == Mode.SystemKey ? T("System power control", "Controle de energia")
+                : value.Type == Mode.Fire && value.Interval < 10 ? T("Will save as 10 ms", "Será salvo como 10 ms")
+                : !ComandosMouse.Suporta(value) ? T("Local profile only", "Apenas no perfil local") : "";
             ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
                 T("Save locally • F8 for Linux tools", "Salvar no perfil • F8 abre as ferramentas Linux"));
         }
@@ -144,23 +154,16 @@ public partial class MainWindow
                 Select(ordem.Select(i => Profile.MouseKeys[i]).ToArray(), ordem.Select(NomeBotao).ToArray(), 5);
                 break;
             case Funcao.Midia:
-                Select(Profile.MediaMenu, Data.Portuguese
-                    ? ["Abrir reprodutor", "Tocar / Pausar", "Parar", "Anterior", "Próxima", "Volume -", "Volume +",
-                        "Silenciar", "Página inicial", "Atualizar", "Parar carregamento", "Voltar", "Avançar",
-                        "Favoritos", "Pesquisar", "Meu computador", "Calculadora", "E-mail"]
-                    : ["Open Player", "Play/Pause", "Stop", "Pre Track", "Next Track", .. Profile.MediaMenu[5..]]);
+                Select(Profile.MediaMenu, NomesMidia);
                 break;
             case Funcao.Sistema:
-                Select(Profile.SystemKeys, Data.Portuguese ? ["Desligar", "Suspender", "Despertar"] : Profile.SystemKeys);
+                Select(Profile.SystemKeys, NomesSistema);
                 break;
             case Funcao.Dpi:
                 Select(["DPI +", "DPI -", "DPI Cycle"], ["DPI+", "DPI-", T("DPI Cycle", "Alternar DPI")]);
                 break;
             case Funcao.Escritorio:
-                Select(Atalhos, Data.Portuguese
-                    ? ["Abrir", "Novo", "Desfazer", "Salvar", "Copiar", "Recortar", "Colar", "Localizar",
-                        "Selecionar tudo", "Reduzir zoom", "Ampliar zoom"]
-                    : ["Open", "New", "Undo", "Save", "Copy", "Cut", "Paste", "Find", "Select All", "Zoom Out", "Zoom In"]);
+                Select(Atalhos, NomesEscritorio);
                 break;
             case Funcao.Disparo:
                 Put(pane, T("Please enter interval time(ms)", "Informe o intervalo (ms)"), 17, 51, 250, 30);
@@ -182,6 +185,10 @@ public partial class MainWindow
             case Funcao.Macro:
                 EditarMacro(pane, value, (b, ok) => { value = b; Atualizar(ok); });
                 break;
+            case Funcao.Preservada:
+                Put(pane, T("This assignment is on the mouse. The original events are unavailable.",
+                    "A função está no mouse. Os eventos originais não estão disponíveis."), 17, 51, 700, 30);
+                break;
             case Funcao.Desativar:
                 Put(pane, T("Button disabled", "Botão desativado"), 17, 79, 226, 30);
                 break;
@@ -194,9 +201,7 @@ public partial class MainWindow
     void EditarMacro(Canvas pane, Binding value, Action<Binding, bool> mudar)
     {
         var nomes = P.Macros.Select(m => m.Name).ToArray();
-        string[] modos = Data.Portuguese
-            ? ["Normal", "Parar ao soltar", "Ao pressionar", "Soltar imediatamente", "Parar após o número de repetições"]
-            : ["Regular", "Release Stop", "Press Down", "Release Immediately", "Stop after the specified number of times"];
+        string[] modos = NomesModos;
         Put(pane, T("Assigned Macros", "Macros atribuídas"), 17, 51, 300, 30);
         Put(pane, T("Please choose a way of releasing", "Escolha como liberar a macro"), 17, 99, 300, 30);
         var repetir = At(pane, new Canvas(), 17, 139, 630, 30);
@@ -258,8 +263,8 @@ public partial class MainWindow
             if (alterar)
             {
                 string nome = Combinacao();
-                if (nome.Length > 32) Toast(T("Shortcut too long.", "Atalho longo demais."));
-                mudar(nome.Length <= 32 ? nome : "");
+                if (nome.Length > Profile.MaxShortcut) Toast(T("Shortcut too long.", "Atalho longo demais."));
+                mudar(nome.Length <= Profile.MaxShortcut ? nome : "");
             }
         }
         for (int i = 0; i < flags.Length; i++)

@@ -19,6 +19,23 @@ internal sealed class PerfilMouse
     internal ReadOnlySpan<byte> Teclas => tabela;
     internal bool BotoesConhecidos => Posicao.All(i => ComandosMouse.Decodificar(tabela.AsSpan(i, 3)) != null);
 
+    internal const int TodosBotoes = 0b11111;
+    internal bool TemMacros => Enumerable.Range(0, Tabela / 3).Any(i => tabela[i * 3] is 0x70 or 0x71);
+    internal bool VinculoMacro(int i) => tabela[Posicao[i]] is 0x70 or 0x71;
+
+    internal Binding Botao(int i)
+    {
+        var tripla = tabela.AsSpan(Posicao[i], 3);
+        return ComandosMouse.Decodificar(tripla) ?? new Binding(Mode.Preserved, Convert.ToHexString(tripla));
+    }
+
+    internal bool Diferente(int i, Binding destino)
+    {
+        if (ComandosMouse.Suporta(destino))
+            return !tabela.AsSpan(Posicao[i], 3).SequenceEqual(ComandosMouse.Codificar(destino));
+        return Botao(i) != destino;
+    }
+
     internal PerfilMouse(byte[] perfil, byte[] teclas)
     {
         if (perfil.Length != Tamanho || teclas.Length != Tabela || perfil[0] != 0 ||
@@ -42,14 +59,14 @@ internal sealed class PerfilMouse
                 throw new InvalidDataException("O perfil usa níveis ou eixos de DPI ainda incompatíveis.");
             p.Enabled[i] = dados[n] == 1;
             // No sensor 0070 o valor do eixo compartilhado tem deslocamento de 10.
-            p.Dpi[i] = BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(n + 2)) + 10;
+            int sensor = BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(n + 2));
+            if (sensor > Profile.MaxDpi) throw new InvalidDataException("DPI inválido na memória do sensor.");
+            p.Dpi[i] = Math.Min(Profile.MaxDpi, Profile.DpiEfetivo(sensor + 10));
         }
         for (int i = 0; i < 4; i++) p.Sleep[i] = dados[77 + i];
         p.Debounce = Profile.DebounceOptions[dados[81]];
         p.Led = Profile.Lights[Array.IndexOf(Luz, dados[1])];
-        if (BotoesConhecidos)
-            for (int i = 0; i < 5; i++)
-                p.Keys[i] = ComandosMouse.Decodificar(tabela.AsSpan(Posicao[i], 3))!;
+        for (int i = 0; i < 5; i++) p.Keys[i] = Botao(i);
         Store.Validate(p);
         return p;
     }
@@ -60,35 +77,39 @@ internal sealed class PerfilMouse
     {
         var atual = Carregar(new Profile());
         Parte partes = Parte.Nenhuma;
-        if (!atual.Dpi.SequenceEqual(destino.Dpi) || atual.Active != destino.Active ||
+        if (!atual.Dpi.SequenceEqual(destino.Dpi.Select(Profile.DpiEfetivo)) || atual.Active != destino.Active ||
             !atual.Enabled.SequenceEqual(destino.Enabled)) partes |= Parte.Dpi;
         if (atual.Rate != destino.Rate) partes |= Parte.Taxa;
         if (!atual.Sleep.SequenceEqual(destino.Sleep) || atual.Debounce != destino.Debounce ||
             atual.Led != destino.Led) partes |= Parte.Desempenho;
-        if (BotoesConhecidos && !atual.Keys.SequenceEqual(destino.Keys)) partes |= Parte.Botoes;
+        if (Enumerable.Range(0, 5).Any(i => Diferente(i, destino.Keys[i]))) partes |= Parte.Botoes;
         return partes;
     }
 
-    internal PerfilMouse Alterar(Profile p, Parte partes)
+    internal PerfilMouse Alterar(Profile p, Parte partes, int? botoes = null) => Planejar(p, partes, botoes).Depois;
+
+    internal (PerfilMouse Depois, byte[]? Banco) Planejar(Profile p, Parte partes, int? botoes)
     {
+        var macros = new MacrosMouse();
+        if (botoes is < 0 or > TodosBotoes ||
+            (botoes.HasValue && partes.HasFlag(Parte.Botoes) != (botoes.Value != 0)))
+            throw new InvalidDataException("Seleção de botões inválida.");
         Store.Validate(p);
         if ((partes & ~(Parte.Dpi | Parte.Taxa | Parte.Desempenho | Parte.Botoes)) != 0)
             throw new InvalidDataException("Grupo desconhecido.");
         byte[] novo = [.. dados], teclas = [.. tabela];
         if (partes.HasFlag(Parte.Dpi))
         {
+            var anterior = Carregar(new Profile());
             novo[12] = (byte)p.Active;
             for (int i = 0; i < 5; i++)
             {
                 int n = 14 + 9 * i;
                 novo[n] = (byte)(p.Enabled[i] ? 1 : 0);
-                // Podemos exibir valores acima do limite de escrita sem reconfigurar o sensor.
-                if (p.Dpi[i] > Profile.MaxDpiGravavel &&
-                    p.Dpi[i] != BinaryPrimitives.ReadUInt16LittleEndian(dados.AsSpan(n + 2)) + 10)
-                    throw new InvalidDataException($"Acima de {Profile.MaxDpiGravavel} DPI, o ajuste fica no perfil local.");
-                if (p.Dpi[i] > 30000 && p.Dpi[i] % 2 != 0)
-                    throw new InvalidDataException("Acima de 30000 DPI, escolha um número par.");
-                BinaryPrimitives.WriteUInt16LittleEndian(novo.AsSpan(n + 2), (ushort)(p.Dpi[i] - 10));
+                // Preservar inclusive um valor bruto que o driver arredonda na tela.
+                int valor = Profile.DpiEfetivo(p.Dpi[i]);
+                if (valor != anterior.Dpi[i])
+                    BinaryPrimitives.WriteUInt16LittleEndian(novo.AsSpan(n + 2), checked((ushort)(valor - 10)));
             }
         }
         if (partes.HasFlag(Parte.Taxa))
@@ -103,20 +124,41 @@ internal sealed class PerfilMouse
         }
         if (partes.HasFlag(Parte.Botoes))
         {
-            if (!BotoesConhecidos)
-                throw new InvalidDataException("O mouse contém funções de botão que o aplicativo ainda não reconhece.");
-            if (!p.Keys.Contains(new Binding(Mode.Mouse, "LB")))
+            int mascara = botoes ?? TodosBotoes;
+            foreach (int i in new[] { 0, 2, 1, 4, 3 })
+            {
+                if ((mascara & (1 << i)) == 0) continue;
+                var funcao = p.Keys[i];
+                if (Botao(i).Type == Mode.Preserved && !(botoes.HasValue && VinculoMacro(i)))
+                    throw new InvalidDataException("Função desconhecida protegida. Marque outro botão.");
+                if (funcao.Type == Mode.Macro)
+                {
+                    // O banco é compartilhado pelas 42 posições, inclusive as não desenhadas.
+                    if (TemMacros)
+                        throw new InvalidDataException("Remova os vínculos de macro do mouse antes de trocar o banco.");
+                    if (!BotoesConhecidos)
+                        throw new InvalidDataException("O mouse tem uma função desconhecida. Banco de macros protegido.");
+                    macros.Vincular(p, funcao).CopyTo(teclas, Posicao[i]);
+                }
+                else
+                    ComandosMouse.Codificar(funcao).CopyTo(teclas, Posicao[i]);
+            }
+            if (!Posicao.Any(pos => ComandosMouse.Decodificar(teclas.AsSpan(pos, 3)) == new Binding(Mode.Mouse, "LB")))
                 throw new InvalidDataException("Mantenha o clique esquerdo em pelo menos um botão.");
-            for (int i = 0; i < 5; i++)
-                ComandosMouse.Codificar(p.Keys[i]).CopyTo(teclas, Posicao[i]);
         }
-        return new(novo, teclas);
+        return (new PerfilMouse(novo, teclas), macros.Montar());
     }
 
     internal void SalvarCopia(string pasta)
     {
         string nome = $"M999-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}.json";
         string caminho = Path.Combine(pasta, "antes-de-aplicar", nome);
+        // Preservar também os bytes que o perfil editável não conhece.
+        var bruto = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            Modelo = "M999-0104", Dados = Convert.ToHexString(dados), Botoes = Convert.ToHexString(tabela)
+        });
+        Store.AtomicText(Path.Combine(pasta, "antes-de-aplicar", "bytes", nome), bruto);
         // JSON de perfil comum, importável pelo botão da lateral.
         Store.AtomicText(caminho, System.Text.Encoding.UTF8.GetString(Store.Export(Carregar(new Profile { Name = "M999 backup" }))));
     }

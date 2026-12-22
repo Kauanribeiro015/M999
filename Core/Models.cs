@@ -17,7 +17,9 @@ public enum Mode
     Macro,
     Disabled,
     Fire,
-    SystemKey
+    SystemKey,
+    Office,
+    Preserved
 }
 
 public enum ReleaseMode { Regular, ReleaseStop, PressDown, ReleaseImmediately, Counted }
@@ -59,18 +61,21 @@ public sealed class Profile
 {
     public static readonly string[] MouseKeys = ["LB", "RB", "MB", "Forward", "Backward", "Double Click", "Scroll Up", "Scroll Down"];
     public static readonly string[] Media = ["Volume +", "Volume -", "Mute", "Play / Pause", "Previous", "Next"];
-    // Ordem exibida no driver. Media contém apenas as seis funções já codificadas.
+    // A lista visual segue a ordem do Windows. Os três bytes de cada opção ficam em ComandosMouse.
     public static readonly string[] MediaMenu = ["Open Player", "Play / Pause", "Stop", "Previous", "Next",
         "Volume -", "Volume +", "Mute", "WWW Home", "WWW Refresh", "WWW Stop", "WWW Back", "WWW Forward",
         "WWW Favorites", "WWW Search", "My Computer", "Calculator", "Email"];
+    public static readonly string[] OfficeKeys = ["Control + O", "Control + N", "Control + Z", "Control + S",
+        "Control + C", "Control + X", "Control + V", "Control + F", "Control + A",
+        "Control + OemMinus", "Control + OemPlus"];
     public static readonly string[] SystemKeys = ["Power", "Sleep", "Wake Up"];
     public static readonly string[] DpiKeys = ["DPI Cycle", "DPI +", "DPI -"];
     public static readonly int[] Rates = [1000, 500, 250, 125];
     public static readonly int[] SleepOptions = [1, 2, 3, 5, 10, 15, 30];
     public static readonly string[] Lights = ["Breath", "Steady", "Off"];
     public static readonly int[] DebounceOptions = [6, 8, 12];
-    public const int MinDpi = 100, MaxDpi = 45000;
-    public const int MaxDpiGravavel = 42000; // Limite anterior do protocolo experimental.
+    public const int MinDpi = 100, MaxDpi = 45000, MaxShortcut = 64;
+    public static int DpiEfetivo(int valor) => valor > 30000 && (valor & 1) != 0 ? valor + 1 : valor;
     public string Name { get; set; } = "Profile1";
     public int[] Dpi { get; set; } = [400, 800, 1600, 2400, 3200];
     public bool[] Enabled { get; set; } = [true, true, true, true, true ];

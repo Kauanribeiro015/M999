@@ -9,8 +9,6 @@ using M999;
 
 var global = Directory.CreateTempSubdirectory("m999-test-").FullName;
 Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", global);
-string dir = args.Length > 0 ? args[0] : Path.Combine(global, "pics");
-Directory.CreateDirectory(dir);
 int count = 0;
 void Check(bool ok, string name)
 {
@@ -18,6 +16,16 @@ void Check(bool ok, string name)
         throw new Exception("FAIL " + name);
     Console.WriteLine("OK " + ++count + " " + name);
 }
+
+// Executa o protocolo em memória mesmo sem servidor gráfico ou receptor.
+if (args.Contains("--so-perfil"))
+{
+    TestesPerfil.Executar(global, Check);
+    Console.WriteLine($"Concluído • {count} verificações do perfil");
+    return;
+}
+string dir = args.Length > 0 ? args[0] : Path.Combine(global, "pics");
+Directory.CreateDirectory(dir);
 
 void Refuse(Action run, string name)
 {
@@ -252,12 +260,12 @@ try
     SelectRow(4);
     Check(perfil.Keys[0].Value == "LB", "atalho escolhido só altera o rascunho");
     Click(952, 467);
-    Check(perfil.Keys[0] == new Binding(Mode.Keyboard, "Control + C") && TextoNaAba("Copy"),
+    Check(perfil.Keys[0] == new Binding(Mode.Office, "Control + C") && TextoNaAba("Copy"),
         "Copiar usa o atalho de teclado compatível com o perfil");
     Foto("02-Atalho");
     Click(502, 469);
     SelectRow(0);
-    Check(perfil.Keys[0].Type == Mode.Keyboard, "restaurar a função também requer o disquete");
+    Check(perfil.Keys[0].Type == Mode.Office, "restaurar a função também requer o disquete");
     Click(952, 467);
     Check(perfil.Keys[0] == new Binding(Mode.Mouse, "LB"), "retorno à função original do botão");
     void Categoria(int n)
@@ -291,8 +299,14 @@ try
     numeros[0].Text = "42";
     numeros[1].Text = "3";
     Click(944, 467);
-    Check(new Store().Data.Selected.Keys[3] == Binding.Fire(42, 3) && TextoNaAba("Local profile only"),
+    Check(new Store().Data.Selected.Keys[3] == Binding.Fire(42, 3) && !TextoNaAba("Local profile only"),
         "intervalo e quantidade personalizados reabrem no perfil local");
+    numeros = bts.GetVisualDescendants().OfType<TextBox>().ToArray();
+    numeros[0].Text = "9";
+    Check(TextoNaAba("Will save as 10 ms"), "o editor avisa antes de ajustar o intervalo mínimo");
+    Click(944, 467);
+    Check(new Store().Data.Selected.Keys[3] == Binding.Fire(10, 3),
+        "o disquete ajusta o disparo para 10 ms e preserva a quantidade");
     Categoria(5);
     Submenu(18);
     Foto("02-Midia");
@@ -303,8 +317,8 @@ try
     Submenu(3);
     SelectRow(1);
     Click(944, 467);
-    Check(perfil.Keys[3] == new Binding(Mode.SystemKey, "Sleep") && TextoNaAba("Local profile only"),
-        "função do sistema guardada exclusivamente como dado");
+    Check(perfil.Keys[3] == new Binding(Mode.SystemKey, "Sleep") && TextoNaAba("System power control"),
+        "controle de energia tem aviso e não é executado pelo editor");
     Categoria(7);
     Check(TextoNaAba("Regular") && TextoNaAba("Assigned Macros"), "macro vazia ainda mostra a forma de liberação");
     Click(944, 467);
@@ -395,8 +409,11 @@ try
     field.Focus();
     field.Text = "45000";
     KeyTap(Key.Enter);
-    Check(store.Data.Selected.Dpi[0] == 45000 && bts.GetVisualDescendants().OfType<TextBlock>()
-        .Any(t => t.Text == "Local only" && t.IsVisible), "limite de 45000 indica uso local");
+    Check(store.Data.Selected.Dpi[0] == 45000, "limite de 45000 DPI");
+    field.Focus();
+    field.Text = "42001";
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Dpi[0] == 42002 && field.Text == "42002", "editor usa o DPI efetivo do sensor");
     field.Focus();
     field.Text = "1350";
     KeyTap(Key.Enter);

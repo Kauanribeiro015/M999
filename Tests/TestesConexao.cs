@@ -240,8 +240,8 @@ static class TestesConexao
             m.Comandos.Clear();
             loja.Data.Selected.Dpi[0] = 45000;
             Acionar("ApplyMouse");
-            check(Esperar(EmRevisao) && !modal.GetVisualDescendants().OfType<CheckBox>().Single().IsEnabled,
-                "revisão não permite marcar um DPI acima do limite de gravação");
+            check(Esperar(EmRevisao) && modal.GetVisualDescendants().OfType<CheckBox>().Single().IsEnabled,
+                "revisão permite selecionar 45000 DPI no sensor 0070");
             Clicar(tela, 767, 423);
             check(EmRevisao() && m.Escritas == 0, "a revisão de 45000 DPI não envia ajustes ao receptor");
             Clicar(tela, 610, 423);
@@ -264,11 +264,62 @@ static class TestesConexao
             Clicar(tela, 767, 423);
             check(Esperar(() => !modal.IsVisible) && m.Dados[11] == 2 && m.Escritas == 6 && !m.Comandos.Contains(9),
                 "confirmação envia somente o ajuste selecionado ao receptor de teste");
+            var perfil = loja.Data.Selected;
+            var amostra = new Sequence { Name = "Tecla K", Steps = [new("K", Stroke.Click, 50)] };
+            perfil.Macros.Add(amostra);
+            perfil.Keys[3] = new Binding(Mode.Macro, amostra.Name) { Release = ReleaseMode.Counted, Count = 2 };
+            perfil.Keys[4] = new Binding(Mode.Office, "Control + OemMinus");
+            Acionar("ApplyMouse");
+            check(Esperar(EmRevisao), "revisão mostra os botões alterados");
+            Flush();
+            check(modal.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Voltar  →  Reduzir zoom"),
+                "a revisão mostra os nomes localizados do botão e do atalho");
+            void Marcar(string nome)
+            {
+                var controle = modal.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == nome);
+                var ponto = controle.TranslatePoint(new Point(10, 15), tela)!.Value;
+                Clicar(tela, (int)ponto.X, (int)ponto.Y);
+            }
+            Button Confirmar() => modal.GetVisualDescendants().OfType<Button>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetName(b) == "Confirmar e gravar");
+            Marcar("WriteButton3");
+            check(!Confirmar().IsEnabled && m.Escritas == 6, "marcar a macro exige confirmação separada do banco");
+            Marcar("ConfirmMacroBank");
+            check(Confirmar().IsEnabled && m.Escritas == 6, "a confirmação do banco sozinha não grava");
+            Captura(tela, fotos, "M999-Botoes-USB");
+            Marcar("ConfirmMacroBank");
+            Marcar("WriteButton3");
+            Marcar("WriteButton4");
+            check(Confirmar().IsEnabled && m.Escritas == 6, "outro botão é independente da macro desmarcada");
+            void Gravar()
+            {
+                var ponto = Confirmar().TranslatePoint(new Point(15, 15), tela)!.Value;
+                Clicar(tela, (int)ponto.X, (int)ponto.Y);
+            }
+            m.Comandos.Clear();
+            Gravar();
+            check(Esperar(() => !modal.IsVisible) && m.Escritas == 8 && !m.Comandos.Contains(0x15) &&
+                m.Botoes[9..12].SequenceEqual(Convert.FromHexString("20102D")) &&
+                original.Teclas[12..].SequenceEqual(m.Botoes.AsSpan(12)),
+                "a confirmação grava só Reduzir zoom e não envia a macro desmarcada");
+            perfil.RemoveMacro(amostra);
+            perfil.Keys[4] = new Binding(Mode.Mouse, "Backward");
+            perfil.Rate = 1000;
+            m.Comandos.Clear();
+            Acionar("ApplyMouse");
+            check(Esperar(EmRevisao), "revisão de dois grupos antes de restaurar o botão");
+            Flush();
+            Marcar("WriteButton4");
+            Gravar();
+            check(Esperar(() => !modal.IsVisible) && m.Escritas == 8 && !m.Comandos.Contains(6) &&
+                m.Dados[11] == 2 && original.Teclas.SequenceEqual(m.Botoes),
+                "a restauração de Voltar preserva a taxa de atualização desmarcada");
+            m.Comandos.Clear();
             Clicar(tela, 300, 580);
             Acionar("ApplyMouse");
             check(Esperar(EmRevisao), "nova edição abre revisão");
             radio = radio with { Instancia = 88 };
-            check(Esperar(() => !modal.IsVisible) && m.Escritas == 6, "trocar o receptor cancela a revisão");
+            check(Esperar(() => !modal.IsVisible) && m.Escritas == 0, "trocar o receptor cancela a revisão");
             loja.Data.Selected.Macros.Add(new Sequence { Steps = [new("5", Stroke.MoveDown, 10)] });
             Clicar(tela, 115, 211);
             Clicar(tela, 872, 148);
@@ -276,7 +327,7 @@ static class TestesConexao
                 "Executar no Linux abre revisão antes de iniciar a macro");
             Captura(tela, fotos, "M999-Macro");
             Clicar(tela, 521, 482);
-            check(!modal.IsVisible && m.Escritas == 6, "cancelar a macro preserva o mouse");
+            check(!modal.IsVisible && m.Escritas == 0, "cancelar a macro preserva o mouse");
         }
         finally { tela.Close(); }
     }
