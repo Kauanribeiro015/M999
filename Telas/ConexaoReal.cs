@@ -215,7 +215,7 @@ public partial class MainWindow
         if (compativel && n == null)
         {
             string ajuda = T("Check battery • F7", "Consultar bateria • F7");
-            At(Top, Art(ajuda, Label(ajuda, 12, true), AcionarBateria, false), 522, 102, 166, 21);
+            At(Top, Art(ajuda, Label(ajuda, 12, true), AcionarBateria, false), 522, 102, 166, 21).Classes.Add("linux");
         }
         else if (!compativel)
             Put(Top, prefixo + "  •  " + T("Local profiles", "Perfis locais"), 402, 101, 400, 21, 12, true)

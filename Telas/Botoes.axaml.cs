@@ -9,10 +9,17 @@ public partial class Botoes : UserControl
     // Cada contorno segue um botão na foto inclinada de 447 x 260 pixels.
     private record Parte(Image Imagem, string Acao, Geometry Contorno);
     private readonly Parte[] partes;
-    private Parte? selecionada;
     private Parte? sobCursor;
     private readonly MainWindow? main;
-    public Botoes(MainWindow parent) : this() => main = parent;
+    public Botoes(MainWindow parent) : this()
+    {
+        main = parent;
+        if (main.SelectedKey is int key)
+        {
+            main.DrawKey(Detalhes, key);
+            Detalhes.IsVisible = true;
+        }
+    }
     public Botoes()
     {
         InitializeComponent();
@@ -40,7 +47,7 @@ public partial class Botoes : UserControl
         sobCursor = atual;
         ToolTip.SetTip(Mouse, atual == null ? null : main?.DicaBotao(Array.IndexOf(Profile.MouseKeys, atual.Acao)));
         Mouse.Cursor = atual is null ? Cursor.Default : Mao;
-        Destacar(atual ?? selecionada);
+        Destacar(atual);
     }
 
     private static readonly Cursor Mao = new(StandardCursorType.Hand);
@@ -49,7 +56,7 @@ public partial class Botoes : UserControl
         sobCursor = null;
         Mouse.Cursor = Cursor.Default;
         ToolTip.SetTip(Mouse, null);
-        Destacar(selecionada);
+        Destacar(null);
     }
     private void EscolherBotao(object? sender, PointerPressedEventArgs e)
     {
@@ -59,11 +66,11 @@ public partial class Botoes : UserControl
             return;
         main.StopPreview();
         Parte? atual = ParteEm(e.GetPosition(Mouse));
-        selecionada = atual == selecionada ? null : atual;
-        Detalhes.Children.Clear();
-        if (selecionada != null)
-            main.DrawKey(Detalhes, Array.IndexOf(Profile.MouseKeys, selecionada.Acao));
-        Detalhes.IsVisible = selecionada != null;
+        if (atual == null) return;
+        int key = Array.IndexOf(Profile.MouseKeys, atual.Acao);
+        main.SelectedKey = key;
+        main.DrawKey(Detalhes, key);
+        Detalhes.IsVisible = true;
         Destacar(atual);
     }
 }

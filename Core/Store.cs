@@ -218,12 +218,18 @@ public sealed class Store
         }
 
         foreach (var b in p.Keys!)
-            Valid(b != null && b.Value != null && b.Type switch
+            Valid(b != null && b.Value != null &&
+                (b.Type == Mode.Macro || b.Release == ReleaseMode.Regular) &&
+                (b.Type == Mode.Fire || b.Interval == 0) &&
+                (b.Type == Mode.Fire || b.Release == ReleaseMode.Counted ? b.Count is >= 1 and <= 255 : b.Count == 0) &&
+                b.Type switch
             {
                 Mode.Mouse => Profile.MouseKeys.Contains(b.Value),
-                Mode.Media => Profile.Media.Contains(b.Value),
+                Mode.Media => Profile.MediaMenu.Contains(b.Value),
+                Mode.SystemKey => Profile.SystemKeys.Contains(b.Value),
+                Mode.Fire => b.Value == "Fire" && b.Interval is >= 1 and <= 255,
                 Mode.Dpi => Profile.DpiKeys.Contains(b.Value),
-                Mode.Macro => names.Contains(b.Value),
+                Mode.Macro => names.Contains(b.Value) && Enum.IsDefined(b.Release),
                 Mode.Keyboard => TextOk(b.Value, 32),
                 Mode.Disabled => b.Value == "-",
                 _ => false

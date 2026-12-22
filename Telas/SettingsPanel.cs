@@ -42,6 +42,80 @@ public partial class MainWindow
         Offline.Children.Add(stack);
     }
 
+    // A engrenagem do M999 mostra as versões. A revisão USB não é uma
+    // consulta de firmware e não informa se há atualizações disponíveis.
+    void ShowVersions()
+    {
+        if (ocupadoPerfil || Modal.IsVisible || Choices.IsVisible) return;
+        StopInteractions();
+        Notice.IsVisible = false;
+        var content = new Canvas { Background = Brushes.Black };
+        var frame = new Border
+        {
+            Width = 630, Height = 500, BorderThickness = new Thickness(2),
+            BorderBrush = Brushes.Red, Background = Brushes.Black, Child = content,
+            Margin = new Thickness(340, 60, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
+        };
+        var fundo = Modal.Background;
+        Root.Classes.Add("versions");
+        Modal.Background = Brushes.Transparent;
+        Modal.Children.Add(frame);
+        Modal.IsVisible = true;
+        Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
+        At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
+            "sysbtn/btn_close_hot"), 594, 14, 20, 20);
+        Put(content, T("Settings", "Configurações"), 21, 12, 460, 30, 16);
+        Put(content, "Software/Hardware", 21, 42, 420, 23, 14);
+        At(content, new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) }, 21, 65, 570, 40);
+        Put(content, T("Name", "Nome"), 46, 65, 140, 40, 14);
+        Put(content, T("Version Information", "Versão"), 217, 65, 215, 40, 14);
+        Put(content, T("Update Status", "Atualizações"), 432, 65, 158, 40, 14);
+        TextBlock Cell(string text, int x, int y, int w)
+        {
+            var cell = Put(content, text, x, y, w, 50, 14);
+            cell.Foreground = Brush.Parse("#B8B8B8");
+            return cell;
+        }
+        Cell(T("USB revision", "Revisão USB"), 51, 105, 165);
+        var revision = Cell("", 256, 105, 153);
+        Cell("M999 Linux", 51, 155, 165);
+        Cell("3.0 Preview 3", 237, 155, 190);
+        foreach (int y in new[] { 105, 155 })
+        {
+            Cell(T("Not checked", "Sem consulta"), 432, y, 154);
+            At(content, Rule(Brushes.Red), 21, y + 49, 570, 1);
+        }
+        void Refresh()
+        {
+            var version = Data.Real ? Usb.Ativo?.RevisaoUsb : null;
+            revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : version;
+        }
+        Refresh();
+        atualizarPreferencias = Refresh;
+        modalCleanup = () =>
+        {
+            Root.Classes.Remove("versions");
+            Modal.Background = fundo;
+            atualizarPreferencias = null;
+        };
+        if (!fullscreenStatus)
+        {
+            var tools = linuxTools ? T("Hide Linux tools", "Ocultar ferramentas Linux")
+                : T("Show Linux tools", "Mostrar ferramentas Linux");
+            At(content, Btn(tools + "  •  F8", () =>
+            {
+                EndDialog();
+                AlternarFerramentas();
+            }), 21, 440, 280, 34);
+        }
+        At(content, Btn(T("Language and connection", "Idioma e conexão"), () =>
+        {
+            EndDialog();
+            ShowSettings();
+        }), 321, 440, 270, 34);
+    }
+
     internal void ShowSettings()
     {
         if (ocupadoPerfil) return;

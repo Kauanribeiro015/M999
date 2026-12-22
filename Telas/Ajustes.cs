@@ -25,7 +25,7 @@ public partial class MainWindow
         At(quick, Pair("common/window_mouse_normal", "common/window_mouse_down"), 0, 0, 43, 42);
         Put(quick, T("Set the window mouse property", "Opções do ponteiro"), 57, 0, 375, 42, 14);
         At(page, Art(Data.Real ? T("KDE mouse settings", "Configurações do mouse no KDE") :
-            T("Local preview", "Prévia local"), quick, PointerOptions), 37, 329, 440, 42);
+            T("Local preview", "Prévia local"), quick, PointerOptions), 37, 330, 440, 42);
         Put(page, T("USB report rate", "Taxa de atualização USB"), 27, 400, 370, 22, 14);
         for (int i = 0; i < 4; i++)
         {
@@ -43,7 +43,7 @@ public partial class MainWindow
                 Save();
                 Draw();
             }, hot);
-            At(page, btn, 27 + i * 115, 432, 94, 28);
+            At(page, btn, 27 + i * 115, 433, 94, 28);
         }
     }
 
@@ -57,15 +57,14 @@ public partial class MainWindow
             Height = 24,
             Background = Brushes.Transparent
         };
-        var led = Pic(enabled ? "Control/checked" : "Control/unchecked");
-        led.Width = led.Height = 12;
+        var led = Circle(current, enabled ? Brushes.Red : Brush.Parse("#707070"));
         toggle.Children.Add(led);
         At(page, Art(T("Enable / disable ", "Ativar ou desativar ") + name, toggle, () => Guard(() =>
         {
             p.Enable(index);
             Save();
             Draw();
-        })), 31, y + 4, 24, 24);
+        })), 31, y + 5, 24, 24);
         void Choose()
         {
             p.Active = index;
@@ -89,6 +88,8 @@ public partial class MainWindow
         checkbox.Children.Add(check);
         At(page, Art(T("Select ", "Selecionar ") + name, checkbox, Choose), 134, y + 2, 24, 26);
         var edit = At(page, Input(p.Dpi[index].ToString(), 5, true), 521, y, 60, 30);
+        edit.Foreground = Brush.Parse("#DADADA");
+        edit.FontSize = 13;
         AutomationProperties.SetName(edit, name);
         var bar = At(page, new Canvas { Background = Brushes.Transparent, Focusable = true, Cursor = new Cursor(StandardCursorType.Hand) }, 163, y, 348, 30);
         AutomationProperties.SetName(bar, $"{name} • {Profile.MinDpi} – {Profile.MaxDpi}");
@@ -252,7 +253,7 @@ public partial class MainWindow
         var p = P;
         for (int i = 0; i < 4; i++)
         {
-            int n = i, y = 21 + n * 75, level = i % 2 + 1;
+            int n = i, y = 20 + n * 75, level = i % 2 + 1;
             string type = i < 2 ? "Bluetooth" : "2.4G";
             Put(page, T($"{type} Level {level} sleep", $"{type} • Suspensão {level}"), 68, y, 208, 25);
             var options = Profile.SleepOptions.Take(level == 1 ? 6 : 7).Select(v => v + " min");
@@ -263,13 +264,13 @@ public partial class MainWindow
             }, 51, y + 25);
         }
 
-        Put(page, T("Debounce", "Debounce do clique"), 298, 21, 210, 25);
+        Put(page, T("Debounce", "Debounce do clique"), 298, 19, 210, 25);
         Drop(page, p.Debounce + " ms", Profile.DebounceOptions.Select(x => x + " ms"), i =>
         {
             p.Debounce = Profile.DebounceOptions[i];
             Save();
-        }, 281, 46);
-        Put(page, T("Bottom LED Light", "Iluminação da base"), 298, 96, 211, 25);
+        }, 281, 44);
+        Put(page, T("Bottom LED Light", "Iluminação da base"), 298, 94, 211, 25);
         // A ordem do menu não é a dos códigos gravados pelo receptor.
         string[] luzes = ["Steady", "Breath", "Off"];
         string[] led = Data.Portuguese ? ["Fixa", "Respiração", "Desligada"] : ["Normal", "Breath", "Off"];
@@ -277,6 +278,6 @@ public partial class MainWindow
         {
             p.Led = luzes[i];
             Save();
-        }, 281, 121);
+        }, 281, 119);
     }
 }

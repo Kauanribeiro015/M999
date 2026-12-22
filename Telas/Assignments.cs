@@ -6,11 +6,11 @@ using Avalonia.Media;
 namespace M999;
 public partial class MainWindow
 {
-    // O menu do Windows separa a função original e os atalhos de escritório.
-    // Ambos usam comandos já compreendidos pelo perfil do M999.
-    enum Funcao { Padrao, Mouse, Dpi, Teclado, Midia, Macro, Escritorio, Desativar }
+    // A ordem das listas segue a janela de configuração do M999, não os bytes USB.
+    enum Funcao { Padrao, Mouse, Dpi, Disparo, Teclado, Midia, Sistema, Macro, Escritorio, Desativar }
     static readonly string[] Atalhos = ["Control + O", "Control + N", "Control + Z", "Control + S",
-        "Control + C", "Control + X", "Control + V", "Control + F", "Control + A"];
+        "Control + C", "Control + X", "Control + V", "Control + F", "Control + A",
+        "Control + OemMinus", "Control + OemPlus"];
 
     string NomeBotao(int i) => Data.Portuguese ? i switch
     {
@@ -18,18 +18,22 @@ public partial class MainWindow
         5 => "Clique duplo", 6 => "Rolar para cima", _ => "Rolar para baixo"
     } : Profile.MouseKeys[i];
 
-    internal string DicaBotao(int i)
+    internal Control DicaBotao(int i)
     {
         var comando = P.Keys[i];
         string destino = comando.Type switch
         {
             Mode.Mouse => NomeBotao(Array.IndexOf(Profile.MouseKeys, comando.Value)),
             Mode.Disabled => T("Disabled", "Desativado"),
+            Mode.Fire => $"{comando.Count} × {comando.Interval} ms",
             _ => comando.Value
         };
-        if (comando == new Binding(Mode.Mouse, Profile.MouseKeys[i]))
-            destino = T("Default Function", "Função padrão");
-        return $"{NomeBotao(i)}  •  {destino}";
+        Border Linha(string texto, IBrush cor) => new()
+        {
+            Background = cor, Height = 40, MinWidth = 100, Padding = new Thickness(12, 0),
+            Child = Label(texto, 13, true)
+        };
+        return new StackPanel { Children = { Linha(NomeBotao(i), Brush.Parse("#444444")), Linha(destino, Brushes.Black) } };
     }
 
     internal void DrawKey(Canvas pane, int key) => EditarFuncao(pane, key, null);
@@ -44,11 +48,14 @@ public partial class MainWindow
         var categoria = salvo.Type switch
         {
             Mode.Mouse when salvo == padrao => Funcao.Padrao,
+            Mode.Mouse when salvo.Value == "Double Click" => Funcao.Disparo,
             Mode.Mouse => Funcao.Mouse,
+            Mode.Fire => Funcao.Disparo,
             Mode.Dpi => Funcao.Dpi,
             Mode.Keyboard when Atalhos.Contains(salvo.Value) => Funcao.Escritorio,
             Mode.Keyboard => Funcao.Teclado,
             Mode.Media => Funcao.Midia,
+            Mode.SystemKey => Funcao.Sistema,
             Mode.Macro => Funcao.Macro,
             _ => Funcao.Desativar
         };
@@ -56,134 +63,228 @@ public partial class MainWindow
         var value = funcao == categoria ? salvo : funcao switch
         {
             Funcao.Padrao => padrao,
-            Funcao.Mouse => salvo.Type == Mode.Mouse ? salvo : padrao,
+            Funcao.Mouse => new Binding(Mode.Mouse, "LB"),
             Funcao.Dpi => new Binding(Mode.Dpi, "DPI +"),
-            Funcao.Teclado => salvo.Type == Mode.Keyboard ? salvo : new Binding(Mode.Keyboard, "V"),
-            Funcao.Midia => new Binding(Mode.Media, "Play / Pause"),
+            Funcao.Disparo => Binding.Fire(50, 2),
+            Funcao.Teclado => new Binding(Mode.Keyboard, ""),
+            Funcao.Midia => new Binding(Mode.Media, Profile.MediaMenu[0]),
+            Funcao.Sistema => new Binding(Mode.SystemKey, Profile.SystemKeys[0]),
             Funcao.Macro => new Binding(Mode.Macro, p.Macros.FirstOrDefault()?.Name ?? ""),
             Funcao.Escritorio => new Binding(Mode.Keyboard, Atalhos[0]),
             _ => new Binding(Mode.Disabled, "-")
         };
-
         string[] modes = Data.Portuguese
-            ? ["Função padrão", "Botão do mouse", "DPI", "Tecla do teclado", "Multimídia", "Macro", "Atalhos de escritório", "Desativar"]
-            : ["Default Function", "Mouse Key", "DPI Key", "Standard keyboard button", "Multimedia Key", "Macro Function", "Office Key", "Disable"];
-        Drop(pane, modes[(int)funcao], modes, n => EditarFuncao(pane, key, (Funcao)n), 7, 11, 300);
-        Put(pane, T("Button  ", "Botão  ") + NomeBotao(key), 326, 11, 350, 30).Foreground = Brush.Parse("#CDCDCD");
-        var status = Put(pane, "", 17, 129, 725, 28, 12);
+            ? ["Função padrão", "Botão do mouse", "DPI", "Disparo", "Tecla do teclado", "Multimídia",
+                "Função do sistema", "Macro", "Atalhos de escritório", "Desativar"]
+            : ["Default Function", "Mouse Key", "DPI Key", "The fire key", "Standard keyboard button",
+                "Multimedia Key", "System Function", "Macro Function", "Office Key", "Disable"];
+        Drop(pane, modes[(int)funcao], modes, n => EditarFuncao(pane, key, (Funcao)n),
+            7, 11, 300, compact: true, classicCount: 9);
+        var status = Put(pane, "", 320, 11, 246, 30, 12);
+        status.Foreground = Brush.Parse("#DADADA");
         var salvar = IconButton(T("Save mapping", "Salvar atribuição"), "common/profile_save_normal", () =>
         {
             p.Keys[key] = value;
             Save();
             DrawKey(pane, key);
         }, "common/profile_save_hot");
-        At(pane, salvar, 722, 11, 30, 30);
-        void MostrarDestino()
+        At(pane, salvar, 713, 11, 30, 30);
+
+        Profile? amostra = null;
+        var testar = Btn(T("Test", "Testar"), () =>
         {
-            bool alterado = p.Keys[key] != value;
-            salvar.IsEnabled = alterado && value.Value.Length != 0;
-            status.Text = alterado ? T("Click the disk to save.", "Clique no disquete para salvar.") : "";
-            if (!Data.Real || ProfileUsb.Children.Count == 0) return;
-            if (!ComandosMouse.Suporta(value) || perfilLido?.Perfil.BotoesConhecidos == false)
-                status.Text = T("Local only. This function cannot be written to the mouse.",
-                    "Apenas no perfil local. Esta função ainda não pode ser gravada no mouse.");
-            else if (alterado)
-                status.Text = T("Save with the disk, then use Apply to mouse.", "Clique no disquete e depois em Aplicar no mouse.");
-            else if (perfilLido?.Perfil.Diferencas(p).HasFlag(Parte.Botoes) == true)
-                status.Text = T("Saved locally. Choose Apply to mouse to review.", "Salvo no perfil. Use Aplicar no mouse para revisar.");
+            if (value.Type == Mode.Dpi)
+            {
+                amostra ??= Store.Copy(p);
+                amostra.Cycle(value.Value == "DPI -" ? -1 : 1);
+                status.Text = T("Simulated • ", "Simulação • ") + amostra.Dpi[amostra.Active] + " DPI";
+            }
+            else if (value.Type == Mode.Macro)
+                _ = Preview(p.Macros.First(m => m.Name == value.Value), status, null, Math.Max(1, value.Count));
+            else
+            {
+                var resumo = value.Type switch
+                {
+                    Mode.Disabled => modes[(int)Funcao.Desativar],
+                    Mode.Fire => $"{value.Count} × {value.Interval} ms",
+                    _ => value.Value
+                };
+                status.Text = T("Simulated • ", "Simulação • ") + resumo;
+            }
+        });
+        if (funcao != Funcao.Macro || p.Macros.Count > 0)
+            At(pane, testar, 578, 11, 121, 30).Classes.Add("linux");
+        void Atualizar(bool valido = true)
+        {
+            StopPreview();
+            testar.IsEnabled = valido && value.Value.Length != 0;
+            salvar.IsEnabled = testar.IsEnabled && value != salvo;
+            salvar.Opacity = salvar.IsEnabled ? 1 : .65;
+            status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
+                : !testar.IsEnabled ? "" : !ComandosMouse.Suporta(value) || perfilLido?.Perfil.BotoesConhecidos == false
+                    ? T("Local profile only", "Apenas no perfil local") : "";
+            ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
+                T("Save locally • F8 for Linux tools", "Salvar no perfil • F8 abre as ferramentas Linux"));
         }
-        MostrarDestino();
-        void Select(string[] keys, string[] labels)
+        Atualizar();
+        void Select(string[] keys, string[] labels, int classicCount = 0)
         {
-            Put(pane, T("Please select a function", "Selecione uma função"), 17, 48, 350, 30);
+            Put(pane, T("Please select a function", "Selecione uma função"), 17, 51, 350, 30);
             Drop(pane, labels[Array.IndexOf(keys, value.Value)], labels, i =>
             {
-                StopPreview();
                 value = new Binding(value.Type, keys[i]);
-                MostrarDestino();
-            }, 17, 79, 300);
+                Atualizar();
+            }, 17, 81, 300, height: 28, compact: funcao == Funcao.Dpi, classicCount: classicCount);
         }
 
         switch (funcao)
         {
-            case Funcao.Padrao:
-                return;
             case Funcao.Mouse:
-                int[] ordem = [0, 2, 1, 3, 4, 5, 6, 7];
-                Select(ordem.Select(i => Profile.MouseKeys[i]).ToArray(), ordem.Select(NomeBotao).ToArray());
+                int[] ordem = [0, 2, 1, 3, 4, 6, 7];
+                Select(ordem.Select(i => Profile.MouseKeys[i]).ToArray(), ordem.Select(NomeBotao).ToArray(), 5);
                 break;
             case Funcao.Midia:
-                string[] media = ["Play / Pause", "Previous", "Next", "Volume -", "Volume +", "Mute"];
-                Select(media, Data.Portuguese ? ["Tocar / Pausar", "Anterior", "Próxima", "Volume -", "Volume +", "Silenciar"] :
-                    ["Play/Pause", "Pre Track", "Next Track", "Volume -", "Volume +", "Mute"]);
+                Select(Profile.MediaMenu, Data.Portuguese
+                    ? ["Abrir reprodutor", "Tocar / Pausar", "Parar", "Anterior", "Próxima", "Volume -", "Volume +",
+                        "Silenciar", "Página inicial", "Atualizar", "Parar carregamento", "Voltar", "Avançar",
+                        "Favoritos", "Pesquisar", "Meu computador", "Calculadora", "E-mail"]
+                    : ["Open Player", "Play/Pause", "Stop", "Pre Track", "Next Track", .. Profile.MediaMenu[5..]]);
+                break;
+            case Funcao.Sistema:
+                Select(Profile.SystemKeys, Data.Portuguese ? ["Desligar", "Suspender", "Despertar"] : Profile.SystemKeys);
                 break;
             case Funcao.Dpi:
                 Select(["DPI +", "DPI -", "DPI Cycle"], ["DPI+", "DPI-", T("DPI Cycle", "Alternar DPI")]);
                 break;
             case Funcao.Escritorio:
                 Select(Atalhos, Data.Portuguese
-                    ? ["Abrir", "Novo", "Desfazer", "Salvar", "Copiar", "Recortar", "Colar", "Localizar", "Selecionar tudo"]
-                    : ["Open", "New", "Undo", "Save", "Copy", "Cut", "Paste", "Find", "Select All"]);
+                    ? ["Abrir", "Novo", "Desfazer", "Salvar", "Copiar", "Recortar", "Colar", "Localizar",
+                        "Selecionar tudo", "Reduzir zoom", "Ampliar zoom"]
+                    : ["Open", "New", "Undo", "Save", "Copy", "Cut", "Paste", "Find", "Select All", "Zoom Out", "Zoom In"]);
+                break;
+            case Funcao.Disparo:
+                Put(pane, T("Please enter interval time(ms)", "Informe o intervalo (ms)"), 17, 51, 250, 30);
+                Put(pane, T("Please enter the number of keys", "Informe o número de cliques"), 17, 89, 250, 30);
+                var tempo = At(pane, Input(value.Type == Mode.Fire ? value.Interval.ToString() : "50", 3, true), 267, 51, 140, 30);
+                var cliques = At(pane, Input(value.Type == Mode.Fire ? value.Count.ToString() : "2", 3, true), 267, 89, 140, 30);
+                void Disparo()
+                {
+                    if (byte.TryParse(tempo.Text, out byte ms) && ms > 0 && byte.TryParse(cliques.Text, out byte n) && n > 0)
+                    {
+                        value = Binding.Fire(ms, n);
+                        Atualizar();
+                    }
+                    else Atualizar(false);
+                }
+                tempo.TextChanging += (_, _) => Disparo();
+                cliques.TextChanging += (_, _) => Disparo();
                 break;
             case Funcao.Macro:
-                var names = p.Macros.Select(m => m.Name).ToArray();
-                if (names.Length == 0)
-                {
-                    At(pane, Btn(T("Create a macro", "Criar uma macro"), () =>
-                    {
-                        tab = 1;
-                        Draw();
-                    }), 17, 79, 224, 30);
-                    status.Text = T("Add a macro before assigning it.", "Crie uma macro antes de atribuí-la.");
-                    return;
-                }
-
-                Select(names, names);
+                EditarMacro(pane, value, (b, ok) => { value = b; Atualizar(ok); });
                 break;
             case Funcao.Desativar:
                 Put(pane, T("Button disabled", "Botão desativado"), 17, 79, 226, 30);
                 break;
             case Funcao.Teclado:
-                Put(pane, T("Click the field and press a key.", "Clique no campo e pressione uma tecla."), 17, 48, 450, 30);
-                var capture = Input(value.Value, 32);
-                capture.IsReadOnly = true;
-                capture.AddHandler(KeyDownEvent, (_, e) =>
-                {
-                    if (e.Key is Key.Escape or Key.Tab)
-                        return;
-                    e.Handled = true;
-                    if (e.Key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift)
-                        return;
-                    string name = (e.KeyModifiers == KeyModifiers.None ? "" : e.KeyModifiers.ToString().Replace(", ", " + ") + " + ") + e.Key;
-                    if (name.Length > 32)
-                    {
-                        Toast(T("Shortcut too long.", "Atalho longo demais."));
-                        return;
-                    }
-
-                    value = new Binding(Mode.Keyboard, name);
-                    capture.Text = name;
-                    MostrarDestino();
-                }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-                At(pane, capture, 17, 79, 300, 30);
+                EditarTecla(pane, value.Value, tecla => { value = new Binding(Mode.Keyboard, tecla); Atualizar(); });
                 break;
         }
+    }
 
-        // Uma sequência de testes percorre os níveis sem editar o perfil salvo.
-        Profile? amostra = null;
-        At(pane, Btn(T("Test", "Testar"), () =>
+    void EditarMacro(Canvas pane, Binding value, Action<Binding, bool> mudar)
+    {
+        var nomes = P.Macros.Select(m => m.Name).ToArray();
+        string[] modos = Data.Portuguese
+            ? ["Normal", "Parar ao soltar", "Ao pressionar", "Soltar imediatamente", "Parar após o número de repetições"]
+            : ["Regular", "Release Stop", "Press Down", "Release Immediately", "Stop after the specified number of times"];
+        Put(pane, T("Assigned Macros", "Macros atribuídas"), 17, 51, 300, 30);
+        Put(pane, T("Please choose a way of releasing", "Escolha como liberar a macro"), 17, 99, 300, 30);
+        var repetir = At(pane, new Canvas(), 17, 139, 630, 30);
+        Put(repetir, T("Repeat this macro", "Repetir esta macro"), 0, 0, 300, 30);
+        var vezes = At(repetir, Input(Math.Max(1, value.Count).ToString(), 3, true), 300, 0, 140, 30);
+        Put(repetir, T("Rate", "Vezes"), 445, 0, 145, 30);
+        void Atualizar()
         {
-            if (value.Type == Mode.Dpi)
+            repetir.IsVisible = value.Release == ReleaseMode.Counted;
+            byte n = 0;
+            bool valido = !repetir.IsVisible || byte.TryParse(vezes.Text, out n) && n > 0;
+            value = value with { Count = n };
+            mudar(value, valido);
+        }
+        Drop(pane, value.Value, nomes, i =>
+        {
+            value = value with { Value = nomes[i] };
+            Atualizar();
+        }, 317, 51, 350, height: 35);
+        Drop(pane, modos[(int)value.Release], modos, i =>
+        {
+            value = value with { Release = (ReleaseMode)i };
+            Atualizar();
+        }, 317, 99, 350, height: 35);
+        vezes.TextChanging += (_, _) => Atualizar();
+        Atualizar();
+        if (nomes.Length == 0)
+        {
+            var criar = Btn(T("Create a macro", "Criar macro"), () =>
             {
-                amostra ??= Store.Copy(p);
-                amostra.Cycle(value.Value == Profile.DpiKeys[2] ? -1 : 1);
-                status.Text = T("Simulated • ", "Simulação • ") + amostra.Dpi[amostra.Active] + " DPI";
+                tab = 1;
+                Draw();
+            });
+            At(pane, criar, 578, 11, 121, 30).Classes.Add("linux");
+        }
+    }
+
+    void EditarTecla(Canvas pane, string atalho, Action<string> mudar)
+    {
+        string[] partes = atalho.Split(" + ");
+        var mods = KeyModifiers.None;
+        string tecla = partes[^1];
+        foreach (var parte in partes[..^1])
+            if (Enum.TryParse<KeyModifiers>(parte, out var mod)) mods |= mod;
+        KeyModifiers[] flags = [KeyModifiers.None, KeyModifiers.Shift, KeyModifiers.Control, KeyModifiers.Alt, KeyModifiers.Meta];
+        string[] titulos = [T("None", "Nenhum"), "SHIFT", "CTRL", "ALT", "WIN"];
+        var marcas = flags.Select(_ => Circle(false, Brushes.White, 14)).ToArray();
+        Put(pane, "+", 252, 106, 22, 30, 17, true);
+        Put(pane, T("Please enter a button", "Pressione uma tecla"), 297, 86, 280, 30);
+        var campo = At(pane, Input(tecla, 32, true), 297, 116, 230, 30);
+        campo.IsReadOnly = true;
+        string Combinacao() => tecla == "" ? "" :
+            (mods == KeyModifiers.None ? "" : mods.ToString().Replace(", ", " + ") + " + ") + tecla;
+        void Mostrar(bool alterar)
+        {
+            for (int i = 0; i < flags.Length; i++)
+                marcas[i].Fill = (i == 0 ? mods == KeyModifiers.None : mods.HasFlag(flags[i])) ? Brushes.White : Brushes.Transparent;
+            campo.Text = tecla;
+            if (alterar)
+            {
+                string nome = Combinacao();
+                if (nome.Length > 32) Toast(T("Shortcut too long.", "Atalho longo demais."));
+                mudar(nome.Length <= 32 ? nome : "");
             }
-            else if (value.Type == Mode.Macro)
-                _ = Preview(p.Macros.First(m => m.Name == value.Value), status, null);
-            else
-                status.Text = T("Simulated • ", "Simulação • ") + NomeBotao(key) + " → " +
-                    (value.Type == Mode.Disabled ? modes[(int)Funcao.Desativar] : value.Value);
-        }), 578, 79, 121, 30);
+        }
+        for (int i = 0; i < flags.Length; i++)
+        {
+            int linha = i;
+            var opcao = new Canvas { Width = 196, Height = 25, Background = Brushes.Transparent };
+            At(opcao, marcas[i], 0, 5, 14, 14);
+            Put(opcao, titulos[i], 31, 0, 164, 25);
+            At(pane, Art(titulos[i], opcao, () =>
+            {
+                mods = linha == 0 ? KeyModifiers.None : mods ^ flags[linha];
+                Mostrar(true);
+                campo.Focus();
+            }, false), 16, 52 + i * 25, 196, 25);
+        }
+        campo.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is Key.Escape or Key.Tab) return;
+            e.Handled = true;
+            if (e.Key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift
+                or Key.RightShift or Key.LWin or Key.RWin or Key.None) return;
+            if (e.KeyModifiers != KeyModifiers.None) mods = e.KeyModifiers;
+            tecla = e.Key.ToString();
+            Mostrar(true);
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        Mostrar(false);
     }
 }

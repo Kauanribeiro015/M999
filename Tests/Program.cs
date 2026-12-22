@@ -37,7 +37,7 @@ void Refuse(Action run, string name)
 AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
 var store = new Store();
 store.Data.Real = false;
-store.Data.Portuguese = false;
+Check(!store.Data.Portuguese, "instalação nova segue o idioma do driver original");
 var win = new MainWindow(store);
 win.Show();
 void Flush()
@@ -89,7 +89,10 @@ void SelectRow(int n)
 {
     var host = win.FindControl<Canvas>("Choices")!;
     Check(host.IsVisible, "menu de seleção aberto");
-    var item = host.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(n);
+    var lista = host.Children.OfType<ListBox>().Single();
+    lista.ScrollIntoView(n);
+    Flush();
+    var item = (ListBoxItem)lista.ContainerFromIndex(n)!;
     var origin = item.TranslatePoint(new Point(48, 12), win)!.Value;
     Click((int)origin.X, (int)origin.Y);
     Check(!host.IsVisible, "seleção confirmada");
@@ -224,11 +227,13 @@ try
     store.Save();
     var original = File.ReadAllText(store.FilePath);
     Click(656, 266);
-    Click(848, 535);
+    KeyTap(Key.F8);
+    Click(848, 466);
     Check(bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("1600 DPI") == true),
           "Testar exibe a simulação do próximo nível");
     Check(perfil.Active == 1 && File.ReadAllText(store.FilePath) == original && new Store().Data.Selected.Active == 1,
           "Testar não altera os 800 DPI em memória nem no arquivo");
+    KeyTap(Key.F8);
     perfil.Keys[3] = anterior;
     store.Save();
     Move(600, 280);
@@ -240,7 +245,9 @@ try
     Check(TextoNaAba("Default Function"), "botão de fábrica exibe a função padrão");
     Click(502, 469);
     Foto("02-Funcoes");
-    SelectRow(6);
+    var opcoes = win.FindControl<Canvas>("Choices")!;
+    Check(opcoes.Children.OfType<ListBox>().Single().ItemCount == 9, "nove categorias no menu original");
+    SelectRow(8);
     Click(500, 532);
     SelectRow(4);
     Check(perfil.Keys[0].Value == "LB", "atalho escolhido só altera o rascunho");
@@ -253,6 +260,69 @@ try
     Check(perfil.Keys[0].Type == Mode.Keyboard, "restaurar a função também requer o disquete");
     Click(952, 467);
     Check(perfil.Keys[0] == new Binding(Mode.Mouse, "LB"), "retorno à função original do botão");
+    void Categoria(int n)
+    {
+        Click(511, 467);
+        SelectRow(n);
+        Move(845, 381);
+    }
+    void Submenu(int total)
+    {
+        Click(519, 535);
+        Check(opcoes.Children.OfType<ListBox>().Single().ItemCount == total, "submenu com " + total + " opções");
+    }
+    Click(656, 266);
+    Categoria(1);
+    Submenu(5);
+    Foto("02-Mouse");
+    SelectRow(1);
+    Check(TextoNaAba("MB"), "botão central é a segunda opção");
+    Categoria(2);
+    Submenu(3);
+    SelectRow(2);
+    Check(TextoNaAba("DPI Cycle"), "alternar DPI na terceira posição");
+    Categoria(3);
+    var numeros = bts.GetVisualDescendants().OfType<TextBox>().ToArray();
+    Check(numeros.Length == 2 && numeros[0].Text == "50" && numeros[1].Text == "2", "disparo começa com 50 ms e 2 cliques");
+    Foto("02-Disparo");
+    numeros[0].Text = "0";
+    Click(944, 467);
+    Check(perfil.Keys[3] == anterior && TextoNaAba("Enter 1 to 255."), "intervalo inválido impede salvar");
+    numeros[0].Text = "42";
+    numeros[1].Text = "3";
+    Click(944, 467);
+    Check(new Store().Data.Selected.Keys[3] == Binding.Fire(42, 3) && TextoNaAba("Local profile only"),
+        "intervalo e quantidade personalizados reabrem no perfil local");
+    Categoria(5);
+    Submenu(18);
+    Foto("02-Midia");
+    SelectRow(17);
+    Click(944, 467);
+    Check(perfil.Keys[3] == new Binding(Mode.Media, "Email"), "último comando multimídia");
+    Categoria(6);
+    Submenu(3);
+    SelectRow(1);
+    Click(944, 467);
+    Check(perfil.Keys[3] == new Binding(Mode.SystemKey, "Sleep") && TextoNaAba("Local profile only"),
+        "função do sistema guardada exclusivamente como dado");
+    Categoria(7);
+    Check(TextoNaAba("Regular") && TextoNaAba("Assigned Macros"), "macro vazia ainda mostra a forma de liberação");
+    Click(944, 467);
+    Check(perfil.Keys[3].Value == "Sleep", "não atribui macro inexistente");
+    Categoria(8);
+    Submenu(11);
+    SelectRow(10);
+    Check(TextoNaAba("Zoom In"), "último atalho de escritório");
+    Categoria(4);
+    Click(239, 555);
+    KeyTap(Key.K);
+    Move(841, 386);
+    Foto("02-Teclado");
+    Click(944, 467);
+    Check(perfil.Keys[3] == new Binding(Mode.Keyboard, "Control + K"), "CTRL clicável combinado com tecla digitada");
+    Categoria(0);
+    Click(944, 467);
+    Check(perfil.Keys[3] == anterior, "restaura botão após percorrer os menus");
     Tab(1);
     Foto("03-Macros");
     Check(!bts.GetVisualDescendants().OfType<Button>().Single(b =>
@@ -265,7 +335,10 @@ try
     Click(907, 22);
     Move(869, 420);
     Foto("06-Configuracoes");
-    Click(792, 89);
+    var textos = win.FindControl<Grid>("Modal")!.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+    Check(textos.Contains("Software/Hardware") && textos.Contains("Version Information") &&
+          textos.Contains("—") && !textos.Contains("Latest Version"), "versões sem simular uma revisão ou atualização");
+    Click(945, 86);
     Check(!Modal(), "fechar configurações");
     Click(189, 109);
     Check(Modal(), "adicionar perfil");
@@ -345,12 +418,12 @@ try
     KeyTap(Key.B);
     Click(658, 407);
     Check(macro.Steps.Count == 5 && macro.Steps[1].Key == "A" && macro.Steps[4].Event == Stroke.Up, "gravação A/B");
-    Click(912, 593);
+    Click(758, 147);
     Check(Modal(), "adicionar tecla");
     Field().Text = "V";
     KeyTap(Key.Enter);
     Check(macro.Steps.Count == 6 && macro.Steps[5].Key == "V", "passo manual");
-    Click(710, 595);
+    Click(750, 595);
     Check(macro.Steps[0].Key == "V", "reordenar");
     Click(560, 204);
     KeyTap(Key.Enter);
@@ -360,7 +433,7 @@ try
     Check(macro.Steps[0].Delay == 75, "alterar tempo");
     Move(700, 360);
     Foto("07-Editor");
-    Click(946, 594);
+    Click(795, 147);
     Flush();
     Thread.Sleep(420);
     Flush();
@@ -368,17 +441,32 @@ try
     Tab(0);
     Click(656, 266);
     Click(502, 469);
-    SelectRow(5);
+    SelectRow(7);
     Click(954, 467);
     Check(store.Data.Selected.Keys[3] == new Binding(Mode.Macro, "Exemplo"), "macro no botão lateral");
+    Click(866, 559);
+    Check(opcoes.Children.OfType<ListBox>().Single().ItemCount == 5, "cinco modos de macro");
+    Foto("02-Modos");
+    SelectRow(4);
+    var vezes = bts.GetVisualDescendants().OfType<TextBox>().Single();
+    Check(vezes.IsEffectivelyVisible && vezes.Text == "1", "último modo revela as repetições");
+    vezes.Text = "256";
+    Click(944, 467);
+    Check(store.Data.Selected.Keys[3].Release == ReleaseMode.Regular, "não salva 256 repetições");
+    vezes.Text = "3";
+    Click(944, 467);
+    Move(810, 350);
+    Foto("02-Repeticoes");
+    Check(new Store().Data.Selected.Keys[3] is { Release: ReleaseMode.Counted, Count: 3 }, "reabre a quantidade salva");
     Click(690, 227);
     Click(502, 469);
-    SelectRow(3);
-    Click(295, 536);
+    SelectRow(4);
+    Click(605, 569);
     KeyTap(Key.K);
     Click(952, 467);
     Check(store.Data.Selected.Keys[4] == new Binding(Mode.Keyboard, "K"), "atalho no botão");
     Click(909, 21);
+    Click(793, 517);
     Click(747, 144);
     SelectRow(1);
     Click(751, 242);
@@ -388,6 +476,7 @@ try
     Check(store.Data.Portuguese && File.Exists(Desktop.AutoPath) && store.Data.Connection == Link.Disconnected, "idioma, login, desconexão");
     Foto("08-Desconectado");
     Click(907, 22);
+    Click(793, 517);
     Click(751, 242);
     SelectRow(2);
     Field().Text = "86";
@@ -395,12 +484,14 @@ try
     Click(725, 533);
     Check(store.Data.Connection == Link.Bluetooth && !File.Exists(Desktop.AutoPath), "reconectar via Bluetooth");
     Click(907, 22);
+    Click(793, 517);
     Click(751, 242);
     SelectRow(1);
     Click(570, 283);
     Click(725, 533);
     Check(store.Data.Connection == Link.Usb && store.Data.Charging, "USB e carregamento");
     Click(907, 22);
+    Click(793, 517);
     Foto("09-Preferencias");
     Click(792, 89);
     var next = new Store();

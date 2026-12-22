@@ -116,6 +116,8 @@ public partial class MainWindow
         };
         string Nome(Binding b)
         {
+            if (b.Type == Mode.Fire) return $"{b.Count} × {b.Interval} ms";
+            if (b.Type == Mode.Macro && b.Release == ReleaseMode.Counted) return $"{b.Value} × {b.Count}";
             if (!Data.Portuguese || b.Type != Mode.Mouse) return b.Value;
             return b.Value switch
             {

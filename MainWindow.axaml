@@ -4,7 +4,7 @@
         Width="1000" Height="640" CanResize="False" SystemDecorations="None"
         WindowStartupLocation="CenterScreen" Background="Transparent"
         TransparencyLevelHint="Transparent" Icon="/Assets/app.png"
-        FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter" FontSize="13" Foreground="White">
+        FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter" FontSize="13" Foreground="White" RenderOptions.TextRenderingMode="Antialias">
   <Window.Styles>
     <Style Selector="Button.plain"><Setter Property="Background" Value="#191919"/></Style>
     <Style Selector="Button">
@@ -23,6 +23,12 @@
       <Setter Property="Background" Value="#B71B19"/>
     </Style>
     <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.43"/></Style>
+    <Style Selector="Button.opened Image">
+      <Setter Property="RenderTransform" Value="scale(1,-1)"/>
+    </Style>
+    <Style Selector="Canvas#Root.versions Button:disabled">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
     <Style Selector="Button.art Image.hover"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button.art:pointerover Image.hover"><Setter Property="IsVisible" Value="True"/></Style>
     <Style Selector="Button.art:focus-visible"><Setter Property="Opacity" Value="0.76"/></Style>
@@ -38,6 +44,13 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Foreground" Value="White"/>
     </Style>
+    <Style Selector="TextBox.macroValue:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#1D1D1D"/>
+      <Setter Property="BorderBrush" Value="Red"/>
+    </Style>
+    <Style Selector="TextBox.macroValue:disabled">
+      <Setter Property="Foreground" Value="#DADADA"/>
+    </Style>
     <Style Selector="ListBoxItem">
       <Setter Property="MinHeight" Value="27"/>
       <Setter Property="Margin" Value="0"/>
@@ -48,8 +61,19 @@
       <Setter Property="Background" Value="#8B0B0B"/>
     </Style>
     <Style Selector="ListBox.options ListBoxItem">
-      <Setter Property="MinHeight" Value="31"/>
-      <Setter Property="Foreground" Value="#DADADA"/>
+      <Setter Property="MinHeight" Value="35"/>
+      <Setter Property="Height" Value="35"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="ListBox.options.centered ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ListBox.options.compact ListBoxItem">
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+    </Style>
+    <Style Selector="Canvas#Root:not(.extended) Button.linux">
+      <Setter Property="IsVisible" Value="False"/>
     </Style>
     <Style Selector="ListBox.macroNames ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -66,6 +90,10 @@
       <Setter Property="Background" Value="Red"/>
       <Setter Property="Foreground" Value="Black"/>
     </Style>
+    <Style Selector="ListBox.options.profiles ListBoxItem:selected /template/ ContentPresenter, ListBox.options.profiles ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="Black"/>
+    </Style>
   </Window.Styles>
   <Viewbox Stretch="Uniform">
     <Canvas x:Name="Root" Width="1000" Height="640">
@@ -76,7 +104,7 @@
       <Canvas x:Name="Sidebar" Canvas.Left="18" Canvas.Top="61" Width="187" Height="562"
               Background="#88222421"/>
       <Canvas x:Name="ProfileUsb" Canvas.Left="19" Canvas.Top="455" Width="185" Height="125"/>
-      <Grid x:Name="Host" Canvas.Left="216" Canvas.Top="134" Width="766" Height="488"/>
+      <Grid x:Name="Host" Canvas.Left="216" Canvas.Top="135" Width="766" Height="488"/>
       <Grid x:Name="Offline" Canvas.Left="14" Canvas.Top="105" Width="972" Height="518"
             Background="#EF1A1C1B" IsVisible="False"/>
       <Grid x:Name="Modal" Width="1000" Height="640" Background="#9C000000" IsVisible="False"/>

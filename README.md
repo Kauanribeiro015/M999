@@ -8,27 +8,41 @@ A captura de abertura usa um dispositivo de teste. A seção de DPI inclui tamb�
 
 ## Interface do M999
 
-Na janela do Windows, a bateria fica acima do mouse. A versão Linux mantém esse espaço livre e coloca **Ler do mouse** e **Aplicar no mouse** na lateral, abaixo do nome do perfil, quando há um receptor compatível. A consulta de bateria continua manual pelo ícone ou por **F7**. Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
+A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
+
+- **Engrenagem** abre [versões](Previews/06-Configuracoes.png). Em **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Um clique com o botão direito na engrenagem abre as preferências diretamente. A tabela mostra a revisão USB disponível e a versão do aplicativo Linux. Ela não consulta atualizações.
+- **F7** ou um clique na bateria pede uma leitura ao receptor confirmado. A tela fica sem percentual até receber um dado válido.
+- **F8** ou **Show Linux tools** na engrenagem mostra os controles de teste. Com um receptor compatível, aparecem também **Ler do mouse** e **Aplicar no mouse** na lateral. Pressione **F8** novamente para recolher. Nenhum comando é enviado ao abrir a lateral.
+- Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
 
 | Aba | O que conferir |
 | --- | --- |
 | [Botões](Previews/01-Botoes.png) | Passe o ponteiro sobre o desenho para ver a atribuição. Clique no botão desejado, escolha a função e salve no disquete. **Função padrão** restaura a ação original desse botão. |
-| [Macros](Previews/03-Macros.png) | Crie uma macro com **+** para habilitar a gravação e os movimentos. A tabela usa 40% da largura para a tecla, 30% para a ação e 30% para a espera. |
+| [Macros](Previews/03-Macros.png) | Crie uma macro com **+** para habilitar a gravação e os movimentos. Tecla, ação e espera ocupam três colunas iguais. Com uma macro selecionada, os controles de inserir e simular ficam acima da tabela. |
 | [Outros ajustes](Previews/04-DPI.png) | Perfis novos ou restaurados começam em 800 DPI, com os níveis 400, 800, 1600, 2400 e 3200. Os perfis salvos preservam seus valores. |
 | [Desempenho](Previews/05-Desempenho.png) | O intervalo inicial do clique é 8 ms. O menu de iluminação apresenta Fixa, Respiração e Desligada, nessa ordem. |
 
-Em **Atalhos de escritório**, as opções Abrir, Novo, Desfazer, Salvar, Copiar, Recortar, Colar, Localizar e Selecionar tudo usam as combinações com Ctrl já aceitas pelo perfil. O aplicativo em foco determina o efeito do atalho. O teste na interface só mostra a ação. As capturas em inglês, como a de [atribuição de Copiar](Previews/02-Atalho.png), usam o simulador.
+### Funções dos botões
+
+O [menu de funções](Previews/02-Funcoes.png) tem as nove categorias do Windows. As imagens dessa seção usam o simulador. Clique no disquete para guardar o rascunho no perfil. A gravação no receptor tem uma revisão separada.
+
+- **Função padrão**, **Botão do mouse** e **DPI** restauram ou configuram os cliques e os níveis de sensibilidade.
+- Em [Disparo](Previews/02-Disparo.png), cada campo aceita de 1 a 255. Dois cliques com intervalo de 50 ms usam o comando de clique duplo já conhecido. Os outros valores ficam locais.
+- Em [Teclado](Previews/02-Teclado.png), marque SHIFT, CTRL, ALT ou WIN e pressione uma tecla no campo. **None** limpa os modificadores. [Escritório](Previews/02-Atalho.png) inclui nove combinações com Ctrl e duas opções locais de zoom.
+- **Multimídia** lista 18 ações. O projeto codifica volume, silenciar, reproduzir ou pausar e faixa anterior ou seguinte. As demais e as três opções de **Sistema** são salvas apenas no computador. Selecionar uma função de energia não a executa.
+- Em [Macro](Previews/02-Repeticoes.png), escolha uma sequência e um dos cinco modos. A última opção abre o campo de 1 a 255 repetições. **F8 → Testar** simula a contagem na janela. O perfil guarda os modos de pressionar e soltar, mas o receptor ainda não executa essas macros. **Executar no Linux** continua com revisão e execução única.
+- Com **F8** ficam disponíveis também **Desativar** e a rolagem local. Uma atribuição marcada como **Local profile only** impede a gravação do grupo de botões. Os outros grupos compatíveis continuam disponíveis.
 
 O [fabricante informa até 45.000 DPI](https://novo.redragon.com.br/produto/king-ultra-c-dock). O editor aceita esse valor localmente. A gravação de novos valores no receptor continua limitada a 42.000 DPI. Se uma proposta ultrapassar esse limite, o grupo DPI fica indisponível na revisão. Outros grupos podem ser selecionados normalmente. Para abrir o perfil em uma versão anterior da Preview 3, mantenha os valores até 42.000 DPI.
 
-A comparação usou a janela inicial do Redragon M999 instalado no Windows e as definições de interface e de perfil fornecidas com o driver. O aplicativo usa Verdana quando disponível e Inter como alternativa. O projeto continua independente do executável do Windows. Funções como comandos de energia do sistema e disparo repetido não foram adicionadas.
+A comparação incluiu as quatro abas, a engrenagem, os seletores de desempenho e os submenus de botões da versão Windows. Os campos e limites foram conferidos também nos arquivos locais de interface. A versão Linux usa Verdana quando disponível e Inter como alternativa. Os perfis exportados usam o JSON deste projeto. Não há dependência do executável do Windows.
 
 ## Continuar o projeto no Windows e no CachyOS
 
 Use uma cópia do repositório em cada sistema. Entre na conta do GitHub com acesso ao repositório privado. Na primeira vez em cada computador, clone o projeto pelo GitHub Desktop ou pelo terminal.
 
 ```sh
-git clone https://github.com/Kauanribeiro015/M999.git
+git clone --branch codex/interface-m999-windows https://github.com/Kauanribeiro015/M999.git
 cd M999
 ```
 
@@ -42,7 +56,7 @@ dotnet run --project M999.csproj -- --simulador
 
 No Windows, use o simulador para trabalhar na interface. A comunicação com o mouse pelo receptor foi implementada para Linux x86-64. No CachyOS, use `dotnet run --project M999.csproj -- --real` para conferir o hardware.
 
-**Ao trocar de computador**, salve e envie suas mudanças com um commit e um push. No outro computador, atualize a cópia com `git pull --ff-only` antes de editar. No GitHub Desktop, use **Commit to main**, **Push origin** e, ao mudar de máquina, **Fetch origin** e **Pull origin**. O histórico de conversas e os perfis pessoais do mouse ficam separados do código.
+**Ao trocar de computador**, salve e envie suas mudanças com um commit e um push. No outro computador, atualize a cópia com `git pull --ff-only` antes de editar. No GitHub Desktop, use **Commit** na sua branch, **Push origin** e, ao mudar de máquina, **Fetch origin** e **Pull origin**. O histórico de conversas e os perfis pessoais do mouse ficam separados do código.
 
 ## O que mudou na Preview 3
 
@@ -50,7 +64,7 @@ No Windows, use o simulador para trabalhar na interface. A comunicação com o m
 - O diagnóstico sugere a etapa correspondente ao código USB e mantém a escolha manual para registrar a base.
 - A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura automática continua lendo dados do Linux a cada segundo sem fazer pedidos de bateria.
 - O diagnóstico e a bandeja diferenciam **Sem recarga** e **Carregando**, mesmo quando o percentual permanece igual. Passe o ponteiro sobre a bateria da janela principal para ver o horário da consulta.
-- Em **Botões**, a função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
+- Em **Botões**, pressione **F8**. A função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
 - A versão possui pasta, atalho e entrada de inicialização separados da Preview 2. Para reutilizar um perfil, exporte na versão anterior e importe na nova. O arquivo padrão fica em `~/.config/M999-Preview3/settings.json`, respeitando `XDG_CONFIG_HOME`.
 
 | Ligação observada | Identificador | O que podemos afirmar |
@@ -64,7 +78,7 @@ O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilha
 
 ## Ler e aplicar ajustes
 
-Com o M999 em 2,4 GHz, use **Ler do mouse** na barra lateral e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
+Com o M999 em 2,4 GHz, pressione **F8**, use **Ler do mouse** na barra lateral e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
 
 ![Perfil de exemplo na aba de DPI](Previews/M999-Perfil.png)
 
@@ -98,7 +112,7 @@ A gravação dos demais grupos continua experimental e foi verificada apenas com
 
 A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 2,4 GHz, o receptor informou **88% • Sem recarga** fora da base, **88% • Carregando** na base e **89% • Carregando** em uma nova consulta. O Linux não publicou um percentual para esse mouse naquela sessão.
 
-1. Use o receptor na base ou no PC e ligue o mouse em 2,4 GHz. Solte o cabo direto do mouse. Clique na bateria da tela principal ou aperte **F7**, confirme seu receptor e clique em **Consultar**. Para os detalhes abaixo, abra **Diagnóstico USB** pela engrenagem.
+1. Use o receptor na base ou no PC e ligue o mouse em 2,4 GHz. Solte o cabo direto do mouse. Clique na bateria da tela principal ou aperte **F7**, confirme seu receptor e clique em **Consultar**. Para os detalhes abaixo, abra **Engrenagem → Idioma e conexão → Diagnóstico USB**.
 2. Confirme o receptor do M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
 3. Confira a linha **01**. Se ela estiver sem acesso, leia a seção de permissões antes de continuar. O acesso à linha 00 é desnecessário.
 4. Com o mouse na mesa, clique em **Consultar** uma vez. Se o receptor responder, o percentual aparece no diagnóstico e, no modo real da mesma sessão, na tela principal e na bandeja. Para comparar, coloque o mouse na base, aguarde alguns segundos e aperte **F7** no teclado. O receptor pode repetir um valor antigo quando o mouse está inativo.

@@ -30,6 +30,10 @@ internal static class Program
                 ./M999 --listar-usb     Listar apenas o M999 e os candidatos compatíveis
                 ./M999 --verificar-hid  Conferir a interface HID identificada, sem enviar comandos
                 ./M999 --version        Conferir a versão
+
+                F7    Consultar a bateria do receptor
+                F8    Mostrar ou ocultar as ferramentas Linux, incluindo leitura e aplicação de perfis
+                Engrenagem → Language and connection    Escolher Português (Brasil)
                 """);
             return;
         }

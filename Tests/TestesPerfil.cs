@@ -103,6 +103,32 @@ static class TestesPerfil
             p.Enabled.All(x => x), "perfil recebido • DPI e taxa USB");
         check(p.Sleep.SequenceEqual([3,10,3,10]) && p.Debounce == 8 && p.Led == "Breath" &&
             p.Keys.SequenceEqual(new Profile().Keys), "perfil recebido • desempenho e ordem física dos botões");
+        var local = Store.Copy(p);
+        var exemplo = new Sequence { Name = "Local" };
+        local.Macros.Add(exemplo);
+        local.Keys[3] = new Binding(Mode.Macro, exemplo.Name) { Release = ReleaseMode.Counted, Count = 255 };
+        local.RenameMacro(exemplo, "Nova");
+        check(local.Keys[3] is { Value: "Nova", Count: 255, Release: ReleaseMode.Counted },
+            "renomear mantém modo e quantidade da macro");
+        var salvo = Store.Import<Profile>(new MemoryStream(Store.Export(local)));
+        check(salvo.Keys[3] == local.Keys[3], "exporta e importa os parâmetros da macro");
+        local.RemoveMacro(exemplo);
+        check(local.Keys[3] == p.Keys[3], "exclusão remove também vínculos de repetição");
+        foreach (var b in new Binding[] { Binding.Fire(30, 4), new(Mode.SystemKey, "Sleep"), new(Mode.Media, "Email") })
+        {
+            local.Keys[3] = b;
+            Store.Validate(local);
+            Recusa(() => lido.Alterar(local, Parte.Botoes), "impede gravação de " + b.Value);
+            check(lido.Alterar(local, Parte.Dpi).Teclas.SequenceEqual(lido.Teclas), "DPI preserva a tabela com " + b.Value);
+        }
+        check(ComandosMouse.Codificar(Binding.Fire(50, 2)).SequenceEqual(new byte[] { 0x14, 50, 2 }),
+            "disparo padrão preserva o comando conhecido de clique duplo");
+        foreach (var b in new Binding[] { Binding.Fire(0, 2), Binding.Fire(256, 2), Binding.Fire(10, 0),
+            new(Mode.SystemKey, "Outra"), new(Mode.Media, "Outra"), new Binding(Mode.Mouse, "LB") { Count = 42 } })
+        {
+            local.Keys[3] = b;
+            Recusa(() => Store.Validate(local), "perfil local inválido • " + b.Type);
+        }
         Parte todos = Parte.Dpi | Parte.Taxa | Parte.Desempenho | Parte.Botoes;
         check(lido.Igual(lido.Alterar(p, todos)), "ida e volta preserva todos os bytes");
         check(lido.Diferencas(new Profile()) == Parte.Nenhuma, "perfil novo coincide com os ajustes do M999 de referência");

@@ -63,6 +63,7 @@ static class TestesConexao
     static void MudarModo(MainWindow janela, int opcao)
     {
         Clicar(janela, 908, 22);
+        Clicar(janela, 793, 517);
         Clicar(janela, 748, 241);
         var lista = janela.FindControl<Canvas>("Choices")!;
         var item = lista.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(opcao);
@@ -79,7 +80,8 @@ static class TestesConexao
         {
             TransporteDeTeste = (_, _) => new CargaReceptor(64, Interlocked.Increment(ref envios) == 2, DateTimeOffset.Now)
         };
-        var tela = new MainWindow(new Store(Path.Combine(temp, "principal")), sessao);
+        var inicial = new Store(Path.Combine(temp, "principal"));
+        var tela = new MainWindow(inicial, sessao);
         var painel = tela.FindControl<Grid>("Modal")!;
         var abas = tela.FindControl<Canvas>("Sidebar")!;
         var corpo = tela.FindControl<Grid>("Host")!;
@@ -108,14 +110,22 @@ static class TestesConexao
             Clicar(tela, 291, 340);
             check(sessao.Monitor.Ativo == null && envios == 0, "marcar a caixa sozinho não envia o pedido");
             Clicar(tela, 650, 386);
-            check(Esperar(() => !painel.IsVisible && tela.EstadoBandeja.Contains("64% • Sem recarga") && NoTopo("64%"))
+            check(Esperar(() => !painel.IsVisible && tela.EstadoBandeja.Contains("64% • Not charging") && NoTopo("64%"))
                 && envios == 1 && corpo.Children.Single() == original, "Consultar atualiza o topo sem recriar a aba");
             Captura(tela, fotos, "M999-Bateria");
+            Clicar(tela, 907, 22);
+            check(painel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "0104") &&
+                envios == 1, "engrenagem usa a revisão USB do receptor confirmado sem nova consulta");
+            Captura(tela, fotos, "M999-Versoes");
+            Clicar(tela, 945, 86);
             F7();
-            check(Esperar(() => tela.EstadoBandeja.Contains("64% • Carregando")) && envios == 2,
+            check(Esperar(() => tela.EstadoBandeja.Contains("64% • Charging")) && envios == 2,
                 "F7 faz uma nova consulta na tela principal já confirmada");
             sessao.Confirmar(MonitorUsb.Chave(radio), false);
             check(!NoTopo("64%") && corpo.IsVisible, "revogar a confirmação mantém os perfis acessíveis");
+            tela.KeyPress(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+            tela.KeyRelease(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+            Flush();
             Clicar(tela, 605, 112);
             check(painel.IsVisible, "atalho abaixo do indicador também abre a confirmação");
             radio = radio with { Instancia = 19 };
@@ -137,6 +147,7 @@ static class TestesConexao
         var sessao = new SessaoUsb(() => [radio]) { TesteDePerfil = m.Trocar };
         var loja = new Store(Path.Combine(temp, "interface-perfil"));
         // Um perfil salvo antes da correção dos padrões deve sobreviver à leitura.
+        loja.Data.Portuguese = true;
         loja.Data.Selected.Dpi[2] = 1200;
         loja.Data.Selected.Debounce = 6;
         loja.Save();
@@ -157,6 +168,11 @@ static class TestesConexao
         {
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && m.Comandos.Count == 0,
                 "perfil USB sem consulta automática");
+            check(!atalhos.IsVisible, "interface inicial sem comandos USB adicionais");
+            tela.KeyPress(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+            tela.KeyRelease(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+            Flush();
+            check(atalhos.IsVisible && m.Comandos.Count == 0, "F8 só revela os controles, sem acessar o receptor");
             check(atalhos.Children.OfType<Button>().Count() == 2 &&
                 !tela.FindControl<Canvas>("Top")!.GetVisualDescendants().OfType<TextBlock>()
                     .Any(t => t.Text is "Ler do mouse" or "Aplicar no mouse"),
@@ -281,7 +297,9 @@ static class TestesConexao
                 return responder ? new CargaReceptor(68, carregando, agora) : null;
             }
         };
-        var tela = new MainWindow(new Store(pasta), sessao);
+        var preferenciasIniciais = new Store(pasta);
+        preferenciasIniciais.Data.Portuguese = true;
+        var tela = new MainWindow(preferenciasIniciais, sessao);
         var painel = new UsbWindow(sessao, pasta);
         var resultados = new List<string>();
         painel.ConsultaConcluida += resultados.Add;
@@ -360,6 +378,7 @@ static class TestesConexao
     {
         var baseConfig = Path.Combine(temp, "real");
         var loja = new Store(baseConfig);
+        loja.Data.Portuguese = true;
         var pasta = Path.Combine(temp, "saidas-ui");
         int modo = 0, consultas = 0;
         List<DispositivoUsb> Buscar()
@@ -455,7 +474,7 @@ static class TestesConexao
             check(Esperar(() => loja.Data.Real && !offline.IsVisible && tela.EstadoBandeja.Contains("78%")), "engrenagem • modo real volta a acompanhar o USB");
             Clicar(tela, 907, 23);
             Captura(tela, fotos, "M999-ajustes");
-            Clicar(tela, 792, 89);
+            Clicar(tela, 945, 86);
             MudarModo(tela, 2);
             check(!loja.Data.Real && loja.Data.Connection == Link.Bluetooth && Cabecalho().Contains("97%") && loja.Data.Battery == 97, "engrenagem • voltar à simulação preserva carga de teste");
             MudarModo(tela, 4);

@@ -16,7 +16,18 @@ public partial class MainWindow : Window
     Profile P => Data.Selected;
 
     int tab;
+    internal int? SelectedKey { get; set; }
     bool fullscreenStatus;
+    bool linuxTools;
+    bool f8Pressionado;
+
+    void AlternarFerramentas()
+    {
+        linuxTools = !linuxTools;
+        Root.Classes.Set("extended", linuxTools);
+        // Manter a aba e o rascunho ativos ao mostrar ou ocultar os controles.
+        ProfileUsb.IsVisible = linuxTools;
+    }
     bool writing;
     public event Action? StateSaved;
     public event Action? RequestedMinimize;
@@ -46,8 +57,12 @@ public partial class MainWindow : Window
                 CloseMenu();
             }
         };
-        KeyUp += (_, e) => { if (e.Key == Key.F7) f7Pressionado = false; };
-        Deactivated += (_, _) => f7Pressionado = false;
+        KeyUp += (_, e) =>
+        {
+            if (e.Key == Key.F7) f7Pressionado = false;
+            if (e.Key == Key.F8) f8Pressionado = false;
+        };
+        Deactivated += (_, _) => f7Pressionado = f8Pressionado = false;
         KeyDown += (_, e) =>
         {
             if (e.Key == Key.F7 && e.KeyModifiers == KeyModifiers.None && Data.Real && !fullscreenStatus &&
@@ -58,6 +73,13 @@ public partial class MainWindow : Window
                 f7Pressionado = true;
                 AcionarBateria();
             }
+            else if (e.Key == Key.F8 && e.KeyModifiers == KeyModifiers.None && !fullscreenStatus &&
+                !Modal.IsVisible && !Choices.IsVisible && !recording && e.Source is not TextBox)
+            {
+                e.Handled = true;
+                if (!f8Pressionado) AlternarFerramentas();
+                f8Pressionado = true;
+            }
             else if (e.Key == Key.Escape)
             {
                 if (Choices.IsVisible)
@@ -67,7 +89,10 @@ public partial class MainWindow : Window
                 else if (fullscreenStatus)
                     ShowSettings();
                 else if (tab == 0)
+                {
+                    SelectedKey = null;
                     Draw();
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Enter && Modal.IsVisible && !Choices.IsVisible && accept != null)
@@ -184,6 +209,7 @@ public partial class MainWindow : Window
         StopInteractions();
         EndDialog();
         Data.Current = index;
+        SelectedKey = null;
         macroIndex = rowIndex = -1;
         Draw();
         Save();
@@ -193,7 +219,11 @@ public partial class MainWindow : Window
     {
         ProfileUsb.Children.Clear();
         estadoPerfil = null;
-        At(Top, IconButton(Data.Real ? T("Settings • USB", "Configurações • USB") : T("Settings • Simulation", "Configurações • Simulação"), "sysbtn/btn_Skin_normal", ShowSettings, "sysbtn/btn_Skin_hot"), 897, 12, 20, 20);
+        ProfileUsb.IsVisible = linuxTools;
+        var gear = IconButton(T("Settings • Linux tools (F8)", "Configurações • Ferramentas Linux (F8)"),
+            "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot");
+        gear.ContextRequested += (_, e) => { e.Handled = true; ShowSettings(); };
+        At(Top, gear, 897, 12, 20, 20);
         At(Top, IconButton("Minimizar", "sysbtn/btn_mini_normal", () =>
         {
             if (RequestedMinimize == null)

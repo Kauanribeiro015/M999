@@ -119,52 +119,64 @@ public partial class MainWindow
     {
         Background = brush ?? Brush.Parse("#444")
     };
+    static Avalonia.Controls.Shapes.Ellipse Circle(bool filled, IBrush color, int size = 12) => new()
+    {
+        Width = size, Height = size, Stroke = color, StrokeThickness = 1.5,
+        Fill = filled ? color : Brushes.Transparent
+    };
+
     Canvas Pane()
     {
         var panel = new Canvas
         {
             Width = 764,
             Height = 486,
-            Background = Brushes.Black
+            RenderTransform = new TranslateTransform(-1, 0),
+            Background = Brushes.Transparent
         };
-        Host.Children.Add(new Border { Child = panel, BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) });
+        Host.Children.Add(new Border { Child = panel, Background = Brushes.Black, BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) });
         return panel;
     }
 
     // O seletor usa o desenho da fabricante e aceita o teclado.
-    Button Drop(Canvas parent, string current, IEnumerable<string> entries, Action<int> selected, double x, double y, double width = 155, bool white = false)
+    Button Drop(Canvas parent, string current, IEnumerable<string> entries, Action<int> selected, double x, double y, double width = 155, bool white = false, int height = 30, bool compact = false, int classicCount = 0)
     {
         string[] items = entries.ToArray();
         Grid g = Pair("Control/" + (white ? "combox_normal" : width >= 200 ? "comboxred1_normal" : "comboxred_normal"));
-        g.Background = white ? Coal : Brushes.Black;
+        g.Background = Coal;
         g.Width = width;
-        g.Height = 30;
-        var text = Label(current, 13, !white && width >= 200);
-        text.Foreground = white ? Brushes.White : Brush.Parse("#DADADA");
+        g.Height = height;
+        var text = Label(current);
+        text.Foreground = white || width is 300 or 350 ? Brushes.White : Brush.Parse("#DADADA");
         text.Margin = new Thickness(white ? 7 : 5, 0, 30, 0);
         g.Children.Add(text);
         Button b = null!;
         b = Art(current, g, () =>
         {
-            var pt = b.TranslatePoint(new Point(0, 0), Root) ?? new Point(250, 200);
-            MenuAt(pt.X, pt.Y, width, 30, items, text.Text ?? "", i =>
+            var pt = parent.TranslatePoint(new Point(x, y), Root) ?? new Point(250, 200);
+            var choices = !linuxTools && classicCount > 0 && Array.IndexOf(items, text.Text) < classicCount
+                ? items[..classicCount] : items;
+            MenuAt(pt.X, pt.Y, width, height, choices, text.Text ?? "", i =>
             {
                 text.Text = items[i];
                 AutomationProperties.SetName(b, items[i]);
                 selected(i);
-            }, b);
+            }, b, white, compact);
         }, false);
         b.IsEnabled = items.Length > 0;
-        return At(parent, b, x, y, width, 30);
+        if (!b.IsEnabled) b.Opacity = 1;
+        return At(parent, b, x, y, width, height);
     }
 
     Control? lastMenu;
-    void MenuAt(double x, double y, double width, double height, string[] entries, string current, Action<int> choose, Control? source = null)
+    void MenuAt(double x, double y, double width, double height, string[] entries, string current, Action<int> choose, Control? source = null, bool white = false, bool compact = false)
     {
         lastMenu = source;
-        double h = Math.Min(253, entries.Length * 31 + 4);
-        width = Math.Clamp(Math.Max(width, entries.Max(i => i.Length) * 8 + 28), 125, 360);
-        double top = y + height + h > 634 ? y - h : y + height;
+        source?.Classes.Add("opened");
+        bool centered = width is 300 or 350;
+        int limit = width == 155 && !white ? 135 : 240;
+        double h = Math.Min(limit, entries.Length * (compact ? 30 : 35) + (compact ? 0 : 4));
+        double top = y + height + h > 640 && y >= h ? y - h : y + height;
         Choices.Children.Clear();
         Choices.IsVisible = true;
         var list = new ListBox
@@ -177,7 +189,11 @@ public partial class MainWindow
             Padding = new Thickness(0)
         };
         list.Classes.Add("options");
-        At(Choices, list, Math.Min(995 - width, x), Math.Max(4, top), width, h);
+        if (centered) list.Classes.Add("centered");
+        if (white) list.Classes.Add("profiles");
+        if (compact) list.Classes.Add("compact");
+        ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+        At(Choices, list, Math.Min(995 - width, x), Math.Clamp(top, 0, 640 - h), width, h);
         void Pick()
         {
             int i = list.SelectedIndex;
@@ -230,6 +246,7 @@ public partial class MainWindow
     {
         Choices.IsVisible = false;
         Choices.Children.Clear();
+        lastMenu?.Classes.Remove("opened");
         lastMenu?.Focus();
         lastMenu = null;
     }

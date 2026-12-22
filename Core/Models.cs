@@ -15,8 +15,12 @@ public enum Mode
     Media,
     Dpi,
     Macro,
-    Disabled
+    Disabled,
+    Fire,
+    SystemKey
 }
+
+public enum ReleaseMode { Regular, ReleaseStop, PressDown, ReleaseImmediately, Counted }
 
 public enum Stroke
 {
@@ -31,7 +35,20 @@ public enum Stroke
 }
 
 public record Step(string Key, Stroke Event, int Delay);
-public record Binding(Mode Type, string Value);
+public record Binding(Mode Type, string Value)
+{
+    // Omitir campos vazios mantém o JSON anterior para os atalhos comuns.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ReleaseMode Release { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Count { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Interval { get; init; }
+
+    public static Binding Fire(int interval, int count) => (interval, count) == (50, 2)
+        ? new(Mode.Mouse, "Double Click")
+        : new(Mode.Fire, "Fire") { Interval = interval, Count = count };
+}
 public sealed class Sequence
 {
     public string Name { get; set; } = "Macro1";
@@ -42,6 +59,11 @@ public sealed class Profile
 {
     public static readonly string[] MouseKeys = ["LB", "RB", "MB", "Forward", "Backward", "Double Click", "Scroll Up", "Scroll Down"];
     public static readonly string[] Media = ["Volume +", "Volume -", "Mute", "Play / Pause", "Previous", "Next"];
+    // Ordem exibida no driver. Media contém apenas as seis funções já codificadas.
+    public static readonly string[] MediaMenu = ["Open Player", "Play / Pause", "Stop", "Previous", "Next",
+        "Volume -", "Volume +", "Mute", "WWW Home", "WWW Refresh", "WWW Stop", "WWW Back", "WWW Forward",
+        "WWW Favorites", "WWW Search", "My Computer", "Calculator", "Email"];
+    public static readonly string[] SystemKeys = ["Power", "Sleep", "Wake Up"];
     public static readonly string[] DpiKeys = ["DPI Cycle", "DPI +", "DPI -"];
     public static readonly int[] Rates = [1000, 500, 250, 125];
     public static readonly int[] SleepOptions = [1, 2, 3, 5, 10, 15, 30];
@@ -93,15 +115,15 @@ public sealed class Profile
     {
         string next = Store.Title(name, Macros.Where(m => m != item).Select(m => m.Name));
         for (int i = 0; i < Keys.Length; i++)
-            if (Keys[i] == new Binding(Mode.Macro, item.Name))
-                Keys[i] = new Binding(Mode.Macro, next);
+            if (Keys[i].Type == Mode.Macro && Keys[i].Value == item.Name)
+                Keys[i] = Keys[i] with { Value = next };
         item.Name = next;
     }
 
     public void RemoveMacro(Sequence item)
     {
         for (int i = 0; i < Keys.Length; i++)
-            if (Keys[i] == new Binding(Mode.Macro, item.Name))
+            if (Keys[i].Type == Mode.Macro && Keys[i].Value == item.Name)
                 Keys[i] = new Binding(Mode.Mouse, MouseKeys[i]);
         Macros.Remove(item);
     }
@@ -119,7 +141,7 @@ public sealed class Settings
     public bool StartHidden { get; set; }
     public bool RestoreProfile { get; set; } = true;
     public bool NotifyLow { get; set; } = true;
-    public bool Portuguese { get; set; } = true;
+    public bool Portuguese { get; set; }
     public bool Real { get; set; } = true;
 
     [System.Text.Json.Serialization.JsonIgnore]

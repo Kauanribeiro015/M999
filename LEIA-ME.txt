@@ -3,6 +3,19 @@ Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada com o receptor Telink 320f:226f, revisão 0104, no CachyOS.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
+TELA DO DRIVER
+
+Na primeira abertura, a interface usa inglês como no Windows. Para mudar,
+clique na engrenagem, abra Language and connection, escolha Português
+(Brasil) e clique em OK. O botão direito sobre a engrenagem abre essa
+janela diretamente. Instalações anteriores mantêm o idioma salvo.
+
+A engrenagem mostra a revisão USB disponível e a versão do app Linux.
+F8 mostra ou esconde os controles extras de teste e, quando o receptor
+é compatível, os botões Ler do mouse e Aplicar no mouse. Também é
+possível abrir esses controles pela engrenagem em Show Linux tools.
+O disquete dos botões salva no computador. F7 consulta a bateria.
+
 TESTE RÁPIDO NO CACHYOS
 
 1. Extraia a pasta inteira e abra o terminal dentro dela. A versão portátil
@@ -22,7 +35,8 @@ TESTE RÁPIDO NO CACHYOS
 
 COMO MUDAR O DPI
 
-1. Na lateral, clique em Ler do mouse e abra Outros ajustes.
+1. Aperte F8 para mostrar os controles da lateral. Clique em Ler do
+   mouse e abra Outros ajustes.
 2. Marque o quadrado ao lado de Dpi3 para usar o terceiro nível.
    Na tabela testada são 1600 DPI. A bolinha da esquerda serve
    para habilitar ou desabilitar o nível. Para editar o valor,
@@ -42,7 +56,8 @@ AJUSTES NA JANELA PRINCIPAL
 Para renomear o perfil, clique no lápis na lateral, digite o nome e
 pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
-1. Clique em Ler do mouse e confirme o seu receptor, se solicitado.
+1. Se os controles estiverem ocultos, aperte F8. Clique em Ler do mouse
+   e confirme o seu receptor, se solicitado.
    A leitura carrega os cinco níveis de DPI, a taxa USB, o desempenho e
    os botões compatíveis. O perfil anterior é preservado. O horário sob
    os botões indica a última consulta. F7 consulta somente a bateria.
@@ -69,8 +84,8 @@ pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 DIAGNÓSTICO OPCIONAL
 
-   Na engrenagem, abra Diagnóstico USB para revisar ou desmarcar a
-   confirmação. F6 confere os dados HID sem enviar comandos. Se a linha
+   Na engrenagem, abra Idioma e conexão e clique em Diagnóstico USB
+   para revisar ou desmarcar a confirmação. F6 confere os dados HID sem enviar comandos. Se a linha
    01 mostrar “Sem acesso”, leia a seção PERMISSÃO TEMPORÁRIA. A linha
    00 pode ficar sem acesso. O comando ./M999 --diagnostico abre uma
    janela independente e mostra no terminal os resultados de F6 e F7.
@@ -101,9 +116,18 @@ O receptor ligado direto e o receptor na base mostram o mesmo código
 O cabo direto do mouse usa 320f:22a4. A base sozinha não apresentou ID
 separado nos testes. A opção de luz altera o campo do perfil. O efeito
 físico ainda requer teste. Bluetooth direto e pareamento ficam pendentes.
-Nos botões, há suporte aos cinco cliques originais, clique duplo, DPI,
-multimídia e teclas comuns. Rolar, desativar e funções desconhecidas
-ficam locais. Mantenha um botão com clique esquerdo.
+Nos botões, o projeto codifica os cinco cliques, clique duplo, DPI,
+seis funções de mídia e teclas comuns. Mantenha o clique esquerdo.
+O disparo de 2 cliques com intervalo de 50 ms usa o clique duplo. Os
+demais valores, comandos de energia, zoom, rolagem, desativar e outras
+funções sem código confirmado ficam apenas no perfil local. Isso
+bloqueia a gravação do grupo de botões, preservando os outros grupos.
+
+Os cinco modos das macros são guardados no perfil local. O último
+revela o campo de repetições. F8 e Testar simulam a contagem. O mouse
+não reproduz esses modos. Os arquivos de perfil e macro são JSON do
+projeto Linux. Guarde uma cópia antes de voltar a uma versão anterior,
+pois os novos campos podem ser incompatíveis com versões antigas.
 
 Com o cabo no mouse, a consulta via receptor fica bloqueada. Se o Linux
 publicar uma carga associada ao dispositivo, ela pode ser usada. Valores
