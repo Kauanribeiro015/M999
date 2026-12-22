@@ -71,6 +71,8 @@ internal static class ComandosMouse
         _ => nome
     }, out uso);
 
+    internal static string? NomeTecla(int uso) => Teclas.FirstOrDefault(par => par.Value == uso).Key;
+
     internal static bool Suporta(Binding b)
     {
         try { _ = Codificar(b); return true; }
@@ -105,7 +107,7 @@ internal static class ComandosMouse
         if (bytes[0] != 0x20 || bytes[1] >= 16)
             return Codigos.FirstOrDefault(par => par.Value == codigo).Key;
         int uso = bytes[2];
-        string? tecla = Teclas.FirstOrDefault(par => par.Value == uso).Key;
+        string? tecla = NomeTecla(uso);
         if (tecla == null) return null;
         List<string> partes = [];
         if ((bytes[1] & 4) != 0) partes.Add("Alt");

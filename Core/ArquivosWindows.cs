@@ -1,0 +1,111 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace M999;
+
+// Arquivos JSON em texto do aplicativo M999. Não seguimos caminhos, vínculos
+// com programas ou referências a outros arquivos presentes no perfil.
+internal static class ArquivosWindows
+{
+    static InvalidDataException Erro() => new("Formato de perfil ou macro do M999 incompatível.");
+
+    static JsonElement Campo(JsonElement objeto, string campo) =>
+        objeto.ValueKind == JsonValueKind.Object && objeto.TryGetProperty(campo, out var valor) ? valor : throw Erro();
+
+    static int Numero(JsonElement objeto, string campo, int max)
+    {
+        var valor = Campo(objeto, campo);
+        if (valor.ValueKind is not (JsonValueKind.String or JsonValueKind.Number) ||
+            !int.TryParse(valor.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) || n < 0 || n > max)
+            throw Erro();
+        return n;
+    }
+
+    internal static Profile Perfil(JsonElement raiz)
+    {
+        var devices = Campo(raiz, "Device");
+        if (devices.ValueKind != JsonValueKind.Array || devices.GetArrayLength() != 1) throw Erro();
+        var d = devices[0];
+        var info = Campo(d, "DeviceBasicInfo");
+        if (Campo(info, "DeviceType").ToString() != "mouse" || Campo(info, "DevciesChipmodel").ToString() != "VS11M17A")
+            throw Erro();
+        var dpi = Campo(d, "DPIStages");
+        var niveis = Campo(dpi, "StageDPIs");
+        var teclas = Campo(d, "KeyList");
+        var taxa = Campo(d, "ReportStages");
+        if (niveis.ValueKind != JsonValueKind.Array || niveis.GetArrayLength() < 5 ||
+            teclas.ValueKind != JsonValueKind.Array || teclas.GetArrayLength() < 5) throw Erro();
+        var p = new Profile
+        {
+            Name = Store.Title(Campo(raiz, "profilename").GetString(), []),
+            Active = Numero(dpi, "StageActive", 4),
+            Rate = 125 << Numero(taxa, "StageActive", 3),
+            Debounce = Profile.DebounceOptions[Numero(taxa, "key_debounce_time", 2)],
+            Sleep = [Numero(taxa, "ble_sleep1", 15), Numero(taxa, "ble_sleep2", 30),
+                Numero(taxa, "device_sleep1", 15), Numero(taxa, "device_sleep2", 30)],
+            Led = Numero(Campo(d, "SystemStages"), "Logoledmode", 4) switch
+            {
+                0 => "Steady", 1 => "Breath", 2 or 4 => "Off", _ => throw Erro()
+            }
+        };
+        int[] padroes = [0x100100, 0x100200, 0x100400, 0x101000, 0x100800];
+        for (int i = 0; i < 5; i++)
+        {
+            if (Numero(niveis[i], "StageXY", 1) != 0 || Numero(teclas[i], "DefaultAssignment", 0xffffff) != padroes[i])
+                throw Erro();
+            p.Enabled[i] = Numero(niveis[i], "StageActive", 1) == 1;
+            p.Dpi[i] = Profile.DpiEfetivo(Numero(niveis[i], "StageDPIX", Profile.MaxDpi - 10) + 10);
+            int codigo = Numero(teclas[i], "Assignment", 0xffffff);
+            byte[] dados = [(byte)(codigo >> 16), (byte)(codigo >> 8), (byte)codigo];
+            // Um índice do Windows não contém os eventos da macro correspondente.
+            p.Keys[i] = ComandosMouse.Decodificar(dados) ?? new Binding(Mode.Preserved, Convert.ToHexString(dados));
+        }
+        Store.Validate(p);
+        return p;
+    }
+
+    internal static Sequence Macro(JsonElement raiz, string arquivo)
+    {
+        var lista = Campo(raiz, "Events");
+        if (lista.ValueKind != JsonValueKind.Array || lista.GetArrayLength() is < 1 or > Store.MaxSteps) throw Erro();
+        string? nome = raiz.TryGetProperty("MacroName", out var n) ? n.GetString() : Path.GetFileNameWithoutExtension(arquivo);
+        var m = new Sequence { Name = Store.Title(nome, []) };
+        foreach (var item in lista.EnumerateArray())
+        {
+            int tipo = Numero(item, "Type", 127), valor = Numero(item, "Button", 255);
+            int espera = Numero(item, "Delay", 65535);
+            bool down = Campo(item, "Action").ToString() switch { "down" => true, "up" => false, _ => throw Erro() };
+            if (espera > 60000)
+            {
+                m.Steps.Add(new Step("Wait", Stroke.Wait, 60000));
+                espera -= 60000;
+            }
+            if (tipo is 4 or 5)
+            {
+                var caminho = tipo == 4 ? down ? Stroke.MoveLeft : Stroke.MoveRight
+                    : down ? Stroke.MoveUp : Stroke.MoveDown;
+                m.Steps.Add(new Step(valor.ToString(), caminho, espera));
+            }
+            else
+                m.Steps.Add(new Step(MacrosMouse.NomeBotao(tipo, valor), down ? Stroke.Down : Stroke.Up, espera));
+        }
+        Store.Validate(m);
+        return m;
+    }
+
+    internal static byte[] ExportarMacro(Sequence macro)
+    {
+        var bytes = MacrosMouse.CodificarEventos(macro);
+        var eventos = new List<object>();
+        for (int pos = 0; pos < bytes.Length; pos += 4)
+            eventos.Add(new
+            {
+                Action = (bytes[pos + 2] & 0x80) != 0 ? "down" : "up",
+                Button = (int)bytes[pos + 3],
+                Delay = (bytes[pos] + 256 * bytes[pos + 1]).ToString(CultureInfo.InvariantCulture),
+                Type = bytes[pos + 2] & 0x7f
+            });
+        return JsonSerializer.SerializeToUtf8Bytes(new { MacroName = macro.Name, Events = eventos },
+            new JsonSerializerOptions { WriteIndented = true });
+    }
+}

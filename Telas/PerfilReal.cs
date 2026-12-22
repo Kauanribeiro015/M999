@@ -15,6 +15,8 @@ public partial class MainWindow
         void Abrir(bool comparar)
         {
             if (consultandoBateria || ocupadoPerfil || Modal.IsVisible || recording || diagnostico != null) return;
+            if (automatico?.Pendente == true) return;
+            PararAutomatico();
             if (Usb.Marcado(d)) _ = LerAjustesAsync(d, comparar);
             else ConfirmarReceptor(d, comparar);
         }
@@ -34,7 +36,9 @@ public partial class MainWindow
     private void AtualizarEstadoPerfil()
     {
         if (!Data.Real || estadoPerfil == null) return;
-        estadoPerfil.Text = perfilLido switch
+        estadoPerfil.Text = automatico is { Locais: 0, Pendente: false } && perfilLido != null
+            ? T("Auto-save on", "Gravação automática") + $"\n{P.Dpi[P.Active]} DPI  •  {P.Rate} Hz"
+            : perfilLido switch
         {
             null => T("Local profile", "Perfil local"),
             var leitura when leitura.Perfil.Diferencas(P) != Parte.Nenhuma => T("Local changes", "Alterações locais"),
@@ -44,7 +48,7 @@ public partial class MainWindow
         };
     }
 
-    private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar)
+    private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar, bool? incluirMacros = null)
     {
         if (ocupadoPerfil || !Usb.Marcado(alvo)) return;
         ocupadoPerfil = true;
@@ -56,6 +60,7 @@ public partial class MainWindow
         {
             var dados = await sessao.PerfilAsync(alvo, janela.Token);
             if (janela.IsCancellationRequested || !observando) return;
+            modalCleanup = null;
             EndDialog();
             perfilLido = new(alvo, dados, DateTime.Now);
             AtualizarEstadoPerfil();
@@ -65,22 +70,7 @@ public partial class MainWindow
                 return;
             }
 
-            var lido = dados.Carregar(P);
-            if (dados.Diferencas(P) != Parte.Nenhuma)
-            {
-                // Preserva as edições locais. Uma segunda leitura idêntica não cria duplicatas.
-                var igual = Data.Profiles.FirstOrDefault(p => p.Name.StartsWith("M999 Ultra", StringComparison.Ordinal)
-                    && Store.Export(p).AsSpan().SequenceEqual(ExportarComNome(lido, p.Name)));
-                if (igual == null)
-                    store.Add(lido, Store.Unique("M999 Ultra", Data.Profiles.Select(p => p.Name)));
-                else Data.Current = Data.Profiles.IndexOf(igual);
-                macroIndex = rowIndex = -1;
-            }
-            Draw();
-            if (!dados.BotoesConhecidos)
-                Toast(T("Settings loaded. Device-only assignments preserved.",
-                    "Ajustes carregados. Funções exclusivas do mouse foram preservadas."));
-            Save();
+            IniciarComLeitura(alvo, dados, incluirMacros);
         }
         catch (OperationCanceledException)
         {
@@ -304,8 +294,10 @@ public partial class MainWindow
         {
             var conferido = await sessao.PerfilAsync(alvo, CancellationToken.None, pedido);
             perfilLido = new(alvo, conferido, DateTime.Now);
-            Toast(pedido.ConfirmarBanco && Enumerable.Range(0, 5).Any(i =>
-                ((pedido.Botoes ?? 0) & (1 << i)) != 0 && pedido.Destino.Keys[i].Type == Mode.Macro)
+            bool enviouMacro = pedido.ConfirmarBanco && Enumerable.Range(0, 5).Any(i =>
+                ((pedido.Botoes ?? 0) & (1 << i)) != 0 && pedido.Destino.Keys[i].Type == Mode.Macro);
+            if (enviouMacro) BancoEnviado.Criar(conferido, pedido.Destino).Guardar(store.DirectoryPath);
+            Toast(enviouMacro
                 ? T("Macro transfer acknowledged. Bindings verified. Event playback is unverified.",
                     "Envio da macro aceito. Vínculos conferidos. A execução dos eventos não foi verificada.")
                 : T("Settings written and verified on the mouse.", "Ajustes gravados e conferidos no mouse."));

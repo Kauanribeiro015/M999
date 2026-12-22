@@ -7,7 +7,7 @@ using Avalonia.VisualTree;
 using M999;
 
 // Usa janelas reais do Avalonia com renderização fora da tela e uma árvore USB temporária.
-static class TestesConexao
+static partial class TestesConexao
 {
     static bool Esperar(Func<bool> pronto)
     {

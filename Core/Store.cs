@@ -154,7 +154,25 @@ public sealed class Store
     public static T Import<T>(Stream input)
         where T : class
     {
-        var pkg = Read<Package<T>>(input, Limit);
+        return ImportarPacote<T>(Read<Package<T>>(input, Limit));
+    }
+
+    // Apenas o seletor de arquivos aceita formatos externos. Cópias automáticas
+    // e configurações continuam aceitando somente o pacote validado do projeto.
+    internal static T ImportarArquivo<T>(Stream input, string nome) where T : class
+    {
+        using var documento = Read<JsonDocument>(input, Limit);
+        var raiz = documento.RootElement;
+        if (raiz.ValueKind != JsonValueKind.Object) throw new InvalidDataException("O arquivo não contém um objeto JSON.");
+        if (raiz.TryGetProperty("Format", out _))
+            return ImportarPacote(raiz.Deserialize<Package<T>>(Options) ?? throw new InvalidDataException("Pacote vazio."));
+        if (typeof(T) == typeof(Profile)) return (T)(object)ArquivosWindows.Perfil(raiz);
+        if (typeof(T) == typeof(Sequence)) return (T)(object)ArquivosWindows.Macro(raiz, nome);
+        throw new InvalidDataException("Tipo de arquivo incompatível.");
+    }
+
+    static T ImportarPacote<T>(Package<T> pkg) where T : class
+    {
         if (pkg.Data is Profile profile && pkg.Format == "M999-profile-2.3")
             Validate(profile);
         else if (pkg.Data is Sequence macro && pkg.Format == "M999-macro-2.3")
@@ -179,7 +197,9 @@ public sealed class Store
 
         try
         {
-            return JsonSerializer.Deserialize<T>(temp.ToArray(), Options) ?? throw new InvalidDataException("Arquivo vazio.");
+            ReadOnlySpan<byte> json = temp.GetBuffer().AsSpan(0, (int)temp.Length);
+            if (json.StartsWith(new byte[] { 0xef, 0xbb, 0xbf })) json = json[3..];
+            return JsonSerializer.Deserialize<T>(json, Options) ?? throw new InvalidDataException("Arquivo vazio.");
         }
         catch (JsonException)
         {

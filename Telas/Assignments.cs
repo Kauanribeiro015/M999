@@ -92,7 +92,7 @@ public partial class MainWindow
         var salvar = IconButton(T("Save mapping", "Salvar atribuição"), "common/profile_save_normal", () =>
         {
             p.Keys[key] = value is { Type: Mode.Fire, Interval: < 10 } ? value with { Interval = 10 } : value;
-            Save();
+            Save(Parte.Botoes, 1 << key);
             DrawKey(pane, key);
         }, "common/profile_save_hot");
         At(pane, salvar, 713, 11, 30, 30);
@@ -129,12 +129,13 @@ public partial class MainWindow
             salvar.Opacity = salvar.IsEnabled ? 1 : .65;
             status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
                 : !testar.IsEnabled ? ""
-                : value.Type == Mode.Macro ? T("Review macro with F8", "Revise a macro pelo F8")
+                : value.Type == Mode.Macro ? automatico?.Macros == true
+                    ? T("Save macro to mouse", "Salvar macro no mouse") : T("Review macro with F8", "Revise a macro pelo F8")
                 : value.Type == Mode.SystemKey ? T("System power control", "Controle de energia")
                 : value.Type == Mode.Fire && value.Interval < 10 ? T("Will save as 10 ms", "Será salvo como 10 ms")
                 : !ComandosMouse.Suporta(value) ? T("Local profile only", "Apenas no perfil local") : "";
             ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
-                T("Save locally • F8 for Linux tools", "Salvar no perfil • F8 abre as ferramentas Linux"));
+                automatico != null ? T("Save to mouse", "Gravar no mouse") : T("Save locally • F8 for Linux tools", "Salvar no perfil • F8 abre as ferramentas Linux"));
         }
         Atualizar();
         void Select(string[] keys, string[] labels, int classicCount = 0)

@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         store = data;
         sessao=origem ?? new SessaoUsb();
         InitializeComponent();
+        pausaEnvio.Tick += (_, _) => _ = EnviarEdicoesAsync();
+        bateriaAuto.Tick += (_, _) => _ = CargaAutomaticaAsync();
         // O driver usa Verdana. No Linux, Inter acompanha o aplicativo.
         if (FontManager.Current.SystemFonts.Any(f => f.Name == "Verdana"))
             FontFamily = new FontFamily("Verdana");
@@ -116,11 +118,18 @@ public partial class MainWindow : Window
         };
         Closing += (_, e) =>
         {
-            if (gravandoMouse)
+            if (gravandoMouse || enviandoAuto)
             {
                 e.Cancel = true;
                 return;
             }
+            if (automatico?.Pendente == true && !Modal.IsVisible && !recording && diagnostico == null)
+            {
+                e.Cancel = true;
+                _ = FecharAposEnvio();
+                return;
+            }
+            PararAutomatico();
             if (observando) sessao.Sair(AtualizarUsb);
             observando=false;
             StopInteractions();
@@ -138,7 +147,7 @@ public partial class MainWindow : Window
             BeginMoveDrag(e);
     }
 
-    internal void Save()
+    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0)
     {
         if (writing)
             return;
@@ -146,11 +155,13 @@ public partial class MainWindow : Window
         try
         {
             store.Save();
+            Agendar(partes, botoes);
             AtualizarEstadoPerfil();
             StateSaved?.Invoke();
         }
         catch (Exception e)
         {
+            PararAutomatico();
             Toast("Falha ao salvar no computador. " + e.Message);
         }
         finally
@@ -219,6 +230,8 @@ public partial class MainWindow : Window
     {
         ProfileUsb.Children.Clear();
         estadoPerfil = null;
+        chaveAutomatica = null;
+        statusAutomatico = null;
         ProfileUsb.IsVisible = linuxTools;
         var gear = IconButton(T("Settings • Linux tools (F8)", "Configurações • Ferramentas Linux (F8)"),
             "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot");
@@ -363,8 +376,12 @@ public partial class MainWindow : Window
 
     static readonly FilePickerFileType JsonKind = new("M999 • JSON")
     {
-        Patterns = ["*.json"],
+        Patterns = ["*.json", "*.Json", "*.JSON"],
         MimeTypes = ["application/json"]
+    };
+    static readonly FilePickerFileType MacroWindows = new("M999 • Windows (.mac)")
+    {
+        Patterns = ["*.mac", "*.MAC"]
     };
     async Task FileAction(bool import, bool profile)
     {
@@ -374,20 +391,20 @@ public partial class MainWindow : Window
         {
             if (import)
             {
-                var selected = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Import ", "Importar ") + what, FileTypeFilter = [JsonKind], AllowMultiple = false });
+                var selected = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Import ", "Importar ") + what, FileTypeFilter = profile ? [JsonKind] : [JsonKind, MacroWindows], AllowMultiple = false });
                 if (selected.Count == 0)
                     return;
                 using var item = selected[0];
                 await using var input = await item.OpenReadAsync();
                 if (profile)
                 {
-                    var p = Store.Import<Profile>(input);
+                    var p = Store.ImportarArquivo<Profile>(input, item.Name);
                     store.Add(p, Store.Unique(p.Name, Data.Profiles.Select(x => x.Name)));
                     macroIndex = rowIndex = -1;
                 }
                 else
                 {
-                    var m = Store.Import<Sequence>(input);
+                    var m = Store.ImportarArquivo<Sequence>(input, item.Name);
                     m.Name = Store.Unique(m.Name, P.Macros.Select(x => x.Name));
                     AddMacro(m);
                 }
@@ -404,9 +421,12 @@ public partial class MainWindow : Window
                 }
 
                 var bytes = profile ? Store.Export(P) : Store.Export(CurrentMacro!);
-                using var output = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = T("Export ", "Exportar ") + what, DefaultExtension = "json", ShowOverwritePrompt = true, SuggestedFileName = (profile ? P.Name : CurrentMacro!.Name) + ".json", FileTypeChoices = [JsonKind] });
+                var macro = profile ? null : new Sequence { Name = CurrentMacro!.Name, Steps = [..CurrentMacro.Steps] };
+                using var output = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = T("Export ", "Exportar ") + what, DefaultExtension = "json", ShowOverwritePrompt = true, SuggestedFileName = (profile ? P.Name : CurrentMacro!.Name) + ".json", FileTypeChoices = profile ? [JsonKind] : [JsonKind, MacroWindows] });
                 if (output == null)
                     return;
+                if (macro != null && output.Name.EndsWith(".mac", StringComparison.OrdinalIgnoreCase))
+                    bytes = ArquivosWindows.ExportarMacro(macro);
                 await using var stream = await output.OpenWriteAsync();
                 if (stream.CanSeek)
                     stream.SetLength(0);
@@ -414,7 +434,10 @@ public partial class MainWindow : Window
                 await stream.FlushAsync();
             }
 
-            Toast(import ? T("Imported.", "Importação concluída.") : T("Exported.", "Exportação concluída."));
+            if (import && profile && P.Keys.Any(b => b.Type == Mode.Preserved))
+                Toast(T("Imported. Unknown assignments and macro indices are protected.",
+                    "Perfil importado. Atribuições desconhecidas e índices de macro ficaram protegidos."));
+            else Toast(import ? T("Imported.", "Importação concluída.") : T("Exported.", "Exportação concluída."));
         }
         catch (Exception e)
         {

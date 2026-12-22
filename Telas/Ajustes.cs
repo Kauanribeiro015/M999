@@ -40,7 +40,7 @@ public partial class MainWindow
             var btn = IconButton(rate + " Hz", p.Rate == rate ? hot : "common/" + normal, () =>
             {
                 p.Rate = rate;
-                Save();
+                Save(Parte.Taxa);
                 Draw();
             }, hot);
             At(page, btn, 27 + i * 115, 433, 94, 28);
@@ -62,14 +62,14 @@ public partial class MainWindow
         At(page, Art(T("Enable / disable ", "Ativar ou desativar ") + name, toggle, () => Guard(() =>
         {
             p.Enable(index);
-            Save();
+            Save(Parte.Dpi);
             Draw();
         })), 31, y + 5, 24, 24);
         void Choose()
         {
             p.Active = index;
             p.Enabled[index] = true;
-            Save();
+            Save(Parte.Dpi);
             Draw();
         }
 
@@ -119,7 +119,7 @@ public partial class MainWindow
             if (int.TryParse(edit.Text, out int val) && val is >= Profile.MinDpi and <= Profile.MaxDpi)
             {
                 Update(val);
-                Save();
+                Save(Parte.Dpi);
             }
             else
             {
@@ -174,7 +174,7 @@ public partial class MainWindow
             if (dragging)
             {
                 dragging = false;
-                Save();
+                Save(Parte.Dpi);
             }
         };
         bar.KeyDown += (_, e) =>
@@ -189,7 +189,7 @@ public partial class MainWindow
                 _ => p.Dpi[index] + 50
             });
             e.Handled = true;
-            Save();
+            Save(Parte.Dpi);
         };
     }
 
@@ -256,7 +256,7 @@ public partial class MainWindow
             Drop(page, p.Sleep[n] + " min", options, k =>
             {
                 p.Sleep[n] = Profile.SleepOptions[k];
-                Save();
+                Save(Parte.Desempenho);
             }, 51, y + 25);
         }
 
@@ -264,7 +264,7 @@ public partial class MainWindow
         Drop(page, p.Debounce + " ms", Profile.DebounceOptions.Select(x => x + " ms"), i =>
         {
             p.Debounce = Profile.DebounceOptions[i];
-            Save();
+            Save(Parte.Desempenho);
         }, 281, 44);
         Put(page, T("Bottom LED Light", "Iluminação da base"), 298, 94, 211, 25);
         // A ordem do menu não é a dos códigos gravados pelo receptor.
@@ -273,7 +273,7 @@ public partial class MainWindow
         Drop(page, led[Array.IndexOf(luzes, p.Led)], led, i =>
         {
             p.Led = luzes[i];
-            Save();
+            Save(Parte.Desempenho);
         }, 281, 119);
     }
 }

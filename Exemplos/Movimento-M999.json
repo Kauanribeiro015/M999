@@ -1,0 +1,10 @@
+{
+  "Format": "M999-macro-2.3",
+  "Data": {
+    "Name": "Movimento",
+    "Steps": [
+      { "Key": "80", "Event": "MoveRight", "Delay": 100 },
+      { "Key": "80", "Event": "MoveLeft", "Delay": 480 }
+    ]
+  }
+}

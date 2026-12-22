@@ -1,0 +1,86 @@
+namespace M999;
+
+internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
+    int? Botoes = null, bool ConfirmarBanco = false, BancoEnviado? BancoAnterior = null);
+
+// A sessão começa com uma leitura. Somente controles editados a partir
+// daquele momento participam do envio, nunca a mera abertura de um perfil.
+internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool incluirMacros, BancoEnviado? banco)
+{
+    internal Profile Perfil { get; } = perfil;
+    internal PerfilMouse Leitura { get; private set; } = leitura;
+    internal BancoEnviado? Banco { get; private set; } = banco;
+    internal bool Macros { get; } = incluirMacros;
+    internal bool Pendente => destino != null;
+    internal int Locais { get; private set; }
+    Profile? destino;
+    Parte grupos;
+    int botoes;
+
+    internal void Editar(Parte partes, int selecao = 0)
+    {
+        if (partes == Parte.Nenhuma) return;
+        if (partes.HasFlag(Parte.Botoes) && selecao == 0) return;
+        grupos |= partes;
+        botoes |= selecao;
+        destino = Store.Copy(Perfil);
+    }
+
+    internal Aplicacao? Preparar(string pasta)
+    {
+        if (destino == null) return null;
+        var p = destino;
+        var itens = grupos;
+        int selecao = botoes;
+        destino = null;
+        grupos = Parte.Nenhuma;
+        botoes = 0;
+        var antes = Leitura;
+        var partes = itens & antes.Diferencas(p) & ~Parte.Botoes;
+        int marcar = 0;
+        bool trocarBanco = false;
+        for (int i = 0; i < 5; i++)
+        {
+            int bit = 1 << i;
+            if ((selecao & bit) == 0) continue;
+            Locais &= ~bit;
+            var novo = p.Keys[i];
+            if (!antes.Diferente(i, novo)) continue;
+            bool macro = novo.Type == Mode.Macro || antes.VinculoMacro(i);
+            if ((macro && (!Macros || (antes.TemMacros && Banco == null))) ||
+                (antes.Botao(i).Type == Mode.Preserved && !antes.VinculoMacro(i)) ||
+                (novo.Type != Mode.Macro && !ComandosMouse.Suporta(novo)))
+            {
+                Locais |= bit;
+                continue;
+            }
+            trocarBanco |= macro;
+            marcar |= bit;
+        }
+        if (trocarBanco) marcar |= antes.BotoesComMacro;
+        if (marcar != 0) partes |= Parte.Botoes;
+        if (partes == Parte.Nenhuma) return null;
+        try
+        {
+            var plano = antes.Planejar(p, partes, marcar, Banco);
+            if (plano.Banco == null && plano.Depois.Igual(antes)) return null;
+            return new(antes, p, partes, pasta, marcar, trocarBanco && Macros, Banco);
+        }
+        catch (InvalidDataException)
+        {
+            Locais |= selecao;
+            throw;
+        }
+    }
+
+    internal void Concluir(Aplicacao pedido, PerfilMouse resultado)
+    {
+        Leitura = resultado;
+        if (!resultado.TemMacros) Banco = null;
+        else if (pedido.ConfirmarBanco)
+        {
+            Banco = BancoEnviado.Criar(resultado, pedido.Destino);
+            Banco.Guardar(pedido.Pasta);
+        }
+    }
+}

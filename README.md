@@ -6,6 +6,21 @@ Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no 
 
 A captura de abertura usa um dispositivo de teste. A seção de DPI inclui também duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
 
+## Gravação automática e memória do mouse
+
+Com o M999 em **2,4 GHz** e o receptor ligado ao PC ou à base, abra `./M999 --real`. Desconecte o cabo de dados direto do mouse. Na janela principal, clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**. Esse botão aparece com um único receptor compatível.
+
+1. Confira a porta e confirme que o receptor é seu. Essa confirmação é feita por sessão porque o código USB também aparece em outros produtos.
+2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria a cada minuto com a janela aberta.
+3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
+4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Aguarde a confirmação antes de desligar ou desconectar.
+
+![Confirmação da gravação automática](Previews/M999-Ativar.png)
+
+**Pausar** conserva as próximas edições no computador. Trocar de perfil ou de conexão, abrir uma leitura manual do perfil ou fechar o aplicativo termina a sessão automática. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
+
+![Gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
+
 ## Interface do M999
 
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
@@ -24,7 +39,7 @@ A interface reproduz as quatro abas e os menus observados diretamente no Redrago
 
 ### Funções dos botões
 
-O [menu de funções](Previews/02-Funcoes.png) segue as nove categorias do Windows. O disquete guarda a escolha no perfil local. Para enviar ao mouse, use **F8 → Aplicar no mouse**, marque os botões e revise as mudanças antes de clicar em **Confirmar e gravar**.
+O [menu de funções](Previews/02-Funcoes.png) segue as nove categorias do Windows. O disquete salva no perfil e, com o envio automático ativo, grava a escolha no mouse. No modo manual, use **F8 → Aplicar no mouse**, marque os botões e revise as mudanças antes de clicar em **Confirmar e gravar**.
 
 | Função | Como usar |
 | --- | --- |
@@ -68,7 +83,7 @@ No Windows, use o simulador para trabalhar na interface. A comunicação com o m
 
 - O diagnóstico prioriza a interface HID 01 com uso `FF1C:0092` e relatório 04 de entrada e saída de 64 bytes. Os números em `/dev/hidrawN` são descobertos a cada conexão.
 - O diagnóstico sugere a etapa correspondente ao código USB e mantém a escolha manual para registrar a base.
-- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura automática continua lendo dados do Linux a cada segundo sem fazer pedidos de bateria.
+- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura do Linux a cada segundo independe da consulta de bateria. A sessão automática pode fazer uma consulta por minuto.
 - O diagnóstico e a bandeja diferenciam **Sem recarga** e **Carregando**, mesmo quando o percentual permanece igual. Passe o ponteiro sobre a bateria da janela principal para ver o horário da consulta.
 - Em **Botões**, pressione **F8**. A função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
 - A versão possui pasta, atalho e entrada de inicialização separados da Preview 2. Para reutilizar um perfil, exporte na versão anterior e importe na nova. O arquivo padrão fica em `~/.config/M999-Preview3/settings.json`, respeitando `XDG_CONFIG_HOME`.
@@ -82,7 +97,7 @@ No Windows, use o simulador para trabalhar na interface. A comunicação com o m
 
 O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilhados. Um nome genérico exige que o usuário confirme aquele dispositivo. Um receptor presente também pode pertencer a um mouse adormecido ou desligado. O aplicativo preserva os perfis no PC. Não há atualização de firmware, pareamento ou comunicação direta por Bluetooth.
 
-## Ler e aplicar ajustes
+## Revisão manual de ajustes
 
 Com o M999 em 2,4 GHz, pressione **F8**, use **Ler do mouse** na barra lateral e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
 
@@ -94,7 +109,7 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 ![Revisão com mudança de taxa em receptor de teste](Previews/M999-Revisao.png)
 
-### Como mudar o DPI
+### Como mudar o DPI no modo manual
 
 1. Clique em **Ler do mouse** e abra **Outros ajustes**.
 2. Para escolher o nível ativo, marque o quadradinho à direita do nome da linha. Por exemplo, **Dpi3** seleciona 1600 DPI na tabela testada. A bolinha da esquerda serve para habilitar ou desabilitar o nível.
@@ -105,20 +120,33 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 [Ver leitura em 1600 DPI](Previews/M999-DPI-1600.png) · [Ver leitura após restaurar 800 DPI](Previews/M999-DPI-800.png)
 
-**Teste do protocolo com o receptor físico no Windows** — Um programa de teste usou o mesmo código de leitura e gravação do projeto com transporte HID para Windows. Após duas leituras iguais e a validação de cópias, o receptor confirmou a edição e a restauração do DPI e a sequência **Voltar → Reduzir zoom → Voltar**. A comparação final dos 87 bytes de perfil e dos 126 bytes da tabela de botões coincidiu com as cópias. O ensaio não pressionou o botão, não enviou macros e não verificou a retenção após desligar o mouse.
+**Teste do protocolo com o receptor físico no Windows** — Um programa de teste usou o mesmo código de leitura e gravação do projeto com transporte HID para Windows. Após duas leituras iguais e a validação de cópias, o receptor confirmou a edição e a restauração do DPI e a sequência **Voltar → Reduzir zoom → Voltar**. A comparação final dos 87 bytes de perfil e dos 126 bytes da tabela de botões coincidiu com as cópias. O ensaio de atalho verificou os bytes sem executar o comando de zoom.
 
-As outras gravações novas foram testadas em memória. O efeito físico da iluminação na base e o comportamento dos atalhos em cada ambiente gráfico precisam de verificação.
+**Teste de retenção de macro na revisão 0104** — Com o aplicativo da Redragon fechado, o mesmo protocolo enviou uma sequência de dois movimentos ao botão Voltar, em modo de contagem com uma repetição. O dispositivo confirmou os blocos de 24 e 6 bytes e a atribuição `71 00 01`. A pessoa que fez o teste confirmou que o ponteiro se moveu à direita e voltou tanto antes quanto depois de desligar o mouse por dez segundos e religá-lo. Nenhum aplicativo de reprodução estava aberto. Duas leituras confirmaram o vínculo depois de religar. Após restaurar Voltar, os 213 bytes conferiram com a cópia. A sequência permaneceu inativa no banco.
 
-### Enviar macros ao mouse
+A retenção observada vale para esse teste. As outras modalidades de execução, o fluxo automático da interface e a edição de macros ativas foram testados em simulação. O efeito físico da iluminação na base e o comportamento dos atalhos em cada ambiente gráfico precisam de verificação.
 
-![Seleção individual dos botões e confirmação do banco de macros em simulação](Previews/M999-Botoes-USB.png)
+### Salvar e editar macros
 
-1. Em **Macros**, crie a sequência, confira cada ação e exporte uma cópia. Em **Botões**, associe a macro a um botão e salve no disquete.
-2. Abra **F8 → Aplicar no mouse**. Marque juntos os botões que devem usar macros. Uma mesma sequência pode ter modos de repetição diferentes por botão.
-3. Confira a seleção e a confirmação de substituição do banco. **Os eventos anteriores podem ser perdidos.** Se houver vínculos ativos, o envio de outro banco fica bloqueado. Para trocar as macros, guarde os originais e aplique primeiro outras funções nos botões vinculados. Se houver uma função desconhecida ou um vínculo fora dos cinco botões, o banco continua protegido.
-4. O aplicativo aguarda a resposta de cada bloco, confere o perfil e só então envia os vínculos. É possível reler os vínculos, mas ainda não foi identificado um comando confiável para ler os eventos. A cópia automática do perfil não permite reconstruir uma macro removida.
+- **Exemplo** — Na aba **Macros**, importe [Movimento-M999.json](Exemplos/Movimento-M999.json) ou crie uma sequência com **+**. O exemplo move 80 unidades à direita e de volta com uma pausa de 480 ms. Confira as ações antes de atribuí-las.
+- **Envio automático** — Habilite a opção de macros ao iniciar a sessão. Em **Botões**, escolha um botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Edições válidas das sequências vinculadas também atualizam o dispositivo. Sequências sem atribuição ficam no computador.
+- **Envio manual** — Em **F8 → Aplicar no mouse**, marque juntos os botões que devem usar macros. Aceite a substituição do banco somente quando conhecer a origem das sequências. Uma função desconhecida ou uma macro fora dos cinco botões protege o banco contra substituição.
 
-O envio aceita até 60 eventos por sequência. Um clique conta como pressionar e soltar. Cada espera acumulada antes de uma ação vai até 65.535 ms. Teclas sem soltura, ações sem código e esperas finais avulsas são recusadas. A execução dessas macros no aparelho ainda precisa de validação física.
+![Gravação de botões em um receptor de teste](Previews/M999-Botoes-USB.png)
+
+O receptor permite conferir os vínculos. Não foi identificado um comando confiável para recuperar os eventos. Por isso o aplicativo guarda as sequências enviadas em `macros-enviadas.json` na pasta de configurações. Ao reativar a gravação com macros, se os vínculos coincidirem, confira os nomes antes de escolher **Usar cópia local**. Se outro aplicativo editou as sequências, escolha **Manter protegidas**. O mesmo índice pode apontar para eventos diferentes.
+
+![Reconhecimento da cópia local das macros](Previews/M999-Copia.png)
+
+Ao atualizar um banco reconhecido, o aplicativo preserva a cópia local anterior em `antes-de-aplicar/macros/`. Se os eventos mudarem, desativa primeiro os vínculos envolvidos, confere, envia os blocos e restaura os vínculos com nova leitura. Uma interrupção pode deixar os botões na função original. O perfil bruto do mouse sozinho não permite recuperar sequências antigas. Para retirar um vínculo desconhecido, restaure explicitamente a função daquele botão na revisão manual.
+
+O envio aceita até 60 eventos por sequência. Um clique ocupa dois eventos. As esperas acumuladas antes de uma ação vão até 65.535 ms. Teclas sem soltura, ações sem código e esperas finais avulsas são recusadas.
+
+### Importar do Windows
+
+A importação de perfis aceita o JSON do projeto e os campos conhecidos do arquivo JSON do M999 para Windows. Na instalação verificada, os perfis ficam em `%LOCALAPPDATA%\M999\mouse`. O perfil padrão e uma cópia local foram comparados com a leitura física. O programa ignora caminhos para aplicativos e não executa ações importadas. Quando só há um índice de macro, importe a sequência separadamente.
+
+O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Events`. Para exportar nesse formato, use a extensão `.mac`. A ida e volta dos eventos foi verificada no projeto. A abertura desses arquivos pelo aplicativo original ainda precisa de validação. Guarde também a cópia em JSON.
 
 ### Recursos locais e desempenho
 
@@ -169,6 +197,10 @@ O protocolo experimental usa as observações do projeto independente [Wireless 
 | [Core/PerfilMouse.cs](Core/PerfilMouse.cs) | Converter os campos e preservar os dados fora da seleção. |
 | [Core/ComandosMouse.cs](Core/ComandosMouse.cs) | Interpretar as funções de três bytes dos botões. |
 | [Core/MacrosMouse.cs](Core/MacrosMouse.cs) | Validar eventos e montar o banco das macros escolhidas. |
+| [Core/BancoEnviado.cs](Core/BancoEnviado.cs) | Guardar os eventos e comparar os vínculos com a cópia local. |
+| [Core/EdicoesMouse.cs](Core/EdicoesMouse.cs) | Reunir as edições autorizadas e evitar gravações redundantes. |
+| [Telas/Automatico.cs](Telas/Automatico.cs) | Controlar a sessão automática, a pausa e a bateria. |
+| [Core/ArquivosWindows.cs](Core/ArquivosWindows.cs) | Importar o perfil e converter os eventos do Windows. |
 | [Telas/PerfilReal.cs](Telas/PerfilReal.cs) | Carregar perfis e confirmar mudanças. |
 | [Linux/MacroLinux.cs](Linux/MacroLinux.cs) | Reproduzir a sequência local após a confirmação. |
 | [Usb/RelatorioUsb.cs](Usb/RelatorioUsb.cs) | Guardar as etapas e exportar dados selecionados. |

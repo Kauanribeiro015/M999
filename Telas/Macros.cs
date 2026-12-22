@@ -29,6 +29,9 @@ public partial class MainWindow
         rowIndex = -1;
     }
 
+    int Vinculos(Sequence macro) => Enumerable.Range(0, 5)
+        .Where(i => P.Keys[i].Type == Mode.Macro && P.Keys[i].Value == macro.Name).Sum(i => 1 << i);
+
     void PlaceStep(Sequence m, Step entry, int index = -1)
     {
         if (index < 0 && m.Steps.Count >= Store.MaxSteps)
@@ -45,7 +48,7 @@ public partial class MainWindow
             rowIndex = index;
         }
 
-        Save();
+        Save(Parte.Botoes, Vinculos(m));
         Draw();
     }
 
@@ -140,7 +143,7 @@ public partial class MainWindow
             p.RemoveMacro(m);
             macroIndex = Math.Min(macroIndex, p.Macros.Count - 1);
             rowIndex = -1;
-        })));
+        }, Vinculos(m))));
         Tool(2, "add1_hot", T("Create macro", "Criar macro"), NewMacro);
         Tool(3, "editname1_normal", T("Rename macro", "Renomear macro"), () => Need(m => Prompt(T("Rename macro", "Renomear macro"), m.Name, s => p.RenameMacro(m, s))));
         Tool(4, "export_normal", T("Export macro", "Exportar macro"), () => _ = FileAction(false, false));
@@ -283,7 +286,7 @@ public partial class MainWindow
                 else
                     rowIndex = Math.Min(old, m.Steps.Count - 1);
                 Draw();
-                Save();
+                Save(Parte.Botoes, Vinculos(m));
             });
         }
 
@@ -299,7 +302,7 @@ public partial class MainWindow
                     {
                         m.Steps.Clear();
                         rowIndex = -1;
-                    }));
+                    }, Vinculos(m)));
                 else
                     MoveRow(n switch
                     {
@@ -468,7 +471,7 @@ public partial class MainWindow
             macro.Steps.AddRange(pending);
             rowIndex = macro.Steps.Count - 1;
             Draw();
-            Save();
+            Save(Parte.Botoes, Vinculos(macro));
         }), 344, 209, 173, 35);
         Dispatcher.UIThread.Post(() => field.Focus());
     }

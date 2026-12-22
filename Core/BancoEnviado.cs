@@ -1,0 +1,102 @@
+using System.Text;
+
+namespace M999;
+
+// A tabela do dispositivo contém índices, mas não os nomes ou as ações.
+// Uma cópia local nunca é prova de que o conteúdo do banco ainda seja o mesmo.
+internal sealed class BancoEnviado
+{
+    readonly PerfilMouse leitura;
+    readonly Profile fonte;
+    readonly byte[] eventos;
+    internal string Nomes => string.Join(", ", fonte.Macros.Select(m => m.Name));
+    internal bool MesmoConteudo(byte[]? banco) => banco != null && eventos.AsSpan().SequenceEqual(banco);
+
+    BancoEnviado(PerfilMouse mouse, Profile perfil, byte[] banco)
+    {
+        leitura = mouse;
+        fonte = perfil;
+        eventos = banco;
+    }
+
+    internal bool MesmosVinculos(PerfilMouse mouse)
+    {
+        for (int pos = 0; pos < PerfilMouse.Tabela; pos += 3)
+        {
+            if (leitura.Teclas[pos] is not (0x70 or 0x71) && mouse.Teclas[pos] is not (0x70 or 0x71)) continue;
+            if (!leitura.Teclas.Slice(pos, 3).SequenceEqual(mouse.Teclas.Slice(pos, 3))) return false;
+        }
+        return true;
+    }
+
+    internal static BancoEnviado Criar(PerfilMouse mouse, Profile origem)
+    {
+        int ativos = mouse.BotoesComMacro;
+        if (ativos == 0) throw new InvalidDataException("Não há macros atribuídas aos cinco botões.");
+        var copia = mouse.Carregar(origem);
+        for (int i = 0; i < 5; i++)
+        {
+            if (!mouse.VinculoMacro(i)) continue;
+            if (origem.Keys[i].Type != Mode.Macro)
+                throw new InvalidDataException("Falta a cópia da macro vinculada.");
+            copia.Keys[i] = origem.Keys[i];
+        }
+        copia.Macros.RemoveAll(m => !copia.Keys.Any(b => b.Type == Mode.Macro && b.Value == m.Name));
+        // Só reconhecer a cópia se ela reproduzir todos os índices e modos,
+        // inclusive quando a mesma sequência é compartilhada por vários botões.
+        var limpo = mouse.Alterar(new Profile(), Parte.Botoes, ativos);
+        var plano = limpo.Planejar(copia, Parte.Botoes, ativos);
+        if (plano.Banco == null || !plano.Depois.Igual(mouse))
+            throw new InvalidDataException("Os vínculos de macro não correspondem à cópia local.");
+        return new(mouse, copia, plano.Banco);
+    }
+
+    internal static BancoEnviado? Buscar(string pasta, PerfilMouse mouse)
+    {
+        string arquivo = Path.Combine(pasta, "macros-enviadas.json");
+        if (!mouse.TemMacros || !File.Exists(arquivo)) return null;
+        try
+        {
+            using var stream = File.OpenRead(arquivo);
+            var perfil = Store.Import<Profile>(stream);
+            for (int i = 0; i < 5; i++)
+                if (mouse.VinculoMacro(i) != (perfil.Keys[i].Type == Mode.Macro)) return null;
+            return Criar(mouse, perfil);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    internal void Guardar(string pasta, bool historico = false)
+    {
+        string arquivo = historico
+            ? Path.Combine(pasta, "antes-de-aplicar", "macros", $"M999-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}.json")
+            : Path.Combine(pasta, "macros-enviadas.json");
+        Store.AtomicText(arquivo, Encoding.UTF8.GetString(Store.Export(fonte)));
+    }
+
+    internal Profile Associar(Profile local)
+    {
+        var perfil = leitura.Carregar(local);
+        foreach (var seq in fonte.Macros)
+        {
+            var existente = perfil.Macros.Find(m => m.Name == seq.Name && m.Steps.SequenceEqual(seq.Steps));
+            if (existente == null)
+            {
+                existente = new Sequence
+                {
+                    Name = Store.Unique(seq.Name, perfil.Macros.Select(m => m.Name)),
+                    Steps = [..seq.Steps]
+                };
+                perfil.Macros.Add(existente);
+            }
+            for (int i = 0; i < 5; i++)
+                if (fonte.Keys[i] is { Type: Mode.Macro } b && b.Value == seq.Name)
+                    perfil.Keys[i] = b with { Value = existente.Name };
+        }
+        Store.Validate(perfil);
+        return perfil;
+    }
+}

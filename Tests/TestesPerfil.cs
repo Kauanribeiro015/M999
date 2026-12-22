@@ -67,6 +67,7 @@ static class TestesPerfil
 {
     internal static void Executar(string temp, Action<bool, string> check)
     {
+        TestesAutomatico.Executar(temp, check);
         var radio = TestesBateria.Receptor();
         var m = new MouseTeste();
         string pasta = Path.Combine(temp, "perfis");

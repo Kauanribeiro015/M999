@@ -14,18 +14,22 @@ A engrenagem mostra a revisão USB disponível e a versão do app Linux.
 F8 mostra ou esconde os controles extras de teste e, quando o receptor
 é compatível, os botões Ler do mouse e Aplicar no mouse. Também é
 possível abrir esses controles pela engrenagem em Show Linux tools.
-O disquete dos botões salva no computador. F7 consulta a bateria.
+O disquete salva a atribuição e, com o envio automático ativo, também
+a grava no mouse. F7 continua disponível para consultar a bateria.
 
 TESTE RÁPIDO NO CACHYOS
 
 1. Extraia a pasta inteira e abra o terminal dentro dela. A versão portátil
    inclui o .NET. Mantenha o receptor na base ou no PC. Use o M999 ligado
    em 2,4 GHz, com o cabo USB fora do mouse. O cabo da base pode ficar.
-2. Abra M999 ou rode ./M999 --real como usuário comum. Na tela com o
-   desenho do mouse e as quatro abas, clique na bateria ou aperte F7.
-3. Confira o receptor 320f:226f e a porta. Marque “Este USB é do meu
-   M999 Ultra” apenas se for o seu receptor e clique em Consultar.
-   A confirmação vale enquanto esta conexão estiver ativa nesta sessão.
+2. Abra M999 ou rode ./M999 --real como usuário comum. Clique em
+   Auto-save to mouse (Gravar no mouse automaticamente) na parte superior.
+3. Confira o receptor e a porta. Marque a confirmação do seu M999.
+   Para gravar as macros, marque a segunda caixa. Isso pode substituir
+   eventos inativos que o aplicativo não consegue ler. A terceira caixa
+   permite consultar a bateria a cada minuto com a janela aberta.
+   Selecione Read and enable (Ler e ativar). O perfil local anterior
+   é preservado. A ativação começa lendo o mouse, sem regravar dados.
 4. O percentual aparece no topo. Passe o ponteiro sobre o ícone para
    ver o horário e o estado de recarga. Clique nele ou aperte F7 para
    consultar novamente. Cada leitura vale por dois minutos.
@@ -33,7 +37,23 @@ TESTE RÁPIDO NO CACHYOS
    segundos e aperte F7. O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
 
-COMO MUDAR O DPI
+GRAVAÇÃO AUTOMÁTICA
+
+Com o envio ativo, escolha o nível de DPI, digite o valor e aperte Enter
+ou solte a barra. Taxa USB, suspensão, intervalo de clique e luz também
+são enviados após a edição. Em Botões, escolha a função e clique no
+disquete. O app aguarda uma pausa de 650 ms, confere se o estado continua
+igual, cria cópias locais e relê o resultado. Aguarde a confirmação antes
+de desconectar o mouse. Para interromper o envio, clique em Pausar.
+
+Trocar ou importar um perfil, mudar de conexão, encerrar o aplicativo
+ou iniciar uma leitura manual de perfil encerra essa sessão. Se outra
+ferramenta alterar o mouse ou a gravação falhar, o automático para.
+Confira o estado com F8 e Ler do mouse. Nenhuma mudança pendente é
+reenviada ao conectar outro receptor. As macros já gravadas no aparelho
+continuam vinculadas sem abrir o programa.
+
+COMO MUDAR O DPI NO MODO MANUAL
 
 1. Aperte F8 para mostrar os controles da lateral. Clique em Ler do
    mouse e abra Outros ajustes.
@@ -51,7 +71,7 @@ mantêm seus ajustes. O sensor 0070 aceita propostas de 100 a 45000 DPI.
 Acima de 30000, valores ímpares sobem para o próximo número par.
 O valor máximo foi testado por simulação.
 
-AJUSTES NA JANELA PRINCIPAL
+REVISÃO MANUAL DE AJUSTES
 
 Para renomear o perfil, clique no lápis na lateral, digite o nome e
 pressione Enter ou clique de novo no lápis. Esc cancela a edição.
@@ -81,19 +101,26 @@ MACROS
 
 1. Na aba Macros, use + para criar uma sequência. O triângulo mostra
    uma prévia. Confira os eventos antes de associá-los a um botão.
-2. Em Botões, escolha Macro, selecione a sequência e o modo. O último
-   modo permite de 1 a 255 repetições. Salve no disquete. Use F8 e
-   Aplicar no mouse para marcar juntos os botões que devem usar macros.
-3. O envio experimental requer aceitar a substituição do banco de
-   macros inativas. Os eventos antigos podem ser perdidos. O app só
-   consegue conferir a resposta aos blocos e reler os vínculos.
-   Se já houver macros ativas, o envio fica bloqueado. Para trocar
-   as macros, guarde as sequências originais e aplique primeiro outras
-   funções nos botões vinculados. Uma cópia do perfil do mouse sozinha
-   não restaura esses vínculos nem os eventos. Em caso de dúvida, cancele.
+2. Em Botões, escolha Macro, a sequência e o modo. O último modo vai de
+   1 a 255 repetições. Com gravação automática de macros ativada, o
+   disquete envia a sequência e a função do botão. Editar os eventos de
+   uma macro atribuída também atualiza o mouse. Sequências sem botão
+   ficam no computador. No modo manual, use F8 e Aplicar no mouse.
+3. O arquivo macros-enviadas.json guarda as sequências do último envio
+   local. Se os vínculos coincidirem ao reabrir, só escolha Usar cópia
+   local se reconhecer os nomes. O mouse não fornece uma leitura dos
+   eventos. Manter protegidas permite ajustar outras funções sem alterar
+   o banco. Para remover um vínculo antigo desconhecido, use a revisão
+   manual, restaure a função original desse botão e confira a mudança.
+   A pasta antes-de-aplicar/macros/ guarda versões locais anteriores
+   ao atualizar um banco reconhecido. Não recupera eventos desconhecidos.
 4. Cabem até 60 eventos por sequência no editor de envio. Cada clique
    usa dois eventos. Solte as teclas que pressionou e termine com uma
    ação. A espera antes de cada ação pode somar até 65535 ms.
+
+Para repetir o exemplo validado, importe Exemplos/Movimento-M999.json
+na aba Macros e selecione o modo de contagem com 1 repetição. A sequência
+move o ponteiro para a direita e de volta, sem teclas ou cliques.
 
 Executar no Linux é uma reprodução local separada. Use Iniciar uma vez
 só depois de conferir a sequência. Troque para a janela de destino em
@@ -137,8 +164,11 @@ físico ainda requer teste. Bluetooth direto e pareamento ficam pendentes.
 
 O receptor físico confirmou as alterações e a restauração de DPI e do
 botão Voltar. O ensaio de botão releu o atalho de reduzir zoom, sem
-acioná-lo. As demais funções novas, inclusive o envio de macros, foram
-testadas em simulação. Não há confirmação física da execução de macros.
+acioná-lo. Em outro teste com o driver do Windows fechado, uma macro
+de movimento funcionou antes e depois de desligar o mouse e religá-lo
+em 2,4 GHz. O vínculo foi relido e Voltar foi restaurado. O resultado
+corresponde à revisão 0104 e ao modo de uma repetição. Os demais modos
+de execução e a atualização automática foram testados por simulação.
 
 O envio inclui os cinco cliques básicos, DPI, atalhos de teclado, 18
 ações multimídia, 11 de escritório e 3 de energia. Um botão com função
@@ -147,8 +177,12 @@ aceita 1 a 255 cliques e intervalos de 10 a 255 ms. Ao salvar, valores
 de 1 a 9 ms sobem para 10 ms. Rolagem e desativação ficam locais.
 Uma função desconhecida no mouse é preservada.
 
-Os arquivos de perfil e macro são JSON do projeto Linux. Guarde uma cópia antes de voltar a uma versão anterior,
-pois os novos campos podem ser incompatíveis com versões antigas.
+O formato principal de perfil e macro é o JSON deste projeto. O app
+também importa os campos compatíveis do perfil de mouse do Windows em
+JSON e eventos em arquivos .mac de texto. Para exportar uma macro nesse
+formato, escolha a extensão .mac. O perfil do Windows pode conter apenas
+índices. Para esses vínculos, importe a sequência separadamente. Guarde
+os originais antes de mudar de versão.
 
 Com o cabo no mouse, a consulta via receptor fica bloqueada. Se o Linux
 publicar uma carga associada ao dispositivo, ela pode ser usada. Valores

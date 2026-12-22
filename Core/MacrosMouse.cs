@@ -67,6 +67,22 @@ internal sealed class MacrosMouse
         throw new InvalidDataException($"Tecla sem código de macro no M999 • {nome}");
     }
 
+    internal static string NomeBotao(int tipo, int valor)
+    {
+        string? nome = tipo switch
+        {
+            1 => valor switch { 1 => "LB", 2 => "RB", 4 => "MB", 8 => "Backward", 16 => "Forward", _ => null },
+            9 => valor switch
+            {
+                1 => "LeftCtrl", 2 => "LeftShift", 4 => "LeftAlt", 8 => "LWin",
+                16 => "RightCtrl", 32 => "RightShift", 64 => "RightAlt", 128 => "RWin", _ => null
+            },
+            10 => ComandosMouse.NomeTecla(valor),
+            _ => null
+        };
+        return nome ?? throw new InvalidDataException("Evento do Windows sem equivalente no M999.");
+    }
+
     internal static byte[] CodificarEventos(Sequence macro)
     {
         Store.Validate(macro);

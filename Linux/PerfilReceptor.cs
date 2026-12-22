@@ -2,9 +2,6 @@ using System.Buffers.Binary;
 
 namespace M999;
 
-internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
-    int? Botoes = null, bool ConfirmarBanco = false);
-
 public static partial class HidLinux
 {
     internal static PerfilMouse LerPerfil(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
@@ -125,13 +122,15 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
     internal PerfilMouse Aplicar(Aplicacao pedido)
     {
         var antes = pedido.Anterior;
-        var (destino, banco) = antes.Planejar(pedido.Destino, pedido.Partes, pedido.Botoes);
+        var (destino, banco) = antes.Planejar(pedido.Destino, pedido.Partes, pedido.Botoes, pedido.BancoAnterior);
         if (banco != null && (!pedido.ConfirmarBanco || pedido.Botoes == null))
             throw new InvalidOperationException("Confirme a substituição do banco de macros antes do envio.");
-        if (antes.Igual(destino)) throw new InvalidOperationException("Não há alterações para aplicar.");
+        if (banco == null && antes.Igual(destino)) throw new InvalidOperationException("Não há alterações para aplicar.");
         if (!antes.Igual(Ler()))
             throw new IOException("Os ajustes do mouse mudaram. Confira de novo antes de aplicar.");
         antes.SalvarCopia(pedido.Pasta);
+        if (antes.TemMacros && pedido.BancoAnterior?.MesmosVinculos(antes) == true && pedido.Partes.HasFlag(Parte.Botoes))
+            pedido.BancoAnterior.Guardar(pedido.Pasta, historico: true);
         try
         {
             if (!destino.Dados.SequenceEqual(antes.Dados))
@@ -140,15 +139,27 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
                 var conferido = Ler();
                 if (!conferido.Dados.SequenceEqual(destino.Dados) || !conferido.Teclas.SequenceEqual(antes.Teclas))
                     throw new IOException();
-                if (conferido.Igual(destino)) return conferido;
+                if (banco == null && conferido.Igual(destino)) return conferido;
             }
             if (banco != null)
             {
+                // Nenhum botão deve apontar para uma sequência pela metade.
+                // Desvincular só as macros reconhecidas e já incluídas na seleção.
+                var durante = antes;
+                if (antes.TemMacros)
+                {
+                    durante = antes.Alterar(new Profile(), Parte.Botoes, antes.BotoesComMacro);
+                    if (durante.TemMacros) throw new InvalidDataException("O banco ainda tem vínculos.");
+                    GravarBlocos(9, durante.Teclas);
+                    var livre = Ler();
+                    if (!livre.Dados.SequenceEqual(destino.Dados) || !livre.Teclas.SequenceEqual(durante.Teclas))
+                        throw new IOException("Não foi possível liberar o banco.");
+                }
                 // O M999 não oferece uma leitura de eventos conhecida. Exigir resposta a
                 // cada bloco e conferir o perfil antes de habilitar qualquer vínculo.
                 GravarBlocos(0x15, banco);
                 var aposBanco = Ler();
-                if (!aposBanco.Dados.SequenceEqual(destino.Dados) || !aposBanco.Teclas.SequenceEqual(antes.Teclas))
+                if (!aposBanco.Dados.SequenceEqual(destino.Dados) || !aposBanco.Teclas.SequenceEqual(durante.Teclas))
                     throw new IOException("O perfil mudou durante o envio das macros.");
             }
             GravarBlocos(9, destino.Teclas);

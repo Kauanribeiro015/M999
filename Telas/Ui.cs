@@ -307,7 +307,7 @@ public partial class MainWindow
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = true;
     }
 
-    void Prompt(string title, string? initial, Action<string> commit)
+    void Prompt(string title, string? initial, Action<string> commit, int botoes = 0)
     {
         bool edit = initial != null;
         int h = edit ? 175 : 134;
@@ -328,7 +328,7 @@ public partial class MainWindow
             commit(input.Text?.Trim() ?? "");
             EndDialog();
             Draw();
-            Save();
+            Save(botoes == 0 ? Parte.Nenhuma : Parte.Botoes, botoes);
         });
         At(panel, Btn(T("Cancel", "Cancelar"), EndDialog), 241, h - 55, 104, 32);
         At(panel, Btn("OK", accept), 357, h - 55, 105, 32);

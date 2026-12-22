@@ -22,6 +22,7 @@ internal sealed class PerfilMouse
     internal const int TodosBotoes = 0b11111;
     internal bool TemMacros => Enumerable.Range(0, Tabela / 3).Any(i => tabela[i * 3] is 0x70 or 0x71);
     internal bool VinculoMacro(int i) => tabela[Posicao[i]] is 0x70 or 0x71;
+    internal int BotoesComMacro => Enumerable.Range(0, 5).Where(VinculoMacro).Sum(i => 1 << i);
 
     internal Binding Botao(int i)
     {
@@ -88,7 +89,7 @@ internal sealed class PerfilMouse
 
     internal PerfilMouse Alterar(Profile p, Parte partes, int? botoes = null) => Planejar(p, partes, botoes).Depois;
 
-    internal (PerfilMouse Depois, byte[]? Banco) Planejar(Profile p, Parte partes, int? botoes)
+    internal (PerfilMouse Depois, byte[]? Banco) Planejar(Profile p, Parte partes, int? botoes, BancoEnviado? anteriorBanco = null)
     {
         var macros = new MacrosMouse();
         if (botoes is < 0 or > TodosBotoes ||
@@ -134,9 +135,10 @@ internal sealed class PerfilMouse
                 if (funcao.Type == Mode.Macro)
                 {
                     // O banco é compartilhado pelas 42 posições, inclusive as não desenhadas.
-                    if (TemMacros)
-                        throw new InvalidDataException("Remova os vínculos de macro do mouse antes de trocar o banco.");
-                    if (!BotoesConhecidos)
+                    if (TemMacros && (anteriorBanco == null || !anteriorBanco.MesmosVinculos(this)
+                        || !botoes.HasValue || (mascara & BotoesComMacro) != BotoesComMacro))
+                        throw new InvalidDataException("O banco tem vínculos protegidos. Confira a cópia das macros.");
+                    if (Enumerable.Range(0, 5).Any(j => !VinculoMacro(j) && Botao(j).Type == Mode.Preserved))
                         throw new InvalidDataException("O mouse tem uma função desconhecida. Banco de macros protegido.");
                     macros.Vincular(p, funcao).CopyTo(teclas, Posicao[i]);
                 }
@@ -146,7 +148,10 @@ internal sealed class PerfilMouse
             if (!Posicao.Any(pos => ComandosMouse.Decodificar(teclas.AsSpan(pos, 3)) == new Binding(Mode.Mouse, "LB")))
                 throw new InvalidDataException("Mantenha o clique esquerdo em pelo menos um botão.");
         }
-        return (new PerfilMouse(novo, teclas), macros.Montar());
+        var banco = macros.Montar();
+        if (anteriorBanco != null && anteriorBanco.MesmosVinculos(this) && anteriorBanco.MesmoConteudo(banco))
+            banco = null;
+        return (new PerfilMouse(novo, teclas), banco);
     }
 
     internal void SalvarCopia(string pasta)

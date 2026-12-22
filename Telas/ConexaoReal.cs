@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace M999;
-// A bateria e os ajustes são operações independentes, sempre iniciadas pelo usuário.
+// A consulta de bateria é independente da sessão de gravação de ajustes.
 public partial class MainWindow
 {
     private readonly SessaoUsb sessao;
@@ -62,6 +62,7 @@ public partial class MainWindow
     {
         if (Data.Real == observando)
             return;
+        PararAutomatico();
         observando = Data.Real;
         ultimaLeitura = null;
         perfilLido = null;
@@ -89,7 +90,10 @@ public partial class MainWindow
         if (!Data.Real)
             return;
         if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoReceptor(perfilLido.Alvo, Usb.Visiveis)))
+        {
             perfilLido = null;
+            PararAutomatico();
+        }
         if (confirmandoReceptor is { } anterior && !HidLinux.MesmoReceptor(anterior, Usb.Visiveis))
         {
             EndDialog();
@@ -133,7 +137,7 @@ public partial class MainWindow
 
     private void AcionarBateria()
     {
-        if (!Data.Real || !observando || consultandoBateria || diagnostico != null ||
+        if (!Data.Real || !observando || consultandoBateria || ocupadoPerfil || diagnostico != null ||
             Modal.IsVisible || Choices.IsVisible || recording)
             return;
         if (ReceptorPendente is { } candidato)
@@ -208,7 +212,11 @@ public partial class MainWindow
         if (ativo?.BateriaReceptor is { } amostra)
             dica += $"\n{amostra.Resumo(Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
         bool compativel = HidLinux.ReceptorApto(d);
-        if (compativel && HidLinux.MesmoReceptor(d, Usb.Visiveis)) ControlesDoMouse(d);
+        if (compativel && HidLinux.MesmoReceptor(d, Usb.Visiveis))
+        {
+            ControlesDoMouse(d);
+            MostrarAutomatico(d);
+        }
         if (compativel)
             dica += "\n" + T("Click or press F7 to check the battery.", "Clique ou aperte F7 para consultar a bateria.");
         DesenharBateria(receptor ? Link.Wireless : Link.Usb, n, ativo?.Carregando == true, dica, AcionarBateria);
