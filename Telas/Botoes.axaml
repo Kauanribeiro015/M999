@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="M999.Telas.Botoes">
+  <Canvas Width="766" Height="488" Background="Transparent" PointerPressed="EscolherBotao">
+    <!-- A imagem base fica parada. O vermelho vem de uma camada por botão. -->
+    <Canvas x:Name="Mouse" Canvas.Left="153" Width="447" Height="260"
+            Background="Transparent" PointerMoved="PassarCursor" PointerExited="SairDoMouse">
+      <Image Source="/Assets/ms/mouse.png"/>
+      <Image x:Name="Esquerdo" Canvas.Left="132" Canvas.Top="40" IsVisible="False"
+             Source="/Assets/ms/key_left_down.png"/>
+      <Image x:Name="Direito" Canvas.Left="60" Canvas.Top="35" IsVisible="False"
+             Source="/Assets/ms/key_right_down.png"/>
+      <Image x:Name="Roda" Canvas.Left="137" Canvas.Top="87" IsVisible="False"
+             Source="/Assets/ms/key_wheel_down.png"/>
+      <Image x:Name="Avancar" Canvas.Left="270" Canvas.Top="110" IsVisible="False"
+             Source="/Assets/ms/key_forward_down.png"/>
+      <Image x:Name="Voltar" Canvas.Left="302" Canvas.Top="72" IsVisible="False"
+             Source="/Assets/ms/key_back_down.png"/>
+    </Canvas>
+
+    <Canvas x:Name="Detalhes" Canvas.Top="308" Width="766" Height="180" IsVisible="False"/>
+  </Canvas>
+</UserControl>

@@ -1,0 +1,7 @@
+{
+  "Modelo": "Redragon King Ultra M999",
+  "Codigos": [
+    { "VidPid": "320f:226f", "PossivelReceptor": true },
+    { "VidPid": "320f:22a4", "PossivelReceptor": false }
+  ]
+}

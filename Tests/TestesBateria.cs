@@ -1,0 +1,157 @@
+using System.Text.Json;
+using M999;
+
+// A suíte só utiliza dados sintéticos ou relatórios já salvos.
+// Nenhum teste de bateria tem acesso ao transporte HID real.
+static class TestesBateria
+{
+    internal static DispositivoUsb Receptor()
+    {
+        var mouse = new InterfaceHid("00", ["/dev/hidraw60"], ["0001:0002", "ff01:0000"],
+            true, true, [new(4, "Feature", 8)], true, [new("/dev/hidraw60", false, false, "Sem acesso")]);
+        var canal = new InterfaceHid("01", ["/dev/hidraw61"], ["0001:0006", "000c:0001", "ff1c:0092"],
+            true, false, [new(1, "Input", 9), new(1, "Output", 2), new(2, "Input", 3),
+                new(4, "Input", 64), new(4, "Output", 64)], true,
+            [new("/dev/hidraw61", true, true, "Ler e gravar")]);
+        return new("1-8", "320f:226f", "Telink", "2.4G Wireless Receiver", "0104", [mouse, canal], null, 7);
+    }
+
+    private static DispositivoUsb Cabo(DispositivoUsb r) => r with
+    {
+        Porta = "1-9", VidPid = "320f:22a4", Fabricante = "EVISION", Produto = "3-mode mouse",
+        Interfaces = [r.Interfaces[0] with { Usos = ["0001:0002"] }, r.Interfaces[1],
+            new("02", ["/dev/hidraw62"], ["ffef:0000"], true, false, [new(5, "Feature", 64)], true)]
+    };
+
+    public static void Executar(Action<bool, string> check)
+    {
+        var radio = Receptor();
+        var cabo = Cabo(radio);
+        foreach (var (variavel, esperado) in new[] { ("M999_TESTE_RADIO", radio), ("M999_TESTE_CABO", cabo) })
+        {
+            if (Environment.GetEnvironmentVariable(variavel) is not string arquivo) continue;
+            using var doc = JsonDocument.Parse(File.ReadAllText(arquivo));
+            var etapa = doc.RootElement.GetProperty("etapas_indicadas_pelo_usuario")[0];
+            var d = etapa.GetProperty("dispositivo").Deserialize<DispositivoUsb>(new JsonSerializerOptions
+                { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower })!;
+            check(d.VidPid == esperado.VidPid && HidLinux.Preparar(d) is { Interface: "01" } canal &&
+                canal.No == d.Interfaces.Single(i => i.Numero == "01").Hidraw.Single() &&
+                canal.Formatos.Count == 2 && canal.Formatos.All(f => f.Id == 4 && f.BytesComId == 64),
+                "JSON externo " + d.VidPid + " • interface 01 • relatório 04");
+            check(Identificacao.Avaliar(d) == Vinculo.Candidato && HidLinux.ReceptorApto(d) == (d.VidPid == radio.VidPid),
+                "JSON externo " + d.VidPid + " • confirmação obrigatória e transporte correto");
+            // A Preview 2 não incluía as consultas do receptor. A Preview 3 pode incluí-las.
+            if (d.BateriaReceptor is { } leituraSalva)
+            {
+                var amostra = etapa.GetProperty("dispositivo").GetProperty("bateria_receptor");
+                check(d.VidPid == radio.VidPid && etapa.GetProperty("identificacao").GetString() == "confirmado_pelo_usuario" &&
+                    etapa.GetProperty("interface_hid_candidata").GetString() == "01" &&
+                    leituraSalva.Percentual is >= 0 and <= 100 && d.Percentual == amostra.GetProperty("percentual").GetInt32() &&
+                    d.Carregando == amostra.GetProperty("carregando").GetBoolean() &&
+                    leituraSalva.Hora == amostra.GetProperty("hora").GetDateTimeOffset(),
+                    "JSON externo • confirmação, percentual, recarga e horário do receptor");
+            }
+            else
+                check(d.BateriaLinux == null && d.Percentual == null && d.Interfaces[1].Acessos?.Single() is { Leitura: false, Escrita: false },
+                    "JSON externo " + d.VidPid + " • sem carga e sem acesso HID");
+        }
+
+        check(HidLinux.Preparar(radio)?.Interface == "01" && HidLinux.Preparar(cabo)?.Interface == "01",
+            "prioriza 01 nos dois modos em vez dos Feature de 00 e 02");
+        var i = radio.Interfaces[1];
+        foreach (var ruim in new[] { i with { Completo = false }, i with { Numero = "03" }, i with { Usos = [] },
+            i with { Hidraw = ["/dev/tty"] }, i with { Hidraw = [] }, i with { Hidraw = ["/dev/hidraw6", "/dev/hidraw7"] },
+            i with { Relatorios = [new(4, "Input", 64), new(4, "Output", 32)] } })
+        {
+            var alterado = radio with { Interfaces = [radio.Interfaces[0], ruim] };
+            check(!HidLinux.ReceptorApto(alterado) && HidLinux.Preparar(alterado) == null,
+                "bloqueia canal divergente sem recorrer à 00");
+        }
+
+        check(!HidLinux.ReceptorApto(radio with { Interfaces =
+            [radio.Interfaces[0], i with { Usos = ["ff1c:0092"] }] }), "exige mapa completo da revisão testada");
+        var pedido = HidLinux.PedidoBateria(0x5234);
+        check(pedido.Length == 64 && pedido.Take(5).SequenceEqual(new byte[] { 4, 0x34, 0x52, 0x1a, 2 }) &&
+            pedido.Skip(5).All(b => b == 0), "relatório de saída com número em little endian e preenchimento");
+        byte[] resposta = [4, 0x34, 0x52, 0x1a, 2, 0, 0, 0, 97, 0];
+        CargaReceptor? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, 0x5234);
+        check(Decodificar(resposta) is { Percentual: 97, Carregando: false }, "resposta curta e válida");
+        check(Decodificar(resposta[..9]) == null && Decodificar([]) == null &&
+            Decodificar(new byte[65]) == null, "descarta leituras truncadas ou longas");
+        foreach (var (pos, erro) in new[] { (0,1), (1,1), (2,4), (3,0), (4,3), (5,2), (6,1), (8,101), (9,3) })
+        {
+            byte[] invalida = [..resposta];
+            invalida[pos] = (byte)erro;
+            check(Decodificar(invalida) == null, "descarta resposta incorreta no byte " + pos);
+        }
+        byte[] completa = new byte[64];
+        resposta.CopyTo(completa, 0);
+        completa[8] = 0;
+        completa[9] = 1;
+        check(Decodificar(completa) is { Percentual: 0, Carregando: true }, "0% é diferente de ausência de leitura");
+        completa[8] = 100;
+        completa[9] = 2;
+        check(Decodificar(completa) is { Percentual: 100, Carregando: true }, "100% e segundo estado de carga");
+
+        int envios = 0;
+        CargaReceptor? Ensaio(DispositivoUsb d, CancellationToken token) { envios++; return Decodificar(resposta); }
+        ResultadoBateria Testar(DispositivoUsb alvo, Func<List<DispositivoUsb>> ler, Vinculo v = Vinculo.PeloUsuario) =>
+            HidLinux.ConsultarBateria(alvo, v, ler, default, Ensaio);
+        check(Testar(radio, () => [radio], Vinculo.Candidato).Carga == null &&
+              Testar(radio, () => [radio], Vinculo.PeloNome).Carga == null && envios == 0, "sem F7 por identidade presumida");
+        check(Testar(cabo, () => [cabo]).Carga == null && Testar(radio, () => [radio, cabo]).Carga == null &&
+              envios == 0, "bloqueia cabo sozinho ou junto do receptor");
+        check(Testar(radio, () => [radio, radio with { Porta = "1-2" }]).Carga == null &&
+              Testar(radio, () => []).Carga == null && envios == 0, "sem envio na remoção ou duplicação");
+        foreach (var troca in new[] { radio with { Instancia = 8 }, radio with { Produto = "Desconhecido" },
+            radio with { RevisaoUsb = "0200" }, radio with { Fabricante = "Outro" }, radio with { Porta = "3-6" },
+            radio with { Interfaces = [radio.Interfaces[0], i with { Hidraw = ["/dev/hidraw3"] }] } })
+            check(Testar(radio, () => [troca]).Carga == null && envios == 0, "troca de identificador, porta, revisão ou nó");
+        check(HidLinux.ConsultarBateria(radio, Vinculo.PeloUsuario, () => [radio], new CancellationToken(true), Ensaio).Carga == null &&
+              envios == 0, "janela fechada cancela a consulta");
+        check(Testar(radio, () => [radio]).Carga?.Percentual == 97 && envios == 1, "um único envio sob confirmação, com transporte fictício");
+        int n = 0;
+        check(Testar(radio, () => ++n == 1 ? [radio] : []).Carga == null && envios == 2, "descarta resposta após remoção");
+        check(HidLinux.ConsultarBateria(radio, Vinculo.PeloUsuario, () => [radio], default,
+            (_,_) => throw new UnauthorizedAccessException()).Mensagem.Contains("Sem acesso"), "trata falta de permissão");
+        check(HidLinux.ConsultarBateria(radio, Vinculo.PeloUsuario, () => [radio], default, (_,_) => null)
+            .Mensagem.Contains("Sem resposta"), "sem resposta não vira 0%");
+
+        var agora = DateTimeOffset.Now;
+        var monitor = new MonitorUsb { Agora = () => agora };
+        monitor.Atualizar([radio]);
+        var carga = new CargaReceptor(53, true, agora);
+        check(!monitor.Anotar(radio, carga), "não anota valor sem confirmação");
+        monitor.Confirmar(MonitorUsb.Chave(radio), true);
+        monitor.Anotar(radio, carga);
+        monitor.Atualizar([radio]);
+        check(monitor.Ativo is { Percentual: 53, Carregando: true, BateriaLinux: null }, "fonte do receptor separada da carga Linux");
+        var relatorio = new RelatorioUsb(monitor);
+        relatorio.Guardar(1, MonitorUsb.Chave(radio));
+        using var dados = JsonDocument.Parse(relatorio.Json());
+        var leitura = dados.RootElement.GetProperty("etapas_indicadas_pelo_usuario")[0];
+        check(leitura.GetProperty("interface_hid_candidata").GetString() == "01" &&
+              leitura.GetProperty("dispositivo").GetProperty("bateria_receptor").GetProperty("percentual").GetInt32() == 53,
+            "exporta interface correta, origem e leitura opcional");
+        check(carga.Resumo(false) == "53% • Charging" &&
+            (carga with { Carregando = false }).Resumo(false) == "53% • Not charging", "estado de recarga em inglês");
+        var comLinux = radio with { BateriaLinux = 50, CarregandoLinux = false };
+        agora = agora.AddSeconds(119);
+        monitor.Atualizar([comLinux]);
+        check(monitor.Ativo is { Percentual: 53, Carregando: true, BateriaLinux: 50 },
+            "mantém a leitura do receptor por 119 segundos sem misturar fontes");
+        agora = agora.AddSeconds(1);
+        monitor.Atualizar([comLinux]);
+        check(monitor.Ativo is { BateriaReceptor: null, Percentual: 50, Carregando: false },
+            "aos dois minutos volta à leitura do Linux se disponível");
+        monitor.Atualizar([radio]);
+        check(monitor.Ativo?.Percentual == null, "sem nenhuma fonte disponível o valor é desconhecido");
+        monitor.Anotar(radio, carga with { Hora = agora });
+        monitor.Atualizar([radio, cabo]);
+        check(monitor.Ativo?.Percentual == null, "esquece leitura ao conectar o cabo");
+        monitor.Atualizar([radio]);
+        monitor.Anotar(radio, carga with { Hora = agora });
+        monitor.Confirmar(MonitorUsb.Chave(radio), false);
+        check(monitor.Visiveis.Single().Percentual == null, "esquece leitura ao revogar a confirmação");
+    }
+}

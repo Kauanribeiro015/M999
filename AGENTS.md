@@ -1,0 +1,45 @@
+# King Ultra M999 • 3.0 Preview 3
+
+Este é um projeto independente em C# com Avalonia e .NET 10. O usuário está começando em C#. Converse em português do Brasil e explique as mudanças em etapas curtas. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md e o LEIA-ME.txt para os detalhes.
+
+## Ponto em que paramos
+
+O computador de destino é uma AMD BC-250 com CachyOS x86-64, KDE Plasma, Wayland e terminal Fish. O aplicativo portátil da Preview 3 abriu ali. Esta pasta contém o código-fonte. Não é necessário publicar o projeto nem ter um remoto Git para compilá-lo.
+
+- O receptor Telink apareceu como `320f:226f` no PC e na base. Com o receptor na base, o usuário confirmou movimento, iluminação e indicação de carga. A base sem receptor não mostrou identificação USB própria nos testes.
+- O cabo de dados ligado ao mouse mostrou `320f:22a4` (EVISION). Nos dois relatórios USB a revisão foi 0104. A interface 01 anunciou o uso FF1C:0092 e relatórios 04 de entrada e saída com 64 bytes. Esses códigos podem ser compartilhados por outros produtos.
+- No CachyOS, a interface 01 já tinha “Ler e gravar”. Após a confirmação do usuário, o receptor físico respondeu a F7 com 88% sem recarga, 88% carregando na base e depois 89% carregando. O Linux não publicou uma bateria para esse mouse na sessão. O caminho hidraw e a permissão podem mudar a cada conexão.
+- O indicador do simulador e os números das capturas de teste não são leituras reais. A janela principal consulta a bateria por F7 e lê o perfil pela ação Ler do mouse. A leitura física encontrou 800 DPI e 1000 Hz. O receptor físico confirmou a gravação de 800 → 1200 → 800 no nível 2. Na troca de nível 2 → 3 → 2, o usuário percebeu o ponteiro mais rápido a 1600 DPI e a releitura confirmou o retorno para 800 DPI. Outros grupos de gravação continuam testados apenas em simulação. Preserve a seleção explícita dos grupos, a cópia de segurança, a validação antes da escrita e a releitura. Teste a escrita em memória com Tests/TestesPerfil.cs. Macros são locais e a reprodução de teste deve usar a saída em memória.
+
+## Se o pedido for rodar e testar localmente
+
+Na raiz desta pasta, confira os SDKs com `dotnet --list-sdks`. Para compilar, use um SDK .NET compatível com net10.0 e os pacotes do NuGet. O pacote portátil da aplicação inclui seu runtime, que por si só não é um SDK. Se faltar o SDK, explique a opção de instalação local ao usuário. Não é preciso instalar o aplicativo no sistema para testar.
+
+Execute os comandos a seguir na ordem, verificando a saída de cada um.
+
+```bash
+dotnet restore Tests/Tests.csproj
+dotnet build Tests/Tests.csproj --no-restore
+dotnet run --no-build --project Tests/Tests.csproj -- ./Capturas --so-usb
+dotnet run --no-build --project M999.csproj -- --listar-usb
+```
+
+Os testes usam dados fictícios e não enviam comandos ao mouse. Os relatórios USB pessoais são opcionais e não acompanham a pasta. Para a suíte completa, retire `--so-usb`. A listagem consulta o Linux em que o comando está rodando. Distinga uma sessão sem acesso a USB de uma lista USB vazia.
+
+Para abrir o programa com as quatro abas, use `dotnet run --no-build --project M999.csproj -- --real`. Para abrir só o diagnóstico, execute em um processo que possa ficar aberto enquanto o usuário testa.
+
+```bash
+dotnet run --no-build --project M999.csproj -- --diagnostico
+```
+
+Esse comando fica ativo até a janela fechar. Se não houver acesso à sessão gráfica ou ao USB, relate a limitação e o resultado exato. Não rode a interface como root. Se o usuário já estiver com o diagnóstico aberto, diferencie a cópia portátil da que foi compilada.
+
+## Como repetir o teste físico com o usuário
+
+1. Usar o receptor de 2,4 GHz no PC ou na base. Desligar o cabo de dados direto do mouse e deixar o mouse acordado.
+2. O usuário confirma o receptor marcando a caixa à esquerda. F5 atualiza a lista. Conferir as permissões da interface 01. A 00 pode permanecer sem acesso.
+3. Se a 01 já indicar “Ler e gravar”, a autorização está em vigor. Se faltar acesso, o script opcional `bash Linux/permitir-receptor.sh` explica a autorização temporária. Ele pede sudo para setfacl e concede a todos os programas da conta leitura e escrita nessa interface, que também declara funções de teclado. A senha fica no terminal local. Retirar e recolocar o receptor depois do teste encerra a permissão temporária.
+4. F6 confere a identidade HID. A tecla F7 ou “Consultar” envia um pedido de bateria ao receptor confirmado. Deixe o usuário iniciar a consulta. Ela ainda é experimental. Preserve essa confirmação e as verificações do dispositivo.
+5. Registre a mensagem do rodapé e o resultado. Se houver resposta válida, compare o estado fora da base e em carga. Para registrar cada amostra, use “Guardar leitura” e “Exportar JSON” antes de repetir. A leitura expira em dois minutos.
+
+Para investigar o resultado, comece por `Linux/Bateria.cs`, `Linux/HidLinux.cs`, `Usb/MonitorUsb.cs` e `Usb/UsbWindow.axaml.cs`. Os testes estão em `Tests/TestesBateria.cs` e `Tests/TestesConexao.cs`. Informe separadamente o que foi comprovado pelo teste local, pela simulação e pela resposta do receptor.

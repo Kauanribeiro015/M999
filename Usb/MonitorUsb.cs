@@ -1,0 +1,197 @@
+namespace M999;
+public sealed record MudancaUsb(DispositivoUsb Aparelho, bool Chegou, DateTime Hora);
+public enum EstadoUsb
+{
+    Buscando,
+    Indisponivel,
+    Ausente,
+    AConfirmar,
+    Varios,
+    Mouse,
+    Receptor
+}
+
+// A lista contém somente o M999 e pistas específicas dele. Um receptor pode
+// ficar no USB mesmo com o mouse desligado. A identidade vale por conexão.
+public sealed class MonitorUsb
+{
+    internal Func<DateTimeOffset> Agora { get; init; } = () => DateTimeOffset.Now;
+    private readonly List<MudancaUsb> eventos = [];
+    private List<DispositivoUsb> atuais = [];
+    private string? escolha;
+    private bool iniciou;
+    public bool Erro { get; private set; }
+    public bool Iniciou => iniciou;
+    public IReadOnlyList<DispositivoUsb> Visiveis => atuais;
+    public IReadOnlyList<MudancaUsb> Historico => eventos;
+    public int VersaoLog { get; private set; }
+
+    public DispositivoUsb? Ativo
+    {
+        get
+        {
+            var marcado = atuais.FirstOrDefault(Marcado);
+            if (marcado != null)
+                return marcado;
+            var peloNome = atuais.Where(d => Identificacao.Avaliar(d) == Vinculo.PeloNome).ToList();
+            return peloNome.Count == 1 ? peloNome[0] : null;
+        }
+    }
+
+    public EstadoUsb Estado => Erro ? EstadoUsb.Indisponivel : !iniciou ? EstadoUsb.Buscando : Ativo is { } d ? (Identificacao.Receptor(d) ? EstadoUsb.Receptor : EstadoUsb.Mouse) : atuais.Count == 0 ? EstadoUsb.Ausente : atuais.Count > 1 ? EstadoUsb.Varios : EstadoUsb.AConfirmar;
+
+    public static string Chave(DispositivoUsb d) => Identificacao.Chave(d);
+    public bool Marcado(DispositivoUsb d) => escolha == Chave(d) && Identificacao.PodeConfirmar(d);
+    public Vinculo Origem(DispositivoUsb d) => Marcado(d) ? Vinculo.PeloUsuario : Identificacao.Avaliar(d);
+    public string Nome(DispositivoUsb d) => Origem(d) switch
+    {
+        Vinculo.PeloNome or Vinculo.PeloUsuario => Identificacao.Receptor(d) ? "Receptor do M999 Ultra" : Identificacao.Catalogo.Modelo,
+        _ when d.VidPid == "320f:226f" => "Receptor 2,4 GHz a confirmar",
+        _ when d.VidPid == "320f:22a4" => "Cabo USB a confirmar",
+        _ => Identificacao.Receptor(d) ? "Receptor a confirmar" : "USB a confirmar"
+    };
+    public string Parecer(DispositivoUsb d)
+    {
+        if (Origem(d) == Vinculo.Candidato)
+        {
+            if (!d.Interfaces.Any(i => i.Mouse))
+                return "Sem interface de mouse. Pode ser um acessório. O dispositivo fica apenas no diagnóstico.";
+            if (d.Instancia <= 0)
+                return "Aguardando o número de conexão USB do Linux. Tente reconectar o M999 Ultra.";
+            if (HidLinux.ReceptorApto(d))
+                return "Outros modelos usam o mesmo código. Se este receptor é do seu M999, marque a caixa à esquerda e clique em Consultar.";
+            return "O código USB pode ser compartilhado. Marque a caixa à esquerda somente se este item for do seu M999 Ultra.";
+        }
+
+        string origem = Marcado(d) ? "Confirmado por você nesta conexão." : "Identificado pelo nome USB e pela interface de mouse.";
+        return origem + (Identificacao.Receptor(d) ? " O receptor pode continuar conectado com o mouse desligado." : " Os perfis ficam no computador.");
+    }
+
+    public static string Carga(DispositivoUsb d, bool portugues = true)
+    {
+        if (d.BateriaReceptor is { } leitura)
+            return leitura.Resumo(portugues);
+        if (d.BateriaLinux is not int n)
+            return portugues ? "Não informada" : "Not reported";
+        string estado = portugues ? " • Carregando" : " • Charging";
+        return n + "%" + (d.CarregandoLinux == true ? estado : "");
+    }
+
+    // A leitura voluntária pertence à mesma conexão e expira sem nova consulta.
+    internal bool Anotar(DispositivoUsb d, CargaReceptor? carga)
+    {
+        if (!Marcado(d) || !HidLinux.MesmoReceptor(d, atuais))
+            return false;
+        int pos = atuais.FindIndex(Marcado);
+        if (pos < 0) return false;
+        atuais[pos] = atuais[pos] with { BateriaReceptor = carga };
+        return true;
+    }
+
+    public bool Confirmar(string chave, bool valor)
+    {
+        var d = atuais.FirstOrDefault(item => Chave(item) == chave);
+        if (d == null || !Identificacao.PodeConfirmar(d))
+            return false;
+        if (Ativo is { BateriaReceptor: not null } anterior && (!valor || chave != escolha))
+            Anotar(anterior, null);
+        if (valor)
+            escolha = chave;
+        else if (escolha == chave)
+            escolha = null;
+        return true;
+    }
+
+    public void LimparHistorico()
+    {
+        eventos.Clear();
+        VersaoLog++;
+    }
+
+    public void Interromper(bool erro)
+    {
+        Erro = erro;
+        iniciou = false;
+        escolha = null;
+        atuais = [];
+    }
+
+    public List<MudancaUsb> Atualizar(List<DispositivoUsb> encontrados)
+    {
+        Erro = false;
+        var novos = encontrados.Where(d => Identificacao.Avaliar(d) != Vinculo.Ignorado).OrderBy(d => d.Porta, StringComparer.Ordinal).ToList();
+        List<MudancaUsb> mudancas = [];
+        if (iniciou)
+        {
+            var agora = DateTime.Now;
+            foreach (var saiu in Identificacao.Novos(novos, atuais))
+                mudancas.Add(new(saiu, false, agora));
+            foreach (var entrou in Identificacao.Novos(atuais, novos))
+                mudancas.Add(new(entrou, true, agora));
+            foreach (var item in mudancas)
+                eventos.Insert(0, item);
+            if (eventos.Count > 80)
+                eventos.RemoveRange(80, eventos.Count - 80);
+            if (mudancas.Count != 0)
+                VersaoLog++;
+        }
+
+        if (escolha != null)
+        {
+            var antes = atuais.FirstOrDefault(Marcado);
+            var depois = novos.FirstOrDefault(Marcado);
+            if (antes == null || depois == null || antes.Produto != depois.Produto || antes.Fabricante != depois.Fabricante || antes.RevisaoUsb != depois.RevisaoUsb)
+                escolha = null;
+            else if (antes.BateriaReceptor is { } carga && HidLinux.MesmoReceptor(antes, novos))
+            {
+                var idade = Agora() - carga.Hora;
+                if (idade >= TimeSpan.Zero && idade < TimeSpan.FromMinutes(2))
+                    novos[novos.IndexOf(depois)] = depois with { BateriaReceptor = carga };
+            }
+        }
+
+        atuais = novos;
+        iniciou = true;
+        return mudancas;
+    }
+
+    public static int ListarNoTerminal(bool verificar)
+    {
+        try
+        {
+            var m = new MonitorUsb();
+            m.Atualizar(LeitorUsb.Listar());
+            if (m.Visiveis.Count == 0)
+                Console.WriteLine("King Ultra M999 não detectado.");
+            foreach (var d in m.Visiveis)
+            {
+                Console.WriteLine($"{m.Nome(d)} • {d.Produto} • {d.VidPid} • USB {d.Porta} • bateria {Carga(d)}");
+                Console.WriteLine(HidLinux.ReceptorApto(d)
+                    ? "Abra o diagnóstico USB, confirme o receptor do seu M999 e clique em Consultar."
+                    : m.Parecer(d));
+                foreach (var i in d.Interfaces)
+                    Console.WriteLine($"HID {i.Numero}  {string.Join(" ", i.Hidraw)}  {PermissaoHid.Resumir(i)}  {string.Join(" ", i.Usos)}");
+                if (HidLinux.ReceptorApto(d))
+                    Console.WriteLine($"Revisão {d.RevisaoUsb} • HID 01 compatível com a consulta de bateria (relatório 04, 64 bytes).");
+            }
+
+            if (!verificar)
+                return 0;
+            if (m.Ativo is not { } ativo)
+            {
+                if (m.Visiveis.Count > 0)
+                    Console.WriteLine("Para confirmar esta conexão, abra o diagnóstico e use F6.");
+                return 3;
+            }
+
+            var mensagem = HidLinux.Conferir(ativo, m.Origem(ativo), () => LeitorUsb.Listar());
+            Console.WriteLine(mensagem);
+            return mensagem.StartsWith("HID verificado", StringComparison.Ordinal) ? 0 : 4;
+        }
+        catch (Exception e)when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine(e.Message);
+            return 2;
+        }
+    }
+}

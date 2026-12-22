@@ -1,0 +1,143 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="M999.UsbWindow" Title="M999 • Diagnóstico USB • 3.0 Prévia 3"
+        Width="1000" Height="640" CanResize="False" SystemDecorations="None"
+        WindowStartupLocation="CenterScreen" Background="Transparent" TransparencyLevelHint="Transparent"
+        Icon="/Assets/app.png" FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"
+        Foreground="White" FontSize="13.5">
+  <Window.Styles>
+    <Style Selector="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Padding" Value="9,2"/>
+      <Setter Property="Background" Value="#242424"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="0"/>
+      <Setter Property="BorderBrush" Value="#E22626"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.icone">
+      <Setter Property="Padding" Value="2"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#A81111"/>
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Margin" Value="0,0,0,1"/>
+      <Setter Property="CornerRadius" Value="0"/>
+      <Setter Property="Background" Value="#242424"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#E31717" Offset="0"/><GradientStop Color="#840707" Offset="1"/>
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="TextBlock.cabecalho">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="15"/>
+    </Style>
+    <Style Selector="TextBlock.legenda">
+      <Setter Property="Foreground" Value="#BFBFBF"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="TextBlock.valor">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
+  </Window.Styles>
+  <Viewbox Stretch="Uniform">
+    <Canvas Width="1000" Height="640">
+      <Image Source="/Assets/main/background4.png" Width="1000" Height="640"/>
+      <Border Canvas.Left="7" Canvas.Top="7" Width="888" Height="112" Background="Transparent" PointerPressed="Arrastar"/>
+      <Button Classes="icone" Canvas.Left="928" Canvas.Top="9" Width="26" Height="26" Click="Minimizar" AutomationProperties.Name="Minimizar">
+        <Image Source="/Assets/sysbtn/btn_mini_normal.png" Width="20" Height="20"/>
+      </Button>
+      <Button Classes="icone" Canvas.Left="963" Canvas.Top="9" Width="26" Height="26" Click="Fechar" AutomationProperties.Name="Fechar">
+        <Image Source="/Assets/sysbtn/btn_close_normal.png" Width="20" Height="20"/>
+      </Button>
+
+      <TextBlock Canvas.Left="195" Canvas.Top="36" FontSize="12" Foreground="#CACACA" Text="M999   /   3.0   •   PRÉVIA 3" IsHitTestVisible="False"/>
+      <TextBlock Canvas.Left="40" Canvas.Top="78" Text="Diagnóstico USB" FontWeight="SemiBold" FontSize="23" IsHitTestVisible="False"/>
+      <StackPanel Canvas.Left="266" Canvas.Top="88" Orientation="Horizontal" Spacing="8" IsHitTestVisible="False">
+        <Ellipse x:Name="Luz" Width="7" Height="7" Fill="#AAAAAA"/>
+        <TextBlock x:Name="Estado" FontSize="12.5" Foreground="#E0E0E0" Text="Consultando o Linux…"/>
+      </StackPanel>
+
+      <Border Canvas.Left="20" Canvas.Top="128" Width="960" Height="493" Background="#101010" BorderBrush="#D51B1A" BorderThickness="1"/>
+      <Border Canvas.Left="21" Canvas.Top="129" Width="313" Height="491" Background="#1A1A1A" BorderBrush="#414141" BorderThickness="0,0,1,0"/>
+      <TextBlock Canvas.Left="37" Canvas.Top="148" Classes="cabecalho" Text="M999 Ultra"/>
+      <Button x:Name="Atualizar" Canvas.Left="219" Canvas.Top="141" Width="98" Height="30" Click="LerAgora" Content="Atualizar"/>
+      <ListBox x:Name="ListaUsb" Canvas.Left="36" Canvas.Top="185" Width="281" Height="172"
+               SelectionChanged="Selecionar" AutomationProperties.Name="Dispositivos USB">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Spacing="3">
+              <TextBlock Text="{ReflectionBinding Titulo}" FontSize="14" TextTrimming="CharacterEllipsis" MaxWidth="232" FontWeight="SemiBold"/>
+              <TextBlock Text="{ReflectionBinding Detalhe}" FontSize="12" Foreground="#E5E5E5"/>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="SemUsb" Canvas.Left="39" Canvas.Top="193" Width="264" Foreground="#CCCCCC" TextWrapping="Wrap" LineHeight="21"/>
+      <CheckBox x:Name="Confirmacao" Canvas.Left="36" Canvas.Top="363" Width="275" Height="29" MinHeight="0"
+                Content="Este USB é do meu M999 Ultra" FontSize="12.5" Padding="6,0,0,0"
+                IsCheckedChanged="Marcar"/>
+      <Border Canvas.Left="37" Canvas.Top="403" Width="280" Height="1" Background="#404040"/>
+      <TextBlock Canvas.Left="37" Canvas.Top="424" Classes="cabecalho" Text="Conexões recentes"/>
+      <Button Canvas.Left="246" Canvas.Top="416" Width="71" Height="29" FontSize="12" BorderBrush="#666666" Click="LimparLog" Content="Limpar"/>
+      <ScrollViewer Canvas.Left="37" Canvas.Top="459" Width="278" Height="140" x:Name="RolarLog" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Historico" Spacing="10"/>
+      </ScrollViewer>
+
+      <TextBlock x:Name="NomeUsb" Canvas.Left="356" Canvas.Top="146" Width="598" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="Parecer" Canvas.Left="357" Canvas.Top="177" Width="594" Height="43" TextWrapping="Wrap" Foreground="#CECECE" FontSize="13" LineHeight="19"/>
+      <Canvas x:Name="Dados" Canvas.Left="357" Canvas.Top="228" Width="598" Height="196">
+        <TextBlock Classes="legenda" Text="Fabricante" />
+        <TextBlock Classes="legenda" Canvas.Left="193" Text="VID / PID"/>
+        <TextBlock Classes="legenda" Canvas.Left="330" Text="Porta USB"/>
+        <TextBlock Classes="legenda" Canvas.Left="444" Text="Bateria"/>
+        <Button x:Name="PedirBateria" Canvas.Left="496" Canvas.Top="-3" FontSize="11.5" Padding="4,0" Height="22" Width="97"
+                Content="Consultar • F7" Click="LerBateria" ToolTip.Tip="Envia ao receptor um pedido do nível da bateria. Não grava ajustes."/>
+        <TextBlock x:Name="Fabricante" Classes="valor" Canvas.Top="21" Width="174"/>
+        <TextBlock x:Name="Codigo" Classes="valor" Canvas.Left="193" Canvas.Top="21" Width="115"/>
+        <TextBlock x:Name="Porta" Classes="valor" Canvas.Left="330" Canvas.Top="21" Width="96"/>
+        <TextBlock x:Name="Bateria" Classes="valor" Canvas.Left="444" Canvas.Top="21" Width="150"/>
+        <Border Canvas.Top="57" Width="598" Height="28" Background="#343434"/>
+        <TextBlock Canvas.Left="10" Canvas.Top="62" Text="HID" FontSize="13"/>
+        <TextBlock Canvas.Left="68" Canvas.Top="62" Text="Interface no Linux" FontSize="13"/>
+        <TextBlock Canvas.Left="268" Canvas.Top="62" Text="Uso HID • descritor" FontSize="13"/>
+        <TextBlock Canvas.Left="451" Canvas.Top="62" Text="Permissões" FontSize="13"/>
+        <ScrollViewer Canvas.Top="87" Width="598" Height="106" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="Interfaces"/>
+        </ScrollViewer>
+      </Canvas>
+      <StackPanel x:Name="Instrucoes" Canvas.Left="357" Canvas.Top="238" Width="580" Spacing="15">
+        <TextBlock Classes="cabecalho" Text="Como conferir uma conexão"/>
+        <TextBlock TextWrapping="Wrap" Foreground="#DFDFDF" LineHeight="22"
+          Text="1. Conecte o M999 por cabo de dados ou o receptor USB.&#10;2. Aguarde dois segundos e confira a porta que apareceu.&#10;3. Se o nome for genérico, confirme o acessório na caixa à esquerda.&#10;4. Escolha a etapa e guarde uma leitura antes de exportar."/>
+      </StackPanel>
+      <Border Canvas.Left="357" Canvas.Top="432" Width="598" Height="1" Background="#464646"/>
+      <TextBlock Canvas.Left="357" Canvas.Top="448" Classes="cabecalho" Text="Relatório local"/>
+      <TextBlock x:Name="Medidas" Canvas.Left="357" Canvas.Top="476" Width="597" Height="35"
+                 FontSize="12.5" Foreground="#DADADA" TextWrapping="Wrap" LineHeight="16"/>
+      <ComboBox x:Name="Etapa" Canvas.Left="357" Canvas.Top="518" Width="174" Height="33" CornerRadius="0"
+                Background="#252525" BorderBrush="#F32929" BorderThickness="1" FontSize="13" SelectionChanged="MudarEtapa"
+                AutomationProperties.Name="Tipo de conexão escolhido para o relatório"/>
+      <Button x:Name="Guardar" Canvas.Left="541" Canvas.Top="518" Width="162" Height="33" Content="Guardar leitura" Click="Registrar"/>
+      <Button x:Name="Salvar" Canvas.Left="713" Canvas.Top="518" Width="151" Height="33" Content="Exportar JSON" Click="Exportar" Background="#981314"/>
+      <Button x:Name="Limpar" Canvas.Left="874" Canvas.Top="518" Width="81" Height="33" Content="Limpar" BorderBrush="#666666" Click="LimparTudo"/>
+      <SelectableTextBlock x:Name="Feedback" Canvas.Left="357" Canvas.Top="565" Width="597" Height="46" TextWrapping="Wrap"
+                             FontSize="12.5" Foreground="#BBBBBB" LineHeight="17"/>
+    </Canvas>
+  </Viewbox>
+</Window>

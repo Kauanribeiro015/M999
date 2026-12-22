@@ -1,0 +1,201 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Tests")]
+
+namespace M999;
+
+internal sealed record ResultadoBateria(CargaReceptor? Carga, string Mensagem);
+
+public static partial class HidLinux
+{
+    // Bateria e perfil passam pela mesma validação do canal do receptor.
+    private const uint HidDesc = 0x90044802;
+    private static int sequencia = Random.Shared.Next(65535);
+    private static readonly SemaphoreSlim consulta = new(1, 1);
+
+    [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
+    private static extern int LerMapa(SafeFileHandle fd, nuint pedido, [In, Out] byte[] descritor);
+    [DllImport("libc", EntryPoint = "write", SetLastError = true)]
+    private static extern nint Enviar(SafeFileHandle fd, byte[] dados, nuint quantidade);
+    [DllImport("libc", EntryPoint = "read", SetLastError = true)]
+    private static extern nint Receber(SafeFileHandle fd, [Out] byte[] dados, nuint quantidade);
+
+    internal static bool ReceptorApto(DispositivoUsb d) =>
+        d is { VidPid: "320f:226f", Fabricante: "Telink", Produto: "2.4G Wireless Receiver",
+               RevisaoUsb: "0104", Instancia: > 0 } &&
+        d.Interfaces.Count == 2 &&
+        d.Interfaces.Any(i => i.Numero == "00" && i.Mouse && i.Completo && i.Usos.Contains(Identificacao.UsoMouse)) &&
+        d.Interfaces.Any(i => CanalM999(i) &&
+            i.Usos.SequenceEqual(["0001:0006", "000c:0001", "ff1c:0092"]) &&
+            i.Relatorios!.SequenceEqual([new FormatoHid(1, "Input", 9), new(1, "Output", 2),
+                new(2, "Input", 3), new(4, "Input", 64), new(4, "Output", 64)])) &&
+        Preparar(d)?.Interface == "01";
+
+    internal static bool MesmoReceptor(DispositivoUsb d, IReadOnlyList<DispositivoUsb> encontrados)
+    {
+        if (!ReceptorApto(d) || encontrados.Any(e => e.VidPid == "320f:22a4"))
+            return false;
+        var outros = encontrados.Where(e => e.VidPid == "320f:226f").ToArray();
+        return outros.Length == 1 && ReceptorApto(outros[0]) &&
+            Identificacao.Chave(outros[0]) == Identificacao.Chave(d) &&
+            Preparar(outros[0])!.No == Preparar(d)!.No;
+    }
+
+    // O pedido tem ID 04 e um número para identificar a resposta desta vez.
+    // O restante do relatório de saída de 64 bytes fica preenchido com zero.
+    internal static byte[] PedidoBateria(ushort numero)
+    {
+        if (numero == 0) throw new ArgumentOutOfRangeException(nameof(numero));
+        byte[] pedido = new byte[64];
+        pedido[0] = 4;
+        BinaryPrimitives.WriteUInt16LittleEndian(pedido.AsSpan(1), numero);
+        pedido[3] = 0x1a;
+        pedido[4] = 2;
+        return pedido;
+    }
+
+    internal static CargaReceptor? InterpretarBateria(ReadOnlySpan<byte> dados, ushort numero)
+    {
+        if (numero == 0 || dados.Length is < 10 or > 64 || dados[0] != 4 ||
+            BinaryPrimitives.ReadUInt16LittleEndian(dados[1..]) != numero ||
+            dados[3] != 0x1a || dados[4] != 2 || dados[5] != 0 || dados[6] != 0 ||
+            dados[8] > 100 || dados[9] > 2)
+            return null;
+        return new(dados[8], dados[9] is 1 or 2, DateTimeOffset.Now);
+    }
+
+    internal static ResultadoBateria ConsultarBateria(DispositivoUsb alvo, Vinculo origem,
+        Func<List<DispositivoUsb>> listar, CancellationToken cancelar,
+        Func<DispositivoUsb, CancellationToken, CargaReceptor?>? transporte = null)
+    {
+        if (origem != Vinculo.PeloUsuario)
+            return new(null, "Confirme primeiro que este receptor é do seu M999 Ultra.");
+        if (!ReceptorApto(alvo))
+            return new(null, "F7 só consulta o receptor 320f:226f com a interface 01 compatível.");
+        if (!consulta.Wait(0))
+            return new(null, "Já existe uma consulta de bateria em andamento.");
+        try
+        {
+            cancelar.ThrowIfCancellationRequested();
+            var lista = listar();
+            if (lista.Any(d => d.VidPid == "320f:22a4"))
+                return new(null, "Desconecte o cabo do mouse e deixe o receptor ligado. O cabo pode causar leituras antigas.");
+            if (!MesmoReceptor(alvo, lista))
+                return new(null, "Conecte só um receptor compatível e confirme de novo a conexão.");
+            cancelar.ThrowIfCancellationRequested();
+            var carga = transporte == null ? ConsultarReceptor(alvo, listar, cancelar) : transporte(alvo, cancelar);
+            cancelar.ThrowIfCancellationRequested();
+            if (!MesmoReceptor(alvo, listar()))
+                return new(null, "A conexão mudou durante a consulta. Leitura descartada.");
+            if (carga == null)
+                return new(null, "Sem resposta válida. Mova o mouse em 2,4 GHz e tente F7 de novo.");
+            return new(carga, $"Receptor às {carga.Hora:HH:mm:ss} • {carga.Resumo()}. Leitura válida por 2 minutos. F7 consulta de novo.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new(null, "Sem acesso à interface 01. Confira a permissão temporária em permitir-receptor.sh.");
+        }
+        catch (OperationCanceledException)
+        {
+            return new(null, "Consulta cancelada.");
+        }
+        catch (IOException)
+        {
+            return new(null, "Não foi possível validar o receptor ou concluir a consulta HID. Confira a conexão e use F6.");
+        }
+        catch (PlatformNotSupportedException)
+        {
+            return new(null, "A consulta de bateria requer Linux x86-64.");
+        }
+        finally
+        {
+            consulta.Release();
+        }
+    }
+
+    private static SafeFileHandle AbrirReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar)
+    {
+        if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
+            throw new PlatformNotSupportedException();
+        if (!MesmoReceptor(alvo, listar()))
+            throw new IOException("O receptor mudou. Confirme novamente a conexão.");
+        var canal = Preparar(alvo)!;
+        int fd = Abrir(canal.No, SomenteLeitura | 2); // O_RDWR, sem seguir links e sem bloquear a leitura
+        if (fd < 0)
+        {
+            if (Marshal.GetLastPInvokeError() is 1 or 13) throw new UnauthorizedAccessException();
+            throw new IOException();
+        }
+
+        var arquivo = new SafeFileHandle((IntPtr)fd, ownsHandle: true);
+        try
+        {
+            ValidarArquivo(arquivo, alvo, listar);
+            return arquivo;
+        }
+        catch
+        {
+            arquivo.Dispose();
+            throw;
+        }
+    }
+
+    private static void ValidarArquivo(SafeFileHandle arquivo, DispositivoUsb alvo, Func<List<DispositivoUsb>> listar)
+    {
+        // Valida no descritor de arquivo aberto para evitar usar um hidraw reaproveitado.
+        if (LerInfo(arquivo, HidRawInfo, out var id) < 0 || id.Bus != BusUsb ||
+            id.Vendor != 0x320f || id.Product != 0x226f ||
+            LerTamanho(arquivo, HidDescSize, out var tamanho) < 0 || tamanho is <= 0 or > 4096)
+            throw new IOException();
+        var dados = new byte[4100]; // struct hidraw_report_descriptor
+        BinaryPrimitives.WriteInt32LittleEndian(dados, tamanho);
+        if (LerMapa(arquivo, HidDesc, dados) < 0 || BinaryPrimitives.ReadInt32LittleEndian(dados) != tamanho)
+            throw new IOException();
+        var mapa = DescritorHid.Analisar(dados[4..(4 + tamanho)]);
+        var esperado = alvo.Interfaces.Single(CanalM999);
+        if (!mapa.Completo || !mapa.Usos.SequenceEqual(esperado.Usos) ||
+            !mapa.Relatorios.SequenceEqual(esperado.Relatorios!) || !MesmoReceptor(alvo, listar()))
+            throw new IOException();
+
+    }
+
+    private static CargaReceptor? ConsultarReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar,
+        CancellationToken cancelar)
+    {
+        using var arquivo = AbrirReceptor(alvo, listar);
+        sequencia = sequencia % 65535 + 1;
+        ushort numero = (ushort)sequencia;
+        var pedido = PedidoBateria(numero);
+        var resposta = Trocar(arquivo, pedido, cancelar);
+        return resposta == null ? null : InterpretarBateria(resposta, numero);
+    }
+
+    private static byte[]? Trocar(SafeFileHandle arquivo, byte[] pedido, CancellationToken cancelar)
+    {
+        cancelar.ThrowIfCancellationRequested();
+        if (Enviar(arquivo, pedido, (nuint)pedido.Length) != pedido.Length)
+            throw new IOException();
+
+        var tempo = Stopwatch.StartNew();
+        byte[] entrada = new byte[65];
+        while (tempo.ElapsedMilliseconds < 1000)
+        {
+            cancelar.ThrowIfCancellationRequested();
+            int lidos = (int)Receber(arquivo, entrada, (nuint)entrada.Length);
+            if (lidos < 0 && Marshal.GetLastPInvokeError() is 4 or 11)
+            {
+                Thread.Sleep(10);
+                continue;
+            }
+            if (lidos <= 0) throw new IOException();
+            if (lidos is >= 8 and <= 64 && entrada.AsSpan(0, 7).SequenceEqual(pedido.AsSpan(0, 7)) &&
+                (pedido[3] != 0x1a || (lidos >= 10 && entrada[8] <= 100 && entrada[9] <= 2)))
+                return entrada[..lidos];
+            Array.Clear(entrada); // nenhum evento bruto vai para arquivo, interface ou log
+        }
+        return null;
+    }
+}

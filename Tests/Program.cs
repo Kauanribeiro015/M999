@@ -1,0 +1,385 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Avalonia.Media.Imaging;
+using M999;
+
+var global = Directory.CreateTempSubdirectory("m999-test-").FullName;
+Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", global);
+string dir = args.Length > 0 ? args[0] : Path.Combine(global, "pics");
+Directory.CreateDirectory(dir);
+int count = 0;
+void Check(bool ok, string name)
+{
+    if (!ok)
+        throw new Exception("FAIL " + name);
+    Console.WriteLine("OK " + ++count + " " + name);
+}
+
+void Refuse(Action run, string name)
+{
+    bool rejected = false;
+    try
+    {
+        run();
+    }
+    catch (InvalidDataException)
+    {
+        rejected = true;
+    }
+
+    Check(rejected, name);
+}
+
+AppBuilder.Configure<App>().UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+var store = new Store();
+store.Data.Real = false;
+store.Data.Portuguese = false;
+var win = new MainWindow(store);
+win.Show();
+void Flush()
+{
+    Dispatcher.UIThread.RunJobs();
+    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    Dispatcher.UIThread.RunJobs();
+}
+
+void Move(int x, int y)
+{
+    win.MouseMove(new Point(x, y));
+    Flush();
+}
+
+void Click(int x, int y)
+{
+    Move(x, y);
+    var pt = new Point(x, y);
+    win.MouseDown(pt, MouseButton.Left);
+    win.MouseUp(pt, MouseButton.Left);
+    Flush();
+}
+
+void Foto(string destino)
+{
+    Flush();
+    using var fb = win.CaptureRenderedFrame();
+    fb!.Save(Path.Combine(dir, destino + ".png"));
+    Console.WriteLine("Render " + destino);
+}
+
+void Tab(int i)
+{
+    Click(115, 177 + i * 35);
+    Move(850, 450);
+}
+
+void KeyTap(Key k)
+{
+    win.KeyPress(k, RawInputModifiers.None, PhysicalKey.None, null);
+    win.KeyRelease(k, RawInputModifiers.None, PhysicalKey.None, null);
+    Flush();
+}
+
+bool Modal() => win.FindControl<Grid>("Modal")!.IsVisible;
+TextBox Field(int n = 0) => win.FindControl<Grid>("Modal")!.GetVisualDescendants().OfType<TextBox>().ElementAt(n);
+void SelectRow(int n)
+{
+    var host = win.FindControl<Canvas>("Choices")!;
+    Check(host.IsVisible, "menu de seleção aberto");
+    var item = host.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(n);
+    var origin = item.TranslatePoint(new Point(48, 12), win)!.Value;
+    Click((int)origin.X, (int)origin.Y);
+    Check(!host.IsVisible, "seleção confirmada");
+}
+
+void BatteryTests()
+{
+    // Verifica o desenho renderizado. Conferir só o texto não detectaria uma barra coberta.
+    foreach (int percent in new[] { 0, 15, 16, 50, 100 })
+    {
+        var sample = new Store(Path.Combine(global, "battery"));
+        sample.Data.Portuguese = true;
+        sample.Data.Real = false;
+        sample.Data.Selected.Name = "CS2";
+        sample.Data.Battery = percent;
+        var display = new MainWindow(sample);
+        display.Show();
+        Flush();
+        using var frame = display.CaptureRenderedFrame();
+        using var encoded = new MemoryStream();
+        frame!.Save(encoded);
+        using var pixels = SkiaSharp.SKBitmap.Decode(encoded.ToArray());
+        int red = 0, white = 0;
+        for (int x = 572; x <= 621; x++)
+        {
+            var pixel = pixels.GetPixel(x, 87);
+            if (pixel.Red > 190 && pixel.Green < 100 && pixel.Blue < 100) red++;
+            if (pixel.Red > 220 && pixel.Green > 220 && pixel.Blue > 220) white++;
+        }
+        Check(Math.Abs(red+white-50*percent/100.0)<=2 && (percent<=15 ? white==0 : red==0),
+            $"bateria simulada {percent}% • {red} px vermelhos e {white} brancos");
+        if (percent==15) frame.Save(Path.Combine(dir, "10-Bateria.png"));
+        display.Close();
+    }
+}
+
+void StateTests()
+{
+    var folder = Path.Combine(global, "data");
+    var repo = new Store(folder);
+    var p = repo.Data.Selected;
+    Refuse(() => repo.Delete(), "proteção do último perfil");
+    Refuse(() => repo.Add(new Profile(), "profile1"), "nome duplicado");
+    for (int i = 0; i < 4; i++)
+        p.Enable(i);
+    Refuse(() => p.Enable(4), "proteção do último nível de DPI");
+    Check(p.Active == 4, "seleção alternativa de DPI");
+    var m = new Sequence
+    {
+        Name = "Demo",
+        Steps = [new Step("K", Stroke.Down, 0), new Step("K", Stroke.Up, 30)]
+    };
+    p.Macros.Add(m);
+    p.Keys[4] = new Binding(Mode.Macro, m.Name);
+    p.Rate = 500;
+    p.RenameMacro(m, "Tecla K");
+    Check(p.Keys[4].Value == "Tecla K", "vínculo após renomear macro");
+    var bytes = Store.Export(p);
+    var copy = Store.Import<Profile>(new MemoryStream(bytes));
+    repo.Add(copy, Store.Unique(p.Name, [p.Name]));
+    repo.Save();
+    var again = new Store(folder);
+    Check(again.Data.Current == 1 && again.Data.Selected.Macros[0].Steps.Count == 2 && again.Data.Selected.Rate == 500, "persistência de perfil e macro");
+    Check(again.Data.Selected.Name == "Profile1 (2)", "colisão de nomes na importação");
+    copy.RemoveMacro(copy.Macros[0]);
+    Check(copy.Keys[4] == new Binding(Mode.Mouse, "Backward") && p.Macros.Count == 1, "remoção e cópias independentes");
+    var exported = Store.Export(m);
+    var imported = Store.Import<Sequence>(new MemoryStream(exported));
+    Check(imported.Steps.SequenceEqual(m.Steps), "exportação e reimportação de macro");
+    Refuse(() => Store.Import<Sequence>(new MemoryStream(bytes)), "tipo de arquivo incorreto");
+    Refuse(() => Store.Import<Profile>(new MemoryStream([7, 1])), "JSON inválido");
+    Refuse(() => Store.Import<Profile>(new MemoryStream(new byte[2100000])), "limite de leitura");
+    Refuse(() => Store.Validate(new Profile { Rate = 999 }), "taxa inválida");
+    Refuse(() => Store.Validate(new Profile { Active = 8 }), "índice inválido");
+    Refuse(() => Store.Validate(new Sequence { Steps = [new Step("V", Stroke.Click, -1)] }), "tempo negativo");
+    File.WriteAllText(repo.FilePath, "{");
+    var recovered = new Store(folder);
+    Check(recovered.Warning != null && Directory.GetFiles(folder, "*.bak").Length == 1, "preservação de configuração corrompida");
+    Desktop.Autostart(true, Desktop.AutoPath, "/opt/com espaço/M999");
+    Check(File.ReadAllText(Desktop.AutoPath).Contains("Exec=\"/opt/com espaço/M999\" --autostart"), "inicialização no perfil temporário");
+    Desktop.Autostart(false, Desktop.AutoPath, "/tmp/exemplo");
+    Check(!File.Exists(Desktop.AutoPath), "remoção da inicialização");
+    using var lock1 = new Instance(folder);
+    try
+    {
+        using var lock2 = new Instance(folder);
+    }
+    catch (IOException)
+    {
+    }
+
+    Check(lock1.Request(), "segunda abertura solicita restauração da janela");
+}
+
+try
+{
+    Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
+          Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
+          "prévia usa arquivos diferentes da versão estável");
+    TestesBateria.Executar(Check);
+    TestesPerfil.Executar(global, Check);
+    TestesConexao.TestarPerfil(global, dir, Check);
+    TestesConexao.TestarTelaPrincipal(global, dir, Check);
+    TestesConexao.TestarF7(global, dir, Check);
+    UsbTests.Run(global, dir, Check);
+    if (args.Contains("--so-usb")) { win.Close(); return; }
+    StateTests();
+    Flush();
+    Move(890, 340);
+    Foto("01-Botoes");
+    var bts = win.FindControl<Grid>("Host")!;
+    var parts = new[]
+    {
+        ("Esquerdo", 600, 280),
+        ("Direito", 483, 240),
+        ("Roda", 528, 256),
+        ("Avancar", 656, 266),
+        ("Voltar", 690, 227)
+    };
+    foreach (var(id, x, y)in parts)
+    {
+        Move(x, y);
+        Check(bts.GetVisualDescendants().OfType<Image>().Any(img => img.Name == id && img.IsVisible), "área " + id);
+    }
+
+    var perfil = store.Data.Selected;
+    var anterior = perfil.Keys[3];
+    perfil.Keys[3] = new Binding(Mode.Dpi, Profile.DpiKeys[0]);
+    store.Save();
+    var original = File.ReadAllText(store.FilePath);
+    Click(656, 266);
+    Click(848, 535);
+    Check(bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("1200 DPI") == true),
+          "Testar exibe a simulação do próximo nível");
+    Check(perfil.Active == 1 && File.ReadAllText(store.FilePath) == original && new Store().Data.Selected.Active == 1,
+          "Testar não altera os 800 DPI em memória nem no arquivo");
+    perfil.Keys[3] = anterior;
+    store.Save();
+    Move(600, 280);
+    Foto("01-Hover");
+    Click(600, 280);
+    Move(890, 340);
+    Foto("02-Selecao");
+    Tab(1);
+    Foto("03-Macros");
+    Tab(2);
+    Foto("04-DPI");
+    Tab(3);
+    Foto("05-Desempenho");
+    Click(907, 22);
+    Move(869, 420);
+    Foto("06-Configuracoes");
+    Click(792, 89);
+    Check(!Modal(), "fechar configurações");
+    Click(189, 109);
+    Check(Modal(), "adicionar perfil");
+    Field().Text = "CS2";
+    Click(662, 370);
+    Check(!Modal() && store.Data.Selected.Name == "CS2", "confirmação do perfil CS2");
+    Click(72, 606);
+    Check(Modal(), "duplicar");
+    KeyTap(Key.Enter);
+    Check(store.Data.Profiles.Count == 3, "cópia");
+    Click(151, 606);
+    KeyTap(Key.Enter);
+    Check(store.Data.Profiles.Count == 2, "exclusão");
+    Click(155, 107);
+    SelectRow(0);
+    Check(store.Data.Current == 0, "troca de perfil");
+    Click(155, 107);
+    SelectRow(1);
+    Click(190, 433);
+    Field().Text = "CS2 - treino";
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Name == "CS2 - treino", "renomear");
+    Click(634, 196);
+    SelectRow(1);
+    Check(store.Data.Selected.Debounce == 8, "debounce");
+    Click(407, 198);
+    SelectRow(0);
+    Check(store.Data.Selected.Sleep[0] == 1, "suspensão");
+    Tab(2);
+    Click(401, 580);
+    Check(store.Data.Selected.Rate == 500, "taxa USB");
+    Click(360, 274);
+    Check(store.Data.Selected.Active == 2, "nível DPI");
+    Click(261, 274);
+    Check(!store.Data.Selected.Enabled[2] && store.Data.Selected.Active != 2, "desativar nível");
+    Move(400, 184);
+    win.MouseDown(new Point(400, 184), MouseButton.Left);
+    win.MouseMove(new Point(580, 184), RawInputModifiers.LeftMouseButton);
+    win.MouseUp(new Point(580, 184), MouseButton.Left);
+    Flush();
+    Check(store.Data.Selected.Dpi[0] > 15000, "arrastar DPI");
+    var field = bts.GetVisualDescendants().OfType<TextBox>().First();
+    field.Focus();
+    field.Text = "1350";
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Dpi[0] == 1350, "digitar DPI");
+    Click(427, 484);
+    Check(Modal(), "painel de ponteiro");
+    KeyTap(Key.Escape);
+    Tab(1);
+    Click(319, 594);
+    Check(Modal(), "nova macro");
+    Field().Text = "Exemplo";
+    KeyTap(Key.Enter);
+    var macro = store.Data.Selected.Macros.Single();
+    Click(275, 384);
+    Check(macro.Steps.Count == 1 && macro.Steps[0].Event == Stroke.MoveLeft, "inserir movimento");
+    Click(447, 595);
+    Check(Modal(), "gravação local");
+    KeyTap(Key.A);
+    KeyTap(Key.B);
+    Click(658, 407);
+    Check(macro.Steps.Count == 5 && macro.Steps[1].Key == "A" && macro.Steps[4].Event == Stroke.Up, "gravação A/B");
+    Click(912, 593);
+    Check(Modal(), "adicionar tecla");
+    Field().Text = "V";
+    KeyTap(Key.Enter);
+    Check(macro.Steps.Count == 6 && macro.Steps[5].Key == "V", "passo manual");
+    Click(710, 595);
+    Check(macro.Steps[0].Key == "V", "reordenar");
+    Click(560, 191);
+    KeyTap(Key.Enter);
+    Check(Modal(), "editar linha");
+    Field(1).Text = "75";
+    KeyTap(Key.Enter);
+    Check(macro.Steps[0].Delay == 75, "alterar tempo");
+    Move(700, 360);
+    Foto("07-Editor");
+    Click(946, 594);
+    Flush();
+    Thread.Sleep(420);
+    Flush();
+    Check(macro.Steps.Count == 6, "simular sequência");
+    Tab(0);
+    Click(656, 266);
+    Click(502, 469);
+    SelectRow(4);
+    Click(954, 467);
+    Check(store.Data.Selected.Keys[3] == new Binding(Mode.Macro, "Exemplo"), "macro no botão lateral");
+    Click(690, 227);
+    Click(502, 469);
+    SelectRow(1);
+    Click(295, 536);
+    KeyTap(Key.K);
+    Click(952, 467);
+    Check(store.Data.Selected.Keys[4] == new Binding(Mode.Keyboard, "K"), "atalho no botão");
+    Click(909, 21);
+    Click(747, 144);
+    SelectRow(1);
+    Click(751, 242);
+    SelectRow(3);
+    Click(221, 392);
+    Click(723, 534);
+    Check(store.Data.Portuguese && File.Exists(Desktop.AutoPath) && store.Data.Connection == Link.Disconnected, "idioma, login, desconexão");
+    Foto("08-Desconectado");
+    Click(907, 22);
+    Click(751, 242);
+    SelectRow(2);
+    Field().Text = "86";
+    Click(220, 393);
+    Click(725, 533);
+    Check(store.Data.Connection == Link.Bluetooth && !File.Exists(Desktop.AutoPath), "reconectar via Bluetooth");
+    Click(907, 22);
+    Click(751, 242);
+    SelectRow(1);
+    Click(570, 283);
+    Click(725, 533);
+    Check(store.Data.Connection == Link.Usb && store.Data.Charging, "USB e carregamento");
+    Click(907, 22);
+    Foto("09-Preferencias");
+    Click(792, 89);
+    var next = new Store();
+    Check(next.Data.Selected.Keys[3].Value == "Exemplo" && next.Data.Selected.Macros.Single().Steps[0].Delay == 75 && next.Data.Selected.Dpi[0] == 1350 && next.Data.Selected.Rate == 500 && next.Data.Portuguese, "reabrir estado completo");
+    Click(112, 608);
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Dpi[0] == 400 && store.Data.Selected.Macros.Count == 0, "restaurar perfil");
+    Click(975, 22);
+    Check(!win.IsVisible, "fechar");
+    BatteryTests();
+    Console.WriteLine($"Concluído • {count} verificações");
+}
+catch
+{
+    Foto("Erro");
+    throw;
+}
+finally
+{
+    Directory.Delete(global, true);
+}

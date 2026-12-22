@@ -1,0 +1,224 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+
+namespace M999;
+internal static class Program
+{
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        if (args.Contains("--version"))
+        {
+            Console.WriteLine("M999 3.0.0-preview.3 • USB");
+            return;
+        }
+
+        if (args.Contains("--help") || args.Contains("--ajuda"))
+        {
+            Console.WriteLine("""
+                M999 3.0 • Prévia 3 para Linux
+                ./M999                  Abrir o King Ultra M999 no último modo escolhido
+                ./M999 --real           Iniciar com a leitura USB real
+                ./M999 --simulador      Iniciar com valores simulados
+                ./M999 --diagnostico    Abrir o diagnóstico USB e mostrar resultados de F6 e F7 no terminal
+                ./M999 --listar-usb     Listar apenas o M999 e os candidatos compatíveis
+                ./M999 --verificar-hid  Conferir a interface HID identificada, sem enviar comandos
+                ./M999 --version        Conferir a versão
+                """);
+            return;
+        }
+
+        if (args.Contains("--listar-usb") || args.Contains("--verificar-hid"))
+        {
+            Environment.ExitCode = MonitorUsb.ListarNoTerminal(args.Contains("--verificar-hid"));
+            return;
+        }
+
+        App.UsbDireto = args.Contains("--diagnostico");
+        App.ModoInicial = args.Contains("--real") ? true : args.Contains("--simulador") ? false : null;
+        if (App.UsbDireto)
+        {
+            AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().StartWithClassicDesktopLifetime(args);
+            return;
+        }
+        try
+        {
+            App.Lease = new Instance(Path.Combine(Store.ConfigHome, "M999-Preview3"));
+        }
+        catch (IOException e)when (File.Exists(Path.Combine(Store.ConfigHome, "M999-Preview3", "show.request")))
+        {
+            Console.Error.WriteLine("M999 • " + e.Message);
+            return;
+        }
+        catch (Exception e)
+        {
+            Console.Error.WriteLine(e.Message);
+        }
+
+        using var lease = App.Lease;
+        AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont().StartWithClassicDesktopLifetime(args);
+    }
+}
+
+public class App : Application
+{
+    internal static bool UsbDireto;
+    internal static bool? ModoInicial;
+    internal static Instance? Lease;
+    TrayIcon? tray;
+    MainWindow window = null!;
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        RequestedThemeVariant = ThemeVariant.Dark;
+        Resources["SystemAccentColor"] = Color.Parse("#E71919");
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            if (UsbDireto)
+            {
+                var diagnostico = new UsbWindow();
+                diagnostico.ConsultaConcluida += Console.WriteLine;
+                desktop.MainWindow = diagnostico;
+                desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+            var loja = new Store();
+            if (ModoInicial is bool real) loja.Data.Real = real;
+            window = new MainWindow(loja);
+            desktop.MainWindow = window;
+            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+            var timer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(750)
+            };
+            timer.Tick += (_, _) =>
+            {
+                if (Lease?.Request() == true)
+                    ShowWindow();
+            };
+            timer.Start();
+            void Refresh()
+            {
+                try
+                {
+                    UpdateMenu();
+                }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine(e.Message);
+                    tray?.Dispose();
+                    tray = null;
+                }
+            }
+
+            window.StateSaved += Refresh;
+            Refresh();
+            bool CanHide() => window.Data.Tray && tray != null && Desktop.HasTray();
+            window.RequestedMinimize += () =>
+            {
+                if (CanHide())
+                    window.Hide();
+                else
+                    window.WindowState = WindowState.Minimized;
+            };
+            window.Opened += Initial;
+            void Initial(object? sender, EventArgs e)
+            {
+                window.Opened -= Initial;
+                if (window.Data.StartHidden && ModoInicial==null)
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (CanHide())
+                            window.Hide();
+                        else
+                            window.WindowState = WindowState.Minimized;
+                    });
+            }
+
+            desktop.Exit += (_, _) =>
+            {
+                timer.Stop();
+                tray?.Dispose();
+            };
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    void ShowWindow()
+    {
+        if (!window.IsVisible)
+            window.Show();
+        window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+
+    void UpdateMenu()
+    {
+        var d = window.Data;
+        if (!d.Tray)
+        {
+            if (tray != null)
+            {
+                tray.IsVisible = false;
+                tray.Dispose();
+                tray = null;
+            }
+
+            return;
+        }
+
+        if (tray == null)
+        {
+            using var stream = AssetLoader.Open(new Uri("avares://M999/Assets/app.png"));
+            tray = new TrayIcon
+            {
+                Icon = new WindowIcon(stream),
+                IsVisible = true
+            };
+            tray.Clicked += (_, _) => ShowWindow();
+        }
+
+        string T(string a, string b) => window.T(a, b);
+        string status=window.EstadoBandeja;
+        tray.ToolTipText = $"M999 • {status} • {d.Selected.Name}";
+        NativeMenu menu = new();
+        void Command(NativeMenu root, string title, Action run)
+        {
+            var item = new NativeMenuItem(title);
+            item.Click += (_, _) => Dispatcher.UIThread.Post(run);
+            root.Items.Add(item);
+        }
+
+        Command(menu, T("Open M999", "Abrir M999"), ShowWindow);
+        menu.Items.Add(new NativeMenuItem(status) { IsEnabled = false });
+        var profiles = new NativeMenu();
+        foreach (var p in d.Profiles)
+            Command(profiles, (p == d.Selected ? "✓  " : "") + p.Name, () => window.ProfileAt(d.Profiles.IndexOf(p)));
+        menu.Items.Add(new NativeMenuItem(T("Profiles", "Perfis")) { Menu = profiles });
+        Command(menu, T("Settings", "Configurações"), () =>
+        {
+            ShowWindow();
+            window.ShowSettings();
+        });
+        Command(menu,T("USB diagnostics", "Diagnóstico USB"), () =>
+        {
+            ShowWindow();
+            window.AbrirDiagnostico();
+        });
+        menu.Items.Add(new NativeMenuItemSeparator());
+        Command(menu, T("Exit", "Sair"), () => window.Close());
+        tray.Menu = menu;
+    }
+}
