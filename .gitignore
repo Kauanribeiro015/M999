@@ -1,0 +1,38 @@
+bin/
+obj/
+Capturas/
+Pacotes/
+.vs/
+.idea/
+
+# Ferramentas e arquivos locais do Windows e do Linux
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.swp
+Thumbs.db
+Desktop.ini
+TestResults/
+*.log
+
+# Relatórios USB, ajustes pessoais e cópias do dispositivo
+M999-relatorios/
+M999-USB-*.json
+antes-de-aplicar/
+settings.json
+settings-*.bak
+*.tmp
+
+# Publicações, instaladores e configurações privadas
+publish/
+*.exe
+*.dll
+*.pdb
+*.zip
+*.tar.gz
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
