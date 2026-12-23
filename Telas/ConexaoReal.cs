@@ -14,11 +14,11 @@ public partial class MainWindow
     private string? avisoCarga;
     private MonitorUsb Usb => sessao.Monitor;
     // O perfil pode ser editado antes da confirmação. A bateria continua sem valor.
-    private DispositivoUsb? ReceptorPendente => Usb.Visiveis is [var d] && HidLinux.ReceptorApto(d)
+    private DispositivoUsb? UsbPendente => Usb.Visiveis is [var d] && (HidLinux.ReceptorApto(d) || HidLinux.CaboApto(d))
         && !Usb.Marcado(d) ? d : null;
-    private bool SemConexao => Data.Real ? Usb.Ativo == null && ReceptorPendente == null
+    private bool SemConexao => Data.Real ? Usb.Ativo == null && UsbPendente == null
         : Data.Connection == Link.Disconnected;
-    private DispositivoUsb? confirmandoReceptor;
+    private DispositivoUsb? confirmandoUsb;
     private bool consultandoBateria, f7Pressionado;
 
     public string EstadoBandeja
@@ -93,23 +93,23 @@ public partial class MainWindow
     {
         if (!Data.Real)
             return;
-        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoReceptor(perfilLido.Alvo, Usb.Visiveis)
+        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoAlvoDeLeitura(perfilLido.Alvo, Usb.Visiveis)
             || (iniciouPelaPorta && !sessao.Reconhece(perfilLido.Alvo))))
         {
             perfilLido = null;
             PararAutomatico();
         }
-        if (confirmandoReceptor is { } anterior && !HidLinux.MesmoReceptor(anterior, Usb.Visiveis))
+        if (confirmandoUsb is { } anterior && !HidLinux.MesmoAlvoDeLeitura(anterior, Usb.Visiveis))
         {
             EndDialog();
-            Toast(T("USB connection changed. Please confirm again.", "A conexão USB mudou. Confirme o receptor novamente."));
+            Toast(T("USB connection changed. Please confirm again.", "A conexão USB mudou. Confirme novamente."));
         }
         // A regra de acesso pode ficar pronta depois da enumeração USB.
         // Confira também quando nada mudou visualmente desde o último ciclo.
         VerificarInicioAutomatico();
         var d = Usb.Ativo;
         var estado = Usb.Estado;
-        string chave = (d ?? ReceptorPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
+        string chave = (d ?? UsbPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
         string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaReceptor?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}";
         if (ultimaLeitura == marca)
             return;
@@ -148,9 +148,15 @@ public partial class MainWindow
         if (!Data.Real || !observando || consultandoBateria || ocupadoPerfil || diagnostico != null ||
             Modal.IsVisible || Choices.IsVisible || recording)
             return;
-        if (ReceptorPendente is { } candidato)
+        if ((Usb.Ativo ?? UsbPendente) is { } direto && HidLinux.CaboApto(direto))
         {
-            ConfirmarReceptor(candidato);
+            Toast(T("F7 requires the 2.4 GHz receiver. USB settings are available with F8.",
+                "F7 exige o receptor de 2,4 GHz. Para ler os ajustes pelo cabo, use F8."));
+            return;
+        }
+        if (UsbPendente is { } candidato)
+        {
+            ConfirmarUsb(candidato);
             return;
         }
         if (Usb.Ativo is { } ativo && HidLinux.ReceptorApto(ativo) && Usb.Marcado(ativo))
@@ -159,13 +165,16 @@ public partial class MainWindow
             AbrirDiagnostico();
     }
 
-    private void ConfirmarReceptor(DispositivoUsb alvo, bool? comparar = null)
+    private void ConfirmarUsb(DispositivoUsb alvo, bool? comparar = null)
     {
+        bool cabo = HidLinux.CaboApto(alvo);
+        if (cabo && comparar != false) return;
         var painel = Dialog(comparar == null ? T("M999 Ultra battery", "Bateria do M999 Ultra")
             : T("M999 Ultra settings", "Ajustes do M999 Ultra"), 480, 202);
-        confirmandoReceptor = alvo;
-        modalCleanup = () => confirmandoReceptor = null;
-        Put(painel, $"Telink 2,4 GHz    •    {alvo.VidPid}    •    USB {alvo.Porta}", 20, 52, 440, 24, 14);
+        confirmandoUsb = alvo;
+        modalCleanup = () => confirmandoUsb = null;
+        string tipo = cabo ? T("EVISION USB cable", "EVISION por cabo") : "Telink 2,4 GHz";
+        Put(painel, $"{tipo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 20, 52, 440, 24, 14);
         Put(painel, comparar != null ? T("Read settings without changing the mouse.",
             "Esta consulta só lê os ajustes do mouse.") : T("Confirm this receiver to request one battery reading.",
             "Confirme o receptor para consultar a bateria uma vez."), 20, 77, 440, 23, 13);
@@ -173,7 +182,7 @@ public partial class MainWindow
         {
             EndDialog();
             // O mouse pode ter sido desconectado com a confirmação ainda aberta.
-            if (!HidLinux.MesmoReceptor(alvo, Usb.Visiveis))
+            if (!HidLinux.MesmoAlvoDeLeitura(alvo, Usb.Visiveis))
             {
                 Toast(T("USB connection changed.", "A conexão USB mudou. Confirme novamente."));
                 return;
@@ -184,7 +193,9 @@ public partial class MainWindow
             else _ = ConsultarPeloTopoAsync(alvo);
         });
         consultar.IsEnabled = false;
-        At(painel, Check(T("This USB receiver belongs to my M999 Ultra", "Este USB é do meu M999 Ultra"),
+        string confirmar = cabo ? T("This is my M999 Ultra connected by cable", "Este é meu M999 Ultra ligado pelo cabo")
+            : T("This USB receiver belongs to my M999 Ultra", "Este USB é do meu M999 Ultra");
+        At(painel, Check(confirmar,
             false, marcado => consultar.IsEnabled = marcado), 20, 106, 438, 30);
         At(painel, Btn(T("Cancel", "Cancelar"), EndDialog), 209, 151, 114, 32);
         At(painel, consultar, 335, 151, 123, 32);
@@ -208,20 +219,23 @@ public partial class MainWindow
     private void IndicadorReal()
     {
         var ativo = Usb.Ativo;
-        if ((ativo ?? ReceptorPendente) is not { } d)
+        if ((ativo ?? UsbPendente) is not { } d)
             return;
         bool receptor = Identificacao.Receptor(d);
         int? n = ativo?.Percentual;
-        string prefixo = ativo == null ? T("Confirm receiver", "Confirmar receptor")
+        bool cabo = HidLinux.CaboApto(d);
+        string prefixo = cabo ? T("USB cable • Read only", "Cabo USB • Somente leitura")
+            : ativo == null ? T("Confirm receiver", "Confirmar receptor")
             : receptor ? T("M999 receiver", "Receptor M999") : "King Ultra M999";
         string dica = prefixo;
         if (ativo?.BateriaReceptor is { } amostra)
             dica += $"\n{MonitorUsb.Carga(ativo, Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
         bool compativel = HidLinux.ReceptorApto(d);
-        if (compativel && HidLinux.MesmoReceptor(d, Usb.Visiveis))
+        if (HidLinux.MesmoAlvoDeLeitura(d, Usb.Visiveis))
         {
             ControlesDoMouse(d);
-            MostrarAutomatico(d);
+            if (compativel) MostrarAutomatico(d);
+            else dica += "\n" + T("F8 → Read mouse", "F8 → Ler do mouse");
         }
         if (compativel)
             dica += "\n" + T("Click or press F7 to check the battery.", "Clique ou aperte F7 para consultar a bateria.");
@@ -231,7 +245,7 @@ public partial class MainWindow
             string ajuda = T("Check battery • F7", "Consultar bateria • F7");
             At(Top, Art(ajuda, Label(ajuda, 12, true), AcionarBateria, false), 522, 102, 166, 21).Classes.Add("linux");
         }
-        else if (!compativel)
+        else if (!compativel && !cabo)
         {
             var local = Put(Top, prefixo + "  •  " + T("Local profiles", "Perfis locais"), 402, 101, 400, 21, 12, true);
             local.Foreground = Brush.Parse("#D5D5D5");

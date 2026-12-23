@@ -61,10 +61,13 @@ public sealed class MonitorUsb
                 return "Aguardando o número de conexão USB do Linux. Tente reconectar o M999 Ultra.";
             if (HidLinux.ReceptorApto(d))
                 return "Outros modelos usam o mesmo código. Se este receptor é do seu M999, marque a caixa à esquerda e clique em Consultar.";
+            if (HidLinux.CaboApto(d))
+                return "Cabo compatível. Confirme seu M999 em F8 → Ler do mouse na janela principal. Apenas leitura.";
             return "O código USB pode ser compartilhado. Marque a caixa à esquerda somente se este item for do seu M999 Ultra.";
         }
 
         string origem = Marcado(d) ? "Confirmado por você nesta conexão." : "Identificado pelo nome USB e pela interface de mouse.";
+        if (HidLinux.CaboApto(d)) return origem + " Para ler pelo cabo, use F8 → Ler do mouse na janela principal.";
         return origem + (Identificacao.Receptor(d) ? " O receptor pode continuar conectado com o mouse desligado." : " Os perfis ficam no computador.");
     }
 

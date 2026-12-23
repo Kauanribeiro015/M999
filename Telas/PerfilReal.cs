@@ -18,16 +18,22 @@ public partial class MainWindow
             if (automatico?.Pendente == true) return;
             PararAutomatico();
             if (Usb.Marcado(d)) _ = LerAjustesAsync(d, comparar);
-            else ConfirmarReceptor(d, comparar);
+            else ConfirmarUsb(d, comparar);
         }
         // Separado de Sidebar para que uma leitura de bateria não recrie o campo de nome.
         var ler = Btn(T("Read mouse", "Ler do mouse"), () => Abrir(false));
-        var aplicar = Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true));
         ler.Name = "ReadMouse";
-        aplicar.Name = "ApplyMouse";
-        ler.BorderBrush = aplicar.BorderBrush = Brush.Parse("#777777");
+        ler.BorderBrush = Brush.Parse("#777777");
         At(ProfileUsb, ler, 0, 4, 185, 30);
-        At(ProfileUsb, aplicar, 0, 40, 185, 30);
+        if (HidLinux.ReceptorApto(d))
+        {
+            var aplicar = Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true));
+            aplicar.Name = "ApplyMouse";
+            aplicar.BorderBrush = ler.BorderBrush;
+            At(ProfileUsb, aplicar, 0, 40, 185, 30);
+        }
+        else
+            Put(ProfileUsb, T("USB • Read only", "USB • Somente leitura"), 0, 40, 185, 30, 13, true);
         estadoPerfil = Label("", 12, true);
         estadoPerfil.Name = "ConfirmedProfile";
         At(ProfileUsb, new Border { Child = estadoPerfil }, 0, 73, 185, 48);
@@ -67,7 +73,8 @@ public partial class MainWindow
 
     private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar, bool? incluirMacros = null)
     {
-        if (ocupadoPerfil || !Usb.Marcado(alvo)) return;
+        if (ocupadoPerfil || !Usb.Marcado(alvo) ||
+            ((comparar || incluirMacros.HasValue) && !HidLinux.ReceptorApto(alvo))) return;
         ocupadoPerfil = true;
         using var janela = new CancellationTokenSource();
         var tela = Dialog(T("M999 Ultra settings", "Ajustes do M999 Ultra"), 442, 112);
@@ -164,8 +171,8 @@ public partial class MainWindow
         int altura = 202 + 72 * System.Numerics.BitOperations.PopCount((uint)(diferencas & ~Parte.Botoes))
             + 31 * alterados.Length + (temMacro ? 45 : 0);
         var painel = Dialog(T("Apply to mouse", "Aplicar no mouse") + "   •   " + proposto.Name, 744, altura);
-        confirmandoReceptor = alvo;
-        modalCleanup = () => confirmandoReceptor = null;
+        confirmandoUsb = alvo;
+        modalCleanup = () => confirmandoUsb = null;
         Put(painel, T("Select what you want to write. All other settings will be kept.",
             "Marque o que quer gravar no mouse. Os outros ajustes serão mantidos."), 22, 52, 700, 26, 14);
         Parte marcadas = Parte.Nenhuma;

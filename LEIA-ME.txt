@@ -102,7 +102,23 @@ mantêm seus ajustes. O sensor 0070 aceita propostas de 100 a 45000 DPI.
 Acima de 30000, valores ímpares sobem para o próximo número par.
 O valor máximo foi testado por simulação.
 
-REVISÃO MANUAL DE AJUSTES
+LER OS AJUSTES PELO CABO USB
+
+Desconecte o receptor do PC e ligue o cabo de dados direto no mouse.
+Pressione F8 e clique em Ler do mouse. Confira o dispositivo EVISION,
+marque a caixa se for seu M999 e confirme. Duas leituras iguais carregam
+os ajustes. As edições feitas nesse modo ficam no computador.
+
+Se faltar acesso, abra o Konsole pelo menu do KDE na pasta do programa.
+O comando ./permitir-receptor.sh --cabo libera a interface 01 do cabo
+para leitura e escrita por todos os programas da conta até desconectar
+o cabo. O M999 usa esse acesso apenas para solicitar e receber ajustes.
+O comando exige sudo e acl. Execute o aplicativo como usuário comum.
+
+Para gravar no mouse ou consultar a bateria com F7, retire o cabo do
+mouse e volte ao receptor de 2,4 GHz. A regra de login vale só para ele.
+
+REVISÃO MANUAL DE AJUSTES EM 2,4 GHz
 
 Para renomear o perfil, clique no lápis na lateral, digite o nome e
 pressione Enter ou clique de novo no lápis. Esc cancela a edição.
@@ -130,8 +146,12 @@ pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 MACROS
 
-1. Na aba Macros, use + para criar uma sequência. O triângulo mostra
-   uma prévia. Confira os eventos antes de associá-los a um botão.
+1. Na aba Macros, use + para criar uma sequência. Clique com o botão
+   direito na tabela para inserir ações do mouse. Em uma linha, use
+   Gravar antes, Gravar depois ou Editar. A opção Ignorar espera zera
+   os intervalos da nova gravação. Pressione F8 para ver a prévia no
+   triângulo e inserir ações manualmente. Confira os eventos antes de
+   associá-los a um botão.
 2. Em Botões, escolha Macro, a sequência e o modo. O último modo vai de
    1 a 255 repetições. Com gravação automática de macros ativada, o
    disquete envia a sequência e a função do botão. Editar os eventos de

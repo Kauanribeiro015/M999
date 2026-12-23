@@ -16,11 +16,22 @@ static class TestesBateria
         return new("1-8", "320f:226f", "Telink", "2.4G Wireless Receiver", "0104", [mouse, canal], null, 7);
     }
 
-    private static DispositivoUsb Cabo(DispositivoUsb r) => r with
+    internal static DispositivoUsb Cabo(DispositivoUsb r) => r with
     {
         Porta = "1-9", VidPid = "320f:22a4", Fabricante = "EVISION", Produto = "3-mode mouse",
-        Interfaces = [r.Interfaces[0] with { Usos = ["0001:0002"] }, r.Interfaces[1],
-            new("02", ["/dev/hidraw62"], ["ffef:0000"], true, false, [new(5, "Feature", 64)], true)]
+        Interfaces = [r.Interfaces[0] with
+            {
+                Usos = ["0001:0000", "0001:0002", "0001:0006", "0001:0080", "000c:0001"],
+                Relatorios = [new(1, "Input", 8), new(2, "Input", 3), new(3, "Input", 2),
+                    new(5, "Feature", 8), new(6, "Input", 8)]
+            },
+            r.Interfaces[1] with
+            {
+                Usos = ["000c:0001", "ff1c:0092"],
+                Relatorios = [new(2, "Input", 3), new(4, "Input", 64), new(4, "Output", 64)]
+            },
+            new("02", ["/dev/hidraw62"], ["ffef:0000"], true, false,
+                [new(5, "Feature", 64), new(5, "Input", 64), new(5, "Output", 64)], true)]
     };
 
     public static void Executar(Action<bool, string> check)

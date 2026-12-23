@@ -122,12 +122,15 @@ public static partial class HidLinux
         }
     }
 
-    private static SafeFileHandle AbrirReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar)
+    private static SafeFileHandle AbrirReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar) =>
+        AbrirCanalValidado(alvo, () => MesmoReceptor(alvo, listar()));
+
+    private static SafeFileHandle AbrirCanalValidado(DispositivoUsb alvo, Func<bool> presente)
     {
         if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
             throw new PlatformNotSupportedException();
-        if (!MesmoReceptor(alvo, listar()))
-            throw new IOException("O receptor mudou. Confirme novamente a conexão.");
+        if (!presente())
+            throw new IOException("A conexão USB mudou. Confirme novamente.");
         var canal = Preparar(alvo)!;
         int fd = Abrir(canal.No, SomenteLeitura | 2); // O_RDWR, sem seguir links e sem bloquear a leitura
         if (fd < 0)
@@ -139,7 +142,7 @@ public static partial class HidLinux
         var arquivo = new SafeFileHandle((IntPtr)fd, ownsHandle: true);
         try
         {
-            ValidarArquivo(arquivo, alvo, listar);
+            ValidarArquivo(arquivo, alvo, presente);
             return arquivo;
         }
         catch
@@ -149,11 +152,11 @@ public static partial class HidLinux
         }
     }
 
-    private static void ValidarArquivo(SafeFileHandle arquivo, DispositivoUsb alvo, Func<List<DispositivoUsb>> listar)
+    private static void ValidarArquivo(SafeFileHandle arquivo, DispositivoUsb alvo, Func<bool> presente)
     {
         // Valida no descritor de arquivo aberto para evitar usar um hidraw reaproveitado.
         if (LerInfo(arquivo, HidRawInfo, out var id) < 0 || id.Bus != BusUsb ||
-            id.Vendor != 0x320f || id.Product != 0x226f ||
+            id.Vendor != 0x320f || $"320f:{id.Product:x4}" != alvo.VidPid ||
             LerTamanho(arquivo, HidDescSize, out var tamanho) < 0 || tamanho is <= 0 or > 4096)
             throw new IOException();
         var dados = new byte[4100]; // struct hidraw_report_descriptor
@@ -163,7 +166,7 @@ public static partial class HidLinux
         var mapa = DescritorHid.Analisar(dados[4..(4 + tamanho)]);
         var esperado = alvo.Interfaces.Single(CanalM999);
         if (!mapa.Completo || !mapa.Usos.SequenceEqual(esperado.Usos) ||
-            !mapa.Relatorios.SequenceEqual(esperado.Relatorios!) || !MesmoReceptor(alvo, listar()))
+            !mapa.Relatorios.SequenceEqual(esperado.Relatorios!) || !presente())
             throw new IOException();
 
     }

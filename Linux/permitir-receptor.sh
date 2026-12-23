@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
-# Opcional. A permissão pertence ao nó atual e some ao retirar o receptor.
+# Opcional. A permissão pertence ao nó atual e some ao desconectar o USB.
 set -euo pipefail
 export PATH=/usr/bin:/bin
 falha() { printf '%s\n' "$1" >&2; exit 1; }
 (( EUID != 0 )) || falha 'Execute como usuário comum. Só a etapa setfacl precisa de sudo.'
-(( $# == 0 )) || falha 'Uso: ./permitir-receptor.sh'
-buscar_receptor_m999() {
+if (( $# == 0 )); then
+    id=226f marca=Telink produto='2.4G Wireless Receiver' tipo='receptor'
+    conflito='Retire o cabo de dados do mouse. Mantenha o receptor e a base conectados.'
+elif (( $# == 1 )) && [[ $1 == --cabo ]]; then
+    id=22a4 marca=EVISION produto='3-mode mouse' tipo='mouse por cabo'
+    conflito='Desconecte o receptor e ligue o cabo de dados diretamente ao M999.'
+else
+    falha 'Uso: ./permitir-receptor.sh [--cabo]'
+fi
+buscar_usb_m999() {
     local porta hid caminho alvo arquivo codigo nome fabricante rev iface
     local total=0
     local -a nos=()
@@ -13,14 +21,14 @@ buscar_receptor_m999() {
         [[ -r "$porta/idVendor" && -r "$porta/idProduct" ]] || continue
         [[ $(<"$porta/idVendor") == 320f ]] || continue
         codigo=$(<"$porta/idProduct")
-        [[ $codigo != 22a4 ]] || falha 'Retire o cabo de dados do mouse. Mantenha o receptor e a base conectados.'
-        [[ $codigo == 226f ]] || continue
+        [[ $codigo == 22a4 || $codigo == 226f ]] || continue
+        [[ $codigo == "$id" ]] || falha "$conflito"
         ((++total))
         [[ -r "$porta/manufacturer" && -r "$porta/product" && -r "$porta/bcdDevice" ]] || continue
         fabricante=$(<"$porta/manufacturer")
         nome=$(<"$porta/product")
         rev=$(<"$porta/bcdDevice")
-        [[ "$fabricante" == Telink && "$nome" == '2.4G Wireless Receiver' && "$rev" == 0104 ]] || continue
+        [[ "$fabricante" == "$marca" && "$nome" == "$produto" && "$rev" == 0104 ]] || continue
         for iface in "$porta"/*:*; do
             [[ -r "$iface/bInterfaceNumber" && -r "$iface/bInterfaceClass" ]] || continue
             [[ $(<"$iface/bInterfaceNumber") == 01 && $(<"$iface/bInterfaceClass") == 03 ]] || continue
@@ -37,16 +45,23 @@ buscar_receptor_m999() {
             done
         done
     done
-    [[ $total == 1 && ${#nos[@]} == 1 ]] || falha 'Não encontrei um único receptor Telink 320f:226f rev. 0104 com HID 01. Nada foi alterado.'
+    [[ $total == 1 && ${#nos[@]} == 1 ]] || falha "É necessário um único dispositivo $marca 320f:$id rev. 0104 com HID 01. Nada foi alterado."
     no=${nos[0]}
 }
-buscar_receptor_m999
+buscar_usb_m999
 if [[ -r $no && -w $no ]]; then
-    echo 'Sua conta já tem acesso. Abra o diagnóstico e use F7.'
+    echo 'Sua conta já tem acesso.'
     exit 0
 fi
 command -v getfacl >/dev/null && command -v setfacl >/dev/null || falha 'Falta o pacote acl (getfacl e setfacl).'
 command -v sudo >/dev/null || falha 'sudo indisponível. Não execute o app como administrador.'
+if grep -Eq '^NoNewPrivs:[[:space:]]*1$' /proc/self/status; then
+    echo 'Este terminal bloqueia o sudo. Abra o Konsole pelo menu do KDE e execute o comando abaixo.' >&2
+    printf 'bash %q' "$(readlink -e -- "$0")" >&2
+    if [[ $id == 22a4 ]]; then printf ' --cabo' >&2; fi
+    printf '\n' >&2
+    exit 1
+fi
 validar_acl_m999() {
     local lista
     lista=$(getfacl -cpn -- "$no") || falha 'Não foi possível conferir as permissões.'
@@ -55,17 +70,17 @@ validar_acl_m999() {
     fi
 }
 validar_acl_m999
-echo "Receptor Telink 320f:226f • HID 01 • $no"
-echo 'Até retirar o receptor USB, os programas da sua conta poderão ler e escrever'
-echo 'nessa interface, que também declara funções de teclado. Só prossiga se for'
-echo 'o receptor do seu M999 Ultra. Não troque o dispositivo durante o procedimento.'
+echo "M999 • $tipo • $marca 320f:$id • HID 01 • $no"
+echo 'Até desconectar o USB, os programas da sua conta poderão ler e escrever nessa interface.'
+if [[ $id == 226f ]]; then echo 'O receptor também declara funções de teclado nessa interface.'; fi
+echo 'Só prossiga se for o seu M999 Ultra. Não troque o dispositivo durante o procedimento.'
 read -r -p 'Para autorizar, digite M999 e pressione Enter: ' confirmar
 [[ $confirmar == M999 ]] || falha 'Cancelado. Nada foi alterado.'
 anterior="$conexao"
 sudo -v
-buscar_receptor_m999
+buscar_usb_m999
 [[ $conexao == "$anterior" ]] || falha 'A conexão mudou. Nenhum acesso foi concedido.'
 validar_acl_m999
 sudo /usr/bin/setfacl -m "u:$EUID:rw-" -- "$no"
-[[ -r $no && -w $no ]] || falha 'Não foi possível conferir o acesso. Retire e recoloque o receptor.'
-echo 'Permissão aplicada. Use F7 no diagnóstico. Ao terminar, retire e recoloque o receptor para encerrar o acesso.'
+[[ -r $no && -w $no ]] || falha 'Não foi possível conferir o acesso. Retire e recoloque o USB.'
+echo 'Permissão aplicada. Ao terminar, desconecte o USB para encerrar o acesso.'

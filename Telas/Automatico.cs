@@ -153,8 +153,8 @@ public partial class MainWindow
     void PermitirAutomatico(DispositivoUsb alvo)
     {
         var painel = Dialog(T("Auto-save to mouse", "Gravação automática no mouse"), 640, 370);
-        confirmandoReceptor = alvo;
-        modalCleanup = () => confirmandoReceptor = null;
+        confirmandoUsb = alvo;
+        modalCleanup = () => confirmandoUsb = null;
         Put(painel, $"M999 Ultra    •    2.4 GHz    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
         Put(painel, T("First we read the mouse. Only subsequent edits to this profile are sent.",
             "Primeiro vamos ler o mouse. Só as próximas edições deste perfil serão enviadas."), 24, 86, 593, 24);
@@ -196,7 +196,8 @@ public partial class MainWindow
         var copia = incluir == true ? BancoEnviado.Buscar(store.DirectoryPath, dados) : null;
         void Usar(BancoEnviado? fonte)
         {
-            if (!observando || !Usb.Marcado(alvo) || !HidLinux.MesmoReceptor(alvo, Usb.Visiveis)) return;
+            if (!observando || !Usb.Marcado(alvo) || !HidLinux.MesmoAlvoDeLeitura(alvo, Usb.Visiveis) ||
+                (incluir.HasValue && !HidLinux.ReceptorApto(alvo))) return;
             var lido = fonte?.Associar(P) ?? dados.Carregar(P);
             if (!Store.Export(P).AsSpan().SequenceEqual(Store.Export(lido)))
             {
@@ -229,8 +230,8 @@ public partial class MainWindow
         }
 
         var painel = Dialog(T("Linked macros", "Macros vinculadas"), 626, 247);
-        confirmandoReceptor = alvo;
-        modalCleanup = () => confirmandoReceptor = null;
+        confirmandoUsb = alvo;
+        modalCleanup = () => confirmandoUsb = null;
         Put(painel, T("The links match this computer's last transfer.",
             "Os vínculos coincidem com o último envio deste computador."), 22, 57, 577, 24);
         ToolTip.SetTip(Put(painel, copia.Nomes, 22, 88, 577, 25, 14), copia.Nomes);

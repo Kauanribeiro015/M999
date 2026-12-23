@@ -204,8 +204,10 @@ try
     Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
           Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
           "prévia usa arquivos diferentes da versão estável");
+    TestesConexao.TestarMenuMacro(global, dir, Check);
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);
+    TestesConexao.TestarPerfilCabo(global, dir, Check);
     TestesConexao.TestarDpiAposTroca(global, Check);
     TestesConexao.TestarDesempenho24(global, Check);
     TestesConexao.TestarInicioAutomatico(global, dir, Check);
@@ -351,6 +353,9 @@ try
     Check(!bts.GetVisualDescendants().OfType<Button>().Single(b =>
         Avalonia.Automation.AutomationProperties.GetName(b) == "Record in this window").IsEnabled,
         "gravação aguarda uma macro selecionada");
+    Check(bts.GetVisualDescendants().OfType<TextBox>().Single(t =>
+        Avalonia.Automation.AutomationProperties.GetName(t) == "Fixed delay (ms)") is { Text: "50", IsEnabled: false },
+        "tempo fixo do perfil permanece visível antes de criar a macro");
     Tab(2);
     Foto("04-DPI");
     Tab(3);
@@ -453,6 +458,7 @@ try
     KeyTap(Key.B);
     Click(658, 407);
     Check(macro.Steps.Count == 5 && macro.Steps[1].Key == "A" && macro.Steps[4].Event == Stroke.Up, "gravação A/B");
+    KeyTap(Key.F8);
     Click(758, 147);
     Check(Modal(), "adicionar tecla");
     Field().Text = "V";
@@ -473,6 +479,7 @@ try
     Thread.Sleep(420);
     Flush();
     Check(macro.Steps.Count == 6, "simular sequência");
+    KeyTap(Key.F8);
     Tab(0);
     Click(656, 266);
     Click(502, 469);

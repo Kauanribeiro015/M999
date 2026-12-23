@@ -6,7 +6,8 @@ public static partial class HidLinux
 {
     internal static PerfilMouse LerPerfil(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
         CancellationToken cancelar, Func<byte[], byte[]?>? teste = null) =>
-        ComReceptor(alvo, origem, listar, cancelar, teste, protocolo => protocolo.Ler());
+        CaboApto(alvo) ? LerPorCabo(alvo, origem, listar, cancelar, teste) :
+            ComReceptor(alvo, origem, listar, cancelar, teste, protocolo => protocolo.Ler());
 
     internal static PerfilMouse AplicarPerfil(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
         CancellationToken cancelar, Aplicacao pedido, Func<byte[], byte[]?>? teste = null) =>
@@ -65,7 +66,7 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
         int minimo = comando switch { 0xaa => 9, 3 or 5 or 7 or 8 => 8 + tamanho, _ => 8 };
         if (resposta == null || resposta.Length < minimo || resposta.Length > 64 || resposta[7] != 0 ||
             !resposta.AsSpan(0, 7).SequenceEqual(pedido.AsSpan(0, 7)))
-            throw new IOException("O receptor não confirmou a operação. Mova o mouse e leia os ajustes novamente.");
+            throw new IOException("O mouse não confirmou a operação. Mova o mouse e leia os ajustes novamente.");
         return resposta[8..minimo];
     }
 
@@ -86,6 +87,15 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
     internal PerfilMouse Ler()
     {
         Acordado();
+        var perfil = LerDados();
+        Acordado();
+        return perfil;
+    }
+
+    // O estado do rádio (AA) só se aplica ao receptor. Os dois caminhos
+    // conferem a identificação, o sensor e os botões de fábrica antes do perfil.
+    internal PerfilMouse LerDados()
+    {
         var baseUsb = LerBlocos(3, 24);
         if (BinaryPrimitives.ReadUInt16LittleEndian(baseUsb) != 0x55aa || baseUsb[5] != 42 ||
             baseUsb[6] != 24 || baseUsb[7] != 21 || BinaryPrimitives.ReadUInt16LittleEndian(baseUsb.AsSpan(9)) != 0x70 ||
@@ -93,7 +103,6 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
             throw new InvalidDataException("O modelo, o sensor ou o perfil do mouse não é compatível.");
         var perfil = LerBlocos(5, PerfilMouse.Tamanho);
         var teclas = LerBlocos(8, PerfilMouse.Tabela);
-        Acordado();
         return new(perfil, teclas);
     }
 

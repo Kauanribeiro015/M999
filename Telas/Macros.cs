@@ -32,23 +32,15 @@ public partial class MainWindow
     int Vinculos(Sequence macro) => Enumerable.Range(0, 5)
         .Where(i => P.Keys[i].Type == Mode.Macro && P.Keys[i].Value == macro.Name).Sum(i => 1 << i);
 
-    void PlaceStep(Sequence m, Step entry, int index = -1)
+    void InserirPassos(Sequence macro, int posicao, List<Step> passos)
     {
-        if (index < 0 && m.Steps.Count >= Store.MaxSteps)
+        if (passos.Count == 0) return;
+        if (macro.Steps.Count + passos.Count > Store.MaxSteps)
             throw new InvalidDataException("Limite de 300 ações por macro.");
-        Store.Validate(new Sequence { Steps = [entry] });
-        if (index < 0)
-        {
-            m.Steps.Add(entry);
-            rowIndex = m.Steps.Count - 1;
-        }
-        else
-        {
-            m.Steps[index] = entry;
-            rowIndex = index;
-        }
-
-        Save(Parte.Botoes, Vinculos(m));
+        Store.Validate(new Sequence { Steps = passos });
+        macro.Steps.InsertRange(posicao, passos);
+        rowIndex = posicao + passos.Count - 1;
+        Save(Parte.Botoes, Vinculos(macro));
         Draw();
     }
 
@@ -61,6 +53,7 @@ public partial class MainWindow
         var panel = Pane();
         bool executar = Data.Real && macro?.Steps.Count > 0;
         var pageStatus = Put(panel, "", 210, 1, executar ? 310 : 454, 23, 12);
+        pageStatus.Classes.Add("linux");
         if (executar)
             At(panel, Btn(T("Run on Linux", "Executar no Linux"), () => Guard(() => ReverMacro(macro!))),
                 602, 1, 142, 22).Classes.Add("linux");
@@ -125,7 +118,7 @@ public partial class MainWindow
             {
                 if (!int.TryParse(distance.Text, out int d) || d is < 1 or > 255)
                     throw new InvalidDataException("Movimento permitido de 1 a 255.");
-                PlaceStep(m, new Step(d.ToString(), kind, p.Fixed ? p.Interval : 0));
+                InserirPassos(m, m.Steps.Count, [new(d.ToString(), kind, p.Fixed ? p.Interval : 0)]);
             }));
             At(panel, move, 15, y, 128, 30);
             move.IsEnabled = distance.IsEnabled = macro != null;
@@ -211,13 +204,16 @@ public partial class MainWindow
                     e.Handled = true;
                 }
             };
-            pageStatus.Text = T("Double-click a row to edit it.", "Clique duas vezes na linha para editar.");
+            ConfigurarMenuMacro(rows, macro);
+            pageStatus.Text = T("Right-click a row for more options.", "Clique com o botão direito em uma linha.");
         }
 
         At(panel, Rule(Brush.Parse("#242424")), 205, 444, 542, 30);
-        At(panel, IconButton(T("Record in this window", "Gravar nesta janela"), "macro/rec_normal", () => Need(Record)), 205, 444, 50, 30)
+        At(panel, IconButton(T("Record in this window", "Gravar nesta janela"), "macro/rec_normal",
+            () => Need(m => Record(m, m.Steps.Count, TempoGravacao.Perfil))), 205, 444, 50, 30)
             .IsEnabled = macro != null;
-        var interval = At(panel, Input(macro == null ? "" : p.Interval.ToString(), 5, true), 411, 445, 55, 28);
+        var interval = At(panel, Input(p.Interval.ToString(), 5, true), 411, 445, 55, 28);
+        AutomationProperties.SetName(interval, T("Fixed delay (ms)", "Tempo fixo (ms)"));
         interval.Classes.Add("macroValue");
         void IntervalCommit()
         {
@@ -324,6 +320,7 @@ public partial class MainWindow
                 StopPreview();
                 EditStep(macro, -1);
             }), 528, 1, 29, 22);
+            add.Classes.Add("linux");
             ToolTip.SetTip(add, T("Insert a step", "Inserir ação"));
             var play = Btn("▶", () =>
             {
@@ -334,7 +331,7 @@ public partial class MainWindow
             });
             play.Name = "Play";
             ToolTip.SetTip(play, T("Preview / stop", "Simular / parar"));
-            At(panel, play, 564, 1, 30, 22);
+            At(panel, play, 564, 1, 30, 22).Classes.Add("linux");
             play.IsEnabled = macro.Steps.Count > 0;
         }
     }
@@ -415,7 +412,16 @@ public partial class MainWindow
             if (!int.TryParse(delay.Text, out int ms) || ms is < 0 or > 60000)
                 throw new InvalidDataException("0 – 60000 ms");
             var step = new Step(name.Text?.Trim() ?? "", kind, ms);
-            PlaceStep(macro, step, at);
+            if (at < 0)
+                InserirPassos(macro, macro.Steps.Count, [step]);
+            else
+            {
+                Store.Validate(new Sequence { Steps = [step] });
+                macro.Steps[at] = step;
+                rowIndex = at;
+                Save(Parte.Botoes, Vinculos(macro));
+                Draw();
+            }
             EndDialog();
         });
         At(panel, Btn(T("Cancel", "Cancelar"), EndDialog), 215, 191, 110, 32);
@@ -423,7 +429,7 @@ public partial class MainWindow
     }
 
     // Só esta caixa focada recebe teclas. Não há captura global.
-    void Record(Sequence macro)
+    void Record(Sequence macro, int posicao, TempoGravacao tempo)
     {
         var panel = Dialog(T("Record macro", "Gravar macro"), 540, 270);
         Put(panel, T("Only keys typed in the field below will be captured.", "Apenas as teclas digitadas no campo abaixo serão gravadas."), 20, 58, 496, 26);
@@ -447,7 +453,12 @@ public partial class MainWindow
 
             if (down ? !pressed.Add(e.Key) : !pressed.Remove(e.Key))
                 return;
-            int delay = P.Fixed ? P.Interval : pending.Count == 0 ? 0 : (int)Math.Min(60000, watch.ElapsedMilliseconds);
+            int delay = tempo switch
+            {
+                TempoGravacao.SemEspera => 0,
+                TempoGravacao.Perfil when P.Fixed => P.Interval,
+                _ => pending.Count == 0 ? 0 : (int)Math.Min(60000, watch.ElapsedMilliseconds)
+            };
             watch.Restart();
             var step = new Step(e.Key.ToString(), down ? Stroke.Down : Stroke.Up, delay);
             pending.Add(step);
@@ -468,10 +479,7 @@ public partial class MainWindow
         At(panel, Btn(T("Stop and add", "Parar e inserir"), () =>
         {
             EndDialog();
-            macro.Steps.AddRange(pending);
-            rowIndex = macro.Steps.Count - 1;
-            Draw();
-            Save(Parte.Botoes, Vinculos(macro));
+            Guard(() => InserirPassos(macro, posicao, pending));
         }), 344, 209, 173, 35);
         Dispatcher.UIThread.Post(() => field.Focus());
     }

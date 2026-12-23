@@ -1,12 +1,14 @@
 # King Ultra M999 • 3.0 Preview 4
 
-Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux. A janela de 1000 × 640 mantém as quatro abas do driver de Windows. Veja o [guia de uso e instalação](LEIA-ME.txt) para testar a versão portátil no CachyOS.
+Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux, desenvolvido e testado no CachyOS com KDE. O aplicativo da Redragon para Windows é a referência para o visual e o comportamento das quatro abas. O M999 usa o hidraw do Linux para acessar o receptor e ler os ajustes por cabo USB. Veja o [guia de uso e instalação](LEIA-ME.txt).
 
 ![Janela principal com a gravação em segundo plano](Previews/M999-Principal.png)
 
 A captura de abertura usa um dispositivo de teste. A seção de DPI inclui também duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
 
 ## Novidades da Preview 4
+
+O M999 também lê os ajustes [pelo cabo USB](#ler-os-ajustes-pelo-cabo-usb). A gravação manual e automática e a consulta de bateria com F7 usam o receptor de 2,4 GHz.
 
 Pressione **F8** e passe o ponteiro sobre **No mouse**, abaixo de **Aplicar no mouse**. A dica mostra o horário da última leitura, o nível de DPI ativo, a taxa USB, a suspensão, o intervalo de clique, a luz e os botões laterais. Ela usa a resposta já conferida do receptor, mesmo se o perfil local tiver outros valores. Abrir a dica não envia comandos.
 
@@ -62,7 +64,7 @@ A interface reproduz as quatro abas e os menus observados diretamente no Redrago
 | Aba | O que conferir |
 | --- | --- |
 | [Botões](Previews/01-Botoes.png) | Passe o ponteiro sobre o desenho para ver a atribuição. Clique no botão desejado, escolha a função e salve no disquete. **Função padrão** restaura a ação original desse botão. |
-| [Macros](Previews/03-Macros.png) | Crie uma macro com **+** para habilitar a gravação e os movimentos. Tecla, ação e espera ocupam três colunas iguais. Com uma macro selecionada, os controles de inserir e simular ficam acima da tabela. |
+| [Macros](Previews/03-Macros.png) | Crie uma macro com **+**. Use **REC** ou clique com o botão direito na tabela para inserir ações. A inserção manual e a prévia acima da tabela ficam no **F8**. |
 | [Outros ajustes](Previews/04-DPI.png) | Perfis novos ou restaurados começam em 800 DPI, com os níveis 400, 800, 1600, 2400 e 3200. Os perfis salvos preservam seus valores. |
 | [Desempenho](Previews/05-Desempenho.png) | O intervalo inicial do clique é 8 ms. O menu de iluminação apresenta Fixa, Respiração e Desligada, nessa ordem. |
 
@@ -87,9 +89,9 @@ O editor e o protocolo trabalham de 100 a [45.000 DPI](https://novo.redragon.com
 
 A comparação incluiu as quatro abas, a engrenagem, os seletores de desempenho e os submenus de botões da versão Windows. Os campos e limites foram conferidos também nos arquivos locais de interface. A versão Linux usa Verdana quando disponível e Inter como alternativa. Os perfis exportados usam o JSON deste projeto. Não há dependência do executável do Windows.
 
-## Continuar o projeto no Windows e no CachyOS
+## Desenvolver e executar no CachyOS
 
-A versão em desenvolvimento está na branch **`codex/interface-m999-windows`**. Se o projeto já estiver no Windows, selecione essa branch em **Current branch** no GitHub Desktop e use **Fetch origin** e **Pull origin**. Pelo terminal, com as edições locais já salvas em commit, use a pasta do repositório e execute
+A branch de desenvolvimento se chama **`codex/interface-m999-windows`** pela referência visual. Todo o desenvolvimento pode ser feito no Linux. Para atualizar uma cópia existente, com as edições locais já salvas em commit, abra um terminal na pasta do repositório e execute
 
 ```sh
 git fetch origin
@@ -104,15 +106,15 @@ git clone --branch codex/interface-m999-windows https://github.com/Kauanribeiro0
 cd M999
 ```
 
-Abra no Codex a pasta que contém `M999.csproj`. O arquivo [AGENTS.md](AGENTS.md) registra os testes e o estado do projeto. Para compilar, instale o SDK .NET 10 e execute os comandos a seguir no PowerShell ou no terminal do CachyOS.
+Abra no Codex a pasta que contém `M999.csproj`. O arquivo [AGENTS.md](AGENTS.md) registra os testes e o estado do projeto. Para compilar e executar no CachyOS, instale o SDK .NET 10. Encerre uma eventual cópia aberta na bandeja para iniciar a versão compilada.
 
 ```sh
 dotnet restore Tests/Tests.csproj
 dotnet build Tests/Tests.csproj --no-restore
-dotnet run --project M999.csproj -- --simulador
+dotnet run --no-build --project M999.csproj -- --real
 ```
 
-No Windows, use o simulador para trabalhar na interface. A comunicação com o mouse pelo receptor foi implementada para Linux x86-64. No CachyOS, use `dotnet run --project M999.csproj -- --real` para conferir o hardware.
+O modo real usa o receptor ou o cabo no Linux x86-64. Para testar a interface sem acessar o mouse, o comando `dotnet run --project M999.csproj -- --simulador` funciona no Linux e também no Windows.
 
 **Ao trocar de computador**, salve e envie suas mudanças com um commit e um push. No outro computador, atualize a cópia com `git pull --ff-only` antes de editar. No GitHub Desktop, use **Commit** na sua branch, **Push origin** e, ao mudar de máquina, **Fetch origin** e **Pull origin**. O histórico de conversas e os perfis pessoais do mouse ficam separados do código.
 
@@ -133,6 +135,18 @@ No Windows, use o simulador para trabalhar na interface. A comunicação com o m
 | Base sem receptor, vazia ou com o mouse | Sem novo código nos testes | A carga e a iluminação observadas fisicamente não bastam para identificar um dispositivo USB independente |
 
 O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilhados. Um nome genérico exige que o usuário confirme aquele dispositivo. Um receptor presente também pode pertencer a um mouse adormecido ou desligado. O aplicativo preserva os perfis no PC. Não há atualização de firmware, pareamento ou comunicação direta por Bluetooth.
+
+## Ler os ajustes pelo cabo USB
+
+1. Desconecte o receptor do computador. Ligue o cabo de dados diretamente ao M999.
+2. Na janela principal, pressione **F8 → Ler do mouse**. Confira a porta e a identificação EVISION. Se for seu M999, marque a caixa e confirme.
+3. Se faltar acesso, abra o Konsole pelo menu do KDE e execute `bash Linux/permitir-receptor.sh --cabo` na raiz do projeto ou `./permitir-receptor.sh --cabo` na pasta do pacote. Consulte as [permissões](#permissão-temporária) e tente ler novamente.
+
+O app só carrega os ajustes quando as duas leituras coincidem. O perfil local anterior é preservado. O painel mostra **USB • Somente leitura** e as novas edições ficam no computador. Para gravar, volte ao receptor e revise as alterações. O cabo precisa de confirmação a cada conexão.
+
+![Exemplo com o cabo simulado e as ferramentas do F8 visíveis](Previews/M999-Cabo.png)
+
+No CachyOS, o M999 físico EVISION `320f:22a4`, revisão 0104, respondeu pela interface 01. As duas leituras de 87 bytes de perfil e 126 de botões coincidiram com a última leitura em 2,4 GHz. O nível 2 estava ativo com 800 DPI, 1000 Hz e intervalo de clique de 8 ms. Os ajustes compatíveis também coincidiram com o perfil padrão importado do programa da Redragon. Essa verificação não consultou a bateria nem alterou o mouse.
 
 ## Revisão manual de ajustes
 
@@ -184,6 +198,8 @@ No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de m
 
 ### Salvar e editar macros
 
+- **[Menu da tabela](Previews/M999-Macro-Menu.png)** — Clique com o botão direito numa linha. **Gravar antes** e **Gravar depois** inserem as teclas na posição escolhida. **Gravar** mede os intervalos e **Ignorar espera** usa zero. O botão **REC** continua usando a opção de tempo fixo do perfil. A gravação recebe apenas teclas digitadas no campo da janela.
+- **Inserir ação do mouse** — Escolha um dos cinco botões e a ação de pressionar, soltar ou clicar. O passo entra depois da linha escolhida. Na tabela vazia, ele inicia a sequência. Use **Editar** ou dê dois cliques na linha para mudar a ação ou a espera.
 - **Exemplo** — Na aba **Macros**, importe [Movimento-M999.json](Exemplos/Movimento-M999.json) ou crie uma sequência com **+**. O exemplo move 80 unidades à direita e de volta com uma pausa de 480 ms. Confira as ações antes de atribuí-las.
 - **Envio automático** — Habilite a opção de macros ao iniciar a sessão. Em **Botões**, escolha um botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Edições válidas das sequências vinculadas também atualizam o dispositivo. Sequências sem atribuição ficam no computador.
 - **Envio manual** — Em **F8 → Aplicar no mouse**, marque juntos os botões que devem usar macros. Aceite a substituição do banco somente quando conhecer a origem das sequências. Uma função desconhecida ou uma macro fora dos cinco botões protege o banco contra substituição.
@@ -206,7 +222,7 @@ O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Event
 
 ### Recursos locais e desempenho
 
-- Em **Macros**, o triângulo faz a prévia. **F8 → Executar no Linux** exibe os passos e pede confirmação para uma reprodução local. Confira toda a sequência antes de iniciar. Há três segundos para trocar de janela. A reprodução envia teclas e movimentos à sessão ativa e para ao voltar ao M999. Usa `libevdev.so.2` e a permissão existente em `/dev/uinput`. Não há captura global. A suíte testa os eventos em memória.
+- Em **Macros**, pressione **F8** para ver o triângulo de prévia e o botão de inserção manual. **Executar no Linux** exibe os passos e pede confirmação para uma reprodução local. Confira toda a sequência antes de iniciar. Há três segundos para trocar de janela. A reprodução envia teclas e movimentos à sessão ativa e para ao voltar ao M999. Usa `libevdev.so.2` e a permissão existente em `/dev/uinput`. Não há captura global. A suíte testa os eventos em memória.
 - Em **Outros ajustes**, o botão do ponteiro chama `kcmshell6 kcm_mouse` no modo real. No simulador, ele continua editando o perfil local.
 - Em **Desempenho**, os tempos de suspensão de Bluetooth e 2,4 GHz são campos do perfil lido pelo receptor.
 
@@ -240,9 +256,9 @@ A exportação mantém o formato `m999-diagnostico-usb-v2`. O campo opcional `ba
 
 O Linux pode deixar visível o descritor em `/sys` e negar acesso ao arquivo correspondente em `/dev`. O diagnóstico exibe essas duas informações separadamente. A detecção passiva funciona sem elevação de privilégios.
 
-Se necessário, leia [Linux/permitir-receptor.sh](Linux/permitir-receptor.sh) e rode o script como usuário comum. Ele verifica se existe um único receptor Telink compatível e seleciona a interface 01. Depois de digitar M999 e autorizar o sudo, o utilitário [setfacl](https://man.archlinux.org/man/setfacl.1.en) concede leitura e escrita à conta atual naquele nó. O script interrompe o processo se já existirem permissões específicas. Requer os utilitários de acl e sudo.
+Se necessário, leia [Linux/permitir-receptor.sh](Linux/permitir-receptor.sh) e rode o script como usuário comum. Sem argumentos ele procura um único receptor Telink compatível. Com `--cabo`, procura um único M999 EVISION por cabo. O script recusa os dois modos conectados ao mesmo tempo. Depois de digitar M999 e autorizar o sudo, o utilitário [setfacl](https://man.archlinux.org/man/setfacl.1.en) concede leitura e escrita à conta atual somente no nó da interface 01. O script preserva permissões específicas já existentes. Requer os utilitários de acl e sudo.
 
-**A permissão vale para todos os processos da sua conta.** A interface também declara funções de teclado. O aplicativo ignora relatórios alheios à consulta e não salva os pacotes recebidos. Ao terminar, retire e recoloque fisicamente o receptor para encerrar a permissão temporária. Fechar o app ou desligar só o mouse mantém o receptor conectado. O instalador não aplica permissões nem instala regras de sistema. Nunca execute M999 com sudo.
+**A permissão vale para todos os processos da sua conta.** No receptor, a interface também declara funções de teclado. O aplicativo ignora relatórios alheios à consulta e não salva os pacotes recebidos. Desconecte o cabo ou o receptor autorizado para encerrar a permissão temporária. Fechar o app ou desligar só o mouse mantém o receptor conectado. O instalador não aplica permissões nem instala regras de sistema. Nunca execute M999 com sudo.
 
 ## Referências técnicas
 
@@ -258,6 +274,7 @@ O protocolo experimental usa as observações do projeto independente [Wireless 
 | [Usb/SessaoUsb.cs](Usb/SessaoUsb.cs) | Compartilhar as leituras assíncronas com as janelas e a bandeja. |
 | [Telas/ConexaoReal.cs](Telas/ConexaoReal.cs) | Atualizar a tela e o estado da bateria sem perder a aba aberta. |
 | [Linux/PerfilReceptor.cs](Linux/PerfilReceptor.cs) | Validar o modelo, ler os blocos do perfil e conferir as gravações. |
+| [Linux/PerfilCabo.cs](Linux/PerfilCabo.cs) | Conferir o cabo direto e aceitar somente duas leituras idênticas de ajustes. |
 | [Core/PerfilMouse.cs](Core/PerfilMouse.cs) | Converter os campos e preservar os dados fora da seleção. |
 | [Core/ComandosMouse.cs](Core/ComandosMouse.cs) | Interpretar as funções de três bytes dos botões. |
 | [Core/MacrosMouse.cs](Core/MacrosMouse.cs) | Validar eventos e montar o banco das macros escolhidas. |
@@ -302,6 +319,8 @@ bash Linux/publicar.sh
 ```
 
 As variáveis opcionais `M999_TESTE_RADIO` e `M999_TESTE_CABO` aceitam os dois relatórios de referência da Preview 2, gerados sem acesso HID ou bateria publicada pelo Linux. A variável `M999_TESTE_RADIO` também aceita um relatório da Preview 3 com uma consulta do receptor na primeira etapa. A suíte verifica a confirmação, o percentual, o estado de recarga e o horário. Cada arquivo acrescenta três verificações. Os relatórios pessoais ficam fora do pacote.
+
+Para testar a importação do perfil padrão da Redragon, defina `M999_TESTE_PADRAO_WINDOWS` com o caminho para o arquivo original `DefaultData/Mouse.json` do M999. A suíte compara os ajustes com o exemplo em memória e verifica a preservação dos 213 bytes ao convertê-los. O arquivo do fabricante é opcional e fica fora do repositório.
 
 A suíte também aceita um relatório de um aparelho incompatível para testar o filtro. Defina a variável `M999_TESTE_EXCLUIDO` com o caminho de um relatório contendo uma etapa e execute os testes. Essa amostra é opcional e não acompanha o projeto.
 

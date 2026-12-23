@@ -76,8 +76,10 @@ public sealed class SessaoUsb
     {
         if (pedido != null) throw new InvalidOperationException("Aguarde a operação atual.");
         var origem = Monitor.Origem(d);
-        if (origem != Vinculo.PeloUsuario || !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
-            throw new InvalidOperationException("Confirme novamente o receptor USB.");
+        if (origem != Vinculo.PeloUsuario || !HidLinux.MesmoAlvoDeLeitura(d, Monitor.Visiveis))
+            throw new InvalidOperationException("Confirme novamente a conexão USB.");
+        if (aplicar != null && !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
+            throw new InvalidOperationException("A gravação exige o receptor de 2,4 GHz.");
         using var fonte = CancellationTokenSource.CreateLinkedTokenSource(janela);
         pedido = fonte;
         try
@@ -86,7 +88,7 @@ public sealed class SessaoUsb
                 ? HidLinux.LerPerfil(d, origem, ler, fonte.Token, TesteDePerfil)
                 : HidLinux.AplicarPerfil(d, origem, ler, fonte.Token, aplicar, TesteDePerfil));
             fonte.Token.ThrowIfCancellationRequested();
-            if (!Monitor.Marcado(d) || !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
+            if (!Monitor.Marcado(d) || !HidLinux.MesmoAlvoDeLeitura(d, Monitor.Visiveis))
                 throw new IOException("A conexão mudou durante a operação.");
             return perfil;
         }
@@ -132,7 +134,7 @@ public sealed class SessaoUsb
             var anterior = Monitor.Ativo;
             Monitor.Atualizar(dados);
             if (pedido != null && (anterior == null || !Monitor.Marcado(anterior) ||
-                !HidLinux.MesmoReceptor(anterior, dados)))
+                !HidLinux.MesmoAlvoDeLeitura(anterior, dados)))
                 pedido.Cancel();
         }
         catch (Exception ex)when (ex is IOException or UnauthorizedAccessException)
