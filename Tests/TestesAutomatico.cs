@@ -28,16 +28,16 @@ static class TestesAutomatico
 
         check(!fila.Pendente && fila.Preparar(pasta) == null && m.Escritas == 0, "auto • iniciar com leitura não grava");
         p.Dpi[1] = 850;
-        fila.Editar(Parte.Dpi);
+        fila.Editar(Parte.Dpi, ajuste: mouse => mouse.Dpi[1] = 850);
         p.Dpi[1] = 900;
-        fila.Editar(Parte.Dpi);
+        fila.Editar(Parte.Dpi, ajuste: mouse => mouse.Dpi[1] = 900);
         p.Rate = 500; // Uma alteração não confirmada não entra no grupo DPI.
         Aplicar();
         check(m.Escritas == 6 && fila.Leitura.Carregar(p).Dpi[1] == 900 && m.Dados[11] == 3,
             "auto • edições rápidas viram uma gravação da última versão confirmada");
         fila.Editar(Parte.Taxa);
         p.Debounce = 12;
-        fila.Editar(Parte.Desempenho);
+        fila.Editar(Parte.Desempenho, ajuste: mouse => mouse.Debounce = 12);
         Aplicar();
         check(m.Escritas == 12 && m.Dados[11] == 2 && fila.Leitura.Carregar(p).Debounce == 12,
             "auto • uma gravação combina taxa e desempenho");
@@ -155,7 +155,7 @@ static class TestesAutomatico
         Recusar(() => fila.Preparar(pasta), "auto • edição incompleta permanece no computador");
         p.Macros[1].Steps.RemoveAt(2);
         p.Dpi[1] = 950;
-        fila.Editar(Parte.Dpi);
+        fila.Editar(Parte.Dpi, ajuste: mouse => mouse.Dpi[1] = 950);
         m.Dados[12] = 2;
         Recusar(Aplicar, "auto • mudança externa cancela o envio");
         check(m.Escritas == 0, "auto • conflito nunca substitui o estado externo");

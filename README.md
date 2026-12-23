@@ -25,6 +25,10 @@ Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dorm
 
 Com **Ativar gravação ao conectar** configurado, basta ligar o mouse em **2,4 GHz** e manter o receptor na porta vinculada. Edite os ajustes diretamente nas abas. O app grava as mudanças em segundo plano, inclusive se você minimizar a janela com uma edição pendente. Para acompanhar ou pausar o envio, pressione **F8**. Pressione de novo para esconder as ferramentas e continuar gravando.
 
+Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para mudar o valor, digite o número e pressione **Enter** ou solte a barra. A bolinha habilita ou desabilita o nível. O painel **F8 → No mouse** mostra o DPI e a taxa USB da última leitura confirmada durante a gravação automática.
+
+Com a sessão iniciada pela porta vinculada, trocar ou importar um perfil mantém a gravação ativa. O app descarta a fila do perfil anterior e só envia os ajustes que você editar ou selecionar a partir daí. Abrir um perfil com outros valores de DPI não altera a sensibilidade.
+
 Para ativar manualmente, conecte o receptor ao PC ou à base, desconecte o cabo de dados direto do mouse e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**. Esse botão aparece com um único receptor compatível.
 
 1. Sem o vínculo permanente, confira a porta e confirme que o receptor é seu a cada sessão. O código USB também aparece em outros produtos.
@@ -34,7 +38,7 @@ Para ativar manualmente, conecte o receptor ao PC ou à base, desconecte o cabo 
 
 ![Confirmação da gravação automática](Previews/M999-Ativar.png)
 
-**Pausar** conserva as próximas edições no computador. Trocar de perfil ou de conexão, abrir uma leitura manual do perfil ou fechar o aplicativo termina a sessão automática. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
+**Pausar** conserva as próximas edições no computador, mesmo se você trocar de perfil. A sessão ativada manualmente termina ao trocar de perfil. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra qualquer sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
 
 ![Ferramentas do F8 com gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
 
@@ -149,7 +153,9 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 **Teste de retenção de macro na revisão 0104** — Com o aplicativo da Redragon fechado, o mesmo protocolo enviou uma sequência de dois movimentos ao botão Voltar, em modo de contagem com uma repetição. O dispositivo confirmou os blocos de 24 e 6 bytes e a atribuição `71 00 01`. A pessoa que fez o teste confirmou que o ponteiro se moveu à direita e voltou tanto antes quanto depois de desligar o mouse por dez segundos e religá-lo. Nenhum aplicativo de reprodução estava aberto. Duas leituras confirmaram o vínculo depois de religar. Após restaurar Voltar, os 213 bytes conferiram com a cópia. A sequência permaneceu inativa no banco.
 
-No CachyOS, uma janela renderizada fora da tela usou a gravação automática com o receptor físico. A troca de 800 para 1600 DPI alterou apenas o nível ativo. O retorno a 800 DPI restaurou os 213 bytes de perfil e botões. A retenção da macro vale para o teste descrito acima. As outras modalidades de execução e a edição de macros ativas foram testadas em simulação. A iluminação e os atalhos ainda precisam de verificação física.
+**Gravação automática no CachyOS** — Uma janela renderizada fora da tela usou o receptor físico. No primeiro teste, a troca de 800 para 1600 DPI alterou apenas o nível ativo. No segundo, o app abriu um perfil local diferente sem alterar o mouse. Depois da troca de perfil, digitar 1600 em **Dpi2** e confirmar com **Enter** alterou somente os dois bytes desse valor. A releitura confirmou 1600 DPI a 1000 Hz. Digitar 800 de novo restaurou os 213 bytes do perfil e dos botões.
+
+A retenção da macro vale para o teste descrito acima. As outras modalidades de execução e a edição de macros ativas foram testadas em simulação. A iluminação e os atalhos ainda precisam de verificação física.
 
 ### Salvar e editar macros
 

@@ -30,7 +30,7 @@ public partial class MainWindow
         if (Usb.Visiveis is not [var alvo] || ocupadoPerfil || consultandoBateria ||
             Modal.IsVisible || Choices.IsVisible || diagnostico != null || recording || automatico != null) return;
 
-        // Pausar, revogar a confirmação ou trocar de perfil vale para toda esta conexão.
+        // Pausar ou revogar a confirmação vale para toda esta conexão.
         var chave = MonitorUsb.Chave(alvo);
         if (chave == conexaoAtendida && (proximaLeitura == null || Usb.Agora() < proximaLeitura)) return;
         if (!sessao.Reconhece(alvo)) return;
@@ -261,15 +261,32 @@ public partial class MainWindow
         AtualizarEstadoPerfil();
     }
 
-    void Agendar(Parte partes, int botoes)
+    void Agendar(Parte partes, int botoes, Action<Profile>? ajuste)
     {
         if (automatico == null) return;
-        if (P != automatico.Perfil || !Data.Real || !observando)
+        if (!Data.Real || !observando)
         {
             PararAutomatico();
             return;
         }
-        automatico.Editar(partes, botoes);
+        if (P != automatico.Perfil)
+        {
+            // A autorização permanente pertence ao receptor. A sessão manual
+            // e a permissão de macros continuam limitadas ao perfil original.
+            if (!iniciouPelaPorta || !Data.AutoConnect || enviandoAuto ||
+                perfilLido is not { } leitura || !Usb.Marcado(leitura.Alvo) || !sessao.Reconhece(leitura.Alvo))
+            {
+                PararAutomatico();
+                return;
+            }
+            // Trocar, excluir ou importar um perfil não aplica seus valores.
+            // Descartar também a fila anterior para não misturar duas edições.
+            pausaEnvio.Stop();
+            automatico = new(P, leitura.Perfil, false, null);
+            AtualizarAutomatico();
+            return;
+        }
+        automatico.Editar(partes, botoes, ajuste);
         if (!automatico.Pendente) return;
         pausaEnvio.Stop();
         pausaEnvio.Start();

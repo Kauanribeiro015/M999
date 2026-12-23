@@ -14,15 +14,19 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     internal bool Pendente => destino != null;
     internal int Locais { get; private set; }
     Profile? destino;
+    Action<Profile>? ajustes;
     Parte grupos;
     int botoes;
 
-    internal void Editar(Parte partes, int selecao = 0)
+    internal void Editar(Parte partes, int selecao = 0, Action<Profile>? ajuste = null)
     {
         if (partes == Parte.Nenhuma) return;
         if (partes.HasFlag(Parte.Botoes) && selecao == 0) return;
+        if ((partes & (Parte.Dpi | Parte.Desempenho)) != 0 && ajuste == null)
+            throw new ArgumentException("Informe o controle alterado.", nameof(ajuste));
         grupos |= partes;
         botoes |= selecao;
+        ajustes += ajuste;
         destino = Store.Copy(Perfil);
     }
 
@@ -31,11 +35,24 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
         if (destino == null) return null;
         var p = destino;
         var itens = grupos;
+        var aplicar = ajustes;
         int selecao = botoes;
         destino = null;
+        ajustes = null;
         grupos = Parte.Nenhuma;
         botoes = 0;
         var antes = Leitura;
+        // A tabela do perfil selecionado pode divergir do mouse. Reproduza
+        // apenas os controles editados sobre a última leitura já conferida.
+        if (aplicar != null)
+        {
+            var alvo = antes.Carregar(new Profile());
+            aplicar(alvo);
+            alvo.Rate = p.Rate;
+            alvo.Keys = p.Keys;
+            alvo.Macros = p.Macros;
+            p = alvo;
+        }
         var partes = itens & antes.Diferencas(p) & ~Parte.Botoes;
         int marcar = 0;
         bool trocarBanco = false;

@@ -57,8 +57,10 @@ TESTE RÁPIDO NO CACHYOS
 
 GRAVAÇÃO AUTOMÁTICA
 
-Com o envio ativo, escolha o nível de DPI, digite o valor e aperte Enter
-ou solte a barra. Taxa USB, suspensão, intervalo de clique e luz também
+Em Outros ajustes, marque o quadrado ao lado do nível de DPI desejado.
+Digite o valor e aperte Enter ou solte a barra. F8 mostra em “No mouse”
+o DPI e a taxa USB da última leitura confirmada durante a sessão.
+Taxa USB, suspensão, intervalo de clique e luz também
 são enviados após a edição. Em Botões, escolha a função e clique no
 disquete. O app aguarda uma pausa de 650 ms, confere se o estado continua
 igual, cria cópias locais e relê o resultado. Você pode minimizar a janela
@@ -66,8 +68,13 @@ para a bandeja durante a gravação. Para conferir o andamento, use F8.
 Antes de desconectar, aguarde o fim de Gravando e conferindo…
 Para interromper o envio, clique em Pausar.
 
-Trocar ou importar um perfil, mudar de conexão, encerrar o aplicativo
-ou iniciar uma leitura manual de perfil encerra essa sessão. Se outra
+Na sessão iniciada pela porta vinculada, trocar ou importar um perfil
+mantém a gravação ativa. O app descarta a fila anterior e envia apenas
+os ajustes que você editar ou selecionar depois da troca. Se você
+clicar em Pausar, trocar de perfil mantém a pausa.
+
+Trocar de perfil encerra a sessão ativada manualmente. Mudar de conexão,
+fechar o app ou iniciar uma leitura manual encerra qualquer sessão. Se outra
 ferramenta alterar o mouse ou a gravação falhar, o automático para.
 Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
 Ao conectar outro receptor, o app descarta os envios pendentes.

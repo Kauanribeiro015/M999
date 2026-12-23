@@ -152,7 +152,7 @@ public partial class MainWindow : Window
             BeginMoveDrag(e);
     }
 
-    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0)
+    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0, Action<Profile>? ajuste = null)
     {
         if (writing)
             return;
@@ -160,7 +160,7 @@ public partial class MainWindow : Window
         try
         {
             store.Save();
-            Agendar(partes, botoes);
+            Agendar(partes, botoes, ajuste);
             AtualizarEstadoPerfil();
             StateSaved?.Invoke();
         }

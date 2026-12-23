@@ -204,6 +204,7 @@ try
           "prévia usa arquivos diferentes da versão estável");
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);
+    TestesConexao.TestarDpiAposTroca(global, Check);
     TestesConexao.TestarInicioAutomatico(global, dir, Check);
     TestesConexao.TestarAutomatico(global, dir, Check);
     TestesConexao.TestarPerfil(global, dir, Check);

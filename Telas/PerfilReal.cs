@@ -36,9 +36,14 @@ public partial class MainWindow
     private void AtualizarEstadoPerfil()
     {
         if (!Data.Real || estadoPerfil == null) return;
-        estadoPerfil.Text = automatico is { Locais: 0, Pendente: false } && perfilLido != null
-            ? T("Auto-save on", "Gravação automática") + $"\n{P.Dpi[P.Active]} DPI  •  {P.Rate} Hz"
-            : perfilLido switch
+        if (automatico != null && perfilLido != null)
+        {
+            var gravado = perfilLido.Perfil.Carregar(new Profile());
+            estadoPerfil.Text = T("On the mouse", "No mouse") +
+                $"\n{gravado.Dpi[gravado.Active]} DPI  •  {gravado.Rate} Hz";
+            return;
+        }
+        estadoPerfil.Text = perfilLido switch
         {
             null => T("Local profile", "Perfil local"),
             var leitura when leitura.Perfil.Diferencas(P) != Parte.Nenhuma => T("Local changes", "Alterações locais"),

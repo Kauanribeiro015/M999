@@ -59,17 +59,33 @@ public partial class MainWindow
         };
         var led = Circle(current, enabled ? Brushes.Red : Brush.Parse("#707070"));
         toggle.Children.Add(led);
+        void SalvarDpi()
+        {
+            int valor = p.Dpi[index];
+            bool selecionado = p.Active == index;
+            Save(Parte.Dpi, ajuste: mouse =>
+            {
+                mouse.Dpi[index] = valor;
+                if (!selecionado) return;
+                mouse.Enabled[index] = true;
+                mouse.Active = index;
+            });
+        }
         At(page, Art(T("Enable / disable ", "Ativar ou desativar ") + name, toggle, () => Guard(() =>
         {
             p.Enable(index);
-            Save(Parte.Dpi);
+            bool habilitar = p.Enabled[index];
+            Save(Parte.Dpi, ajuste: mouse =>
+            {
+                if (mouse.Enabled[index] != habilitar) mouse.Enable(index);
+            });
             Draw();
         })), 31, y + 5, 24, 24);
         void Choose()
         {
             p.Active = index;
             p.Enabled[index] = true;
-            Save(Parte.Dpi);
+            SalvarDpi();
             Draw();
         }
 
@@ -95,7 +111,10 @@ public partial class MainWindow
         AutomationProperties.SetName(bar, $"{name} • {Profile.MinDpi} – {Profile.MaxDpi}");
         string limite = T("Above 30000 DPI, odd values round up to the next even number.",
             "Acima de 30000 DPI, valores ímpares sobem para o próximo par.");
-        ToolTip.SetTip(edit, $"{Profile.MinDpi} – {Profile.MaxDpi} DPI\n{limite}");
+        string dica = T("Select the square next to the level to use it. Press Enter to confirm the value.",
+            "Marque o quadrado ao lado do nível para usá-lo. Confirme o valor com Enter.");
+        ToolTip.SetTip(edit, $"{Profile.MinDpi} – {Profile.MaxDpi} DPI\n{limite}\n{dica}");
+        ToolTip.SetTip(bar, dica);
         At(bar, Pic("Control/SliderBar_BK"), 0, 8, 348, 14);
         var fill = At(bar, Pic("Control/SliderBar_BK1"), 0, 8, 1, 14);
         var thumb = At(bar, Pic("Control/SliderBar1_Thumb"), 0, 8, 7, 14);
@@ -112,14 +131,15 @@ public partial class MainWindow
         }
 
         Update(p.Dpi[index]);
-        void Commit()
+        void Commit(bool confirmar = false)
         {
-            if (edit.Text == p.Dpi[index].ToString())
+            // Enter pode confirmar um valor local que ainda não está no mouse.
+            if (!confirmar && edit.Text == p.Dpi[index].ToString())
                 return;
             if (int.TryParse(edit.Text, out int val) && val is >= Profile.MinDpi and <= Profile.MaxDpi)
             {
                 Update(val);
-                Save(Parte.Dpi);
+                SalvarDpi();
             }
             else
             {
@@ -134,7 +154,7 @@ public partial class MainWindow
         {
             if (e.Key == Key.Enter)
             {
-                Commit();
+                Commit(confirmar: true);
                 bar.Focus();
                 e.Handled = true;
             }
@@ -174,7 +194,7 @@ public partial class MainWindow
             if (dragging)
             {
                 dragging = false;
-                Save(Parte.Dpi);
+                SalvarDpi();
             }
         };
         bar.KeyDown += (_, e) =>
@@ -189,7 +209,7 @@ public partial class MainWindow
                 _ => p.Dpi[index] + 50
             });
             e.Handled = true;
-            Save(Parte.Dpi);
+            SalvarDpi();
         };
     }
 
@@ -256,7 +276,7 @@ public partial class MainWindow
             Drop(page, p.Sleep[n] + " min", options, k =>
             {
                 p.Sleep[n] = Profile.SleepOptions[k];
-                Save(Parte.Desempenho);
+                Save(Parte.Desempenho, ajuste: mouse => mouse.Sleep[n] = Profile.SleepOptions[k]);
             }, 51, y + 25);
         }
 
@@ -264,7 +284,7 @@ public partial class MainWindow
         Drop(page, p.Debounce + " ms", Profile.DebounceOptions.Select(x => x + " ms"), i =>
         {
             p.Debounce = Profile.DebounceOptions[i];
-            Save(Parte.Desempenho);
+            Save(Parte.Desempenho, ajuste: mouse => mouse.Debounce = Profile.DebounceOptions[i]);
         }, 281, 44);
         Put(page, T("Bottom LED Light", "Iluminação da base"), 298, 94, 211, 25);
         // A ordem do menu não é a dos códigos gravados pelo receptor.
@@ -273,7 +293,7 @@ public partial class MainWindow
         Drop(page, led[Array.IndexOf(luzes, p.Led)], led, i =>
         {
             p.Led = luzes[i];
-            Save(Parte.Desempenho);
+            Save(Parte.Desempenho, ajuste: mouse => mouse.Led = luzes[i]);
         }, 281, 119);
     }
 }
