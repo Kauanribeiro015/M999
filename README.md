@@ -2,32 +2,49 @@
 
 Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux. A janela de 1000 × 640 mantém as quatro abas do driver de Windows. Veja o [guia de uso e instalação](LEIA-ME.txt) para testar a versão portátil no CachyOS.
 
-![Janela principal no modo real](Previews/M999-Principal.png)
+![Janela principal com a gravação em segundo plano](Previews/M999-Principal.png)
 
 A captura de abertura usa um dispositivo de teste. A seção de DPI inclui também duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
 
+## Reconhecer o receptor ao entrar no KDE
+
+O receptor testado não informa um número de série. O vínculo usa a porta física, a identificação USB e a interface HID 01. Um receptor idêntico na mesma porta pode apresentar os mesmos dados. O aplicativo ainda valida o protocolo, o sensor e o perfil antes de ativar a gravação.
+
+Com a regra instalada, pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado**, **Minimizar para a bandeja** e **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
+
+Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, tenta ler novamente após dez segundos. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
+
+### Vincular a porta no CachyOS
+
+1. Identifique a interface **01** do seu receptor pelo comando `./M999 --listar-usb`. Confira o `ID_PATH` com `udevadm info -q property -n /dev/hidrawN`, trocando o N pelo número atual da interface 01.
+2. Faça uma cópia do [modelo de regra](Linux/71-m999-receptor.rules.in) com o nome `71-m999-receptor.rules`. Substitua `@ID_PATH@` pelo valor exato do seu `ID_PATH`. Valide a cópia com `udevadm verify ./71-m999-receptor.rules`.
+3. Confira o conteúdo antes de instalar. A regra permite aos programas da sessão local ativa acessar a interface de configuração, que também declara funções de teclado. Com autorização administrativa, instale a cópia em `/etc/udev/rules.d/71-m999-receptor.rules` com proprietário root e modo 0644. Execute `sudo udevadm control --reload-rules` e reconecte o receptor na mesma porta.
+4. Confira se `readlink -f /dev/m999/receptor-0104` aponta para a interface 01 e se o app mostra **Ler e gravar**. Os números de hidraw podem mudar. Para revogar o acesso, desative a opção no app, retire apenas a regra instalada, recarregue as regras e reconecte o receptor.
+
 ## Gravação automática e memória do mouse
 
-Com o M999 em **2,4 GHz** e o receptor ligado ao PC ou à base, abra `./M999 --real`. Desconecte o cabo de dados direto do mouse. Na janela principal, clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**. Esse botão aparece com um único receptor compatível.
+Com **Ativar gravação ao conectar** configurado, basta ligar o mouse em **2,4 GHz** e manter o receptor na porta vinculada. Edite os ajustes diretamente nas abas. O app grava as mudanças em segundo plano, inclusive se você minimizar a janela com uma edição pendente. Para acompanhar ou pausar o envio, pressione **F8**. Pressione de novo para esconder as ferramentas e continuar gravando.
 
-1. Confira a porta e confirme que o receptor é seu. Essa confirmação é feita por sessão porque o código USB também aparece em outros produtos.
+Para ativar manualmente, conecte o receptor ao PC ou à base, desconecte o cabo de dados direto do mouse e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**. Esse botão aparece com um único receptor compatível.
+
+1. Sem o vínculo permanente, confira a porta e confirme que o receptor é seu a cada sessão. O código USB também aparece em outros produtos.
 2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria a cada minuto com a janela aberta.
 3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
-4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Aguarde a confirmação antes de desligar ou desconectar.
+4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
 
 ![Confirmação da gravação automática](Previews/M999-Ativar.png)
 
 **Pausar** conserva as próximas edições no computador. Trocar de perfil ou de conexão, abrir uma leitura manual do perfil ou fechar o aplicativo termina a sessão automática. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
 
-![Gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
+![Ferramentas do F8 com gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
 
 ## Interface do M999
 
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
 
-- **Engrenagem** abre [versões](Previews/06-Configuracoes.png). Em **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Um clique com o botão direito na engrenagem abre as preferências diretamente. A tabela mostra a revisão USB disponível e a versão do aplicativo Linux. Ela não consulta atualizações.
+- **Engrenagem** abre [versões e idioma](Previews/06-Configuracoes.png). Em **Language**, escolha **Português (Brasil)** e confirme em **OK**. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
 - **F7** ou um clique na bateria pede uma leitura ao receptor confirmado. A tela fica sem percentual até receber um dado válido.
-- **F8** ou **Show Linux tools** na engrenagem mostra os controles de teste. Com um receptor compatível, aparecem também **Ler do mouse** e **Aplicar no mouse** na lateral. Pressione **F8** novamente para recolher. Nenhum comando é enviado ao abrir a lateral.
+- **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
 - Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
 
 | Aba | O que conferir |
@@ -60,7 +77,15 @@ A comparação incluiu as quatro abas, a engrenagem, os seletores de desempenho 
 
 ## Continuar o projeto no Windows e no CachyOS
 
-Use uma cópia do repositório em cada sistema. Entre na conta do GitHub com acesso ao repositório privado. Na primeira vez em cada computador, clone o projeto pelo GitHub Desktop ou pelo terminal.
+A versão em desenvolvimento está na branch **`codex/interface-m999-windows`**. Se o projeto já estiver no Windows, selecione essa branch em **Current branch** no GitHub Desktop e use **Fetch origin** e **Pull origin**. Pelo terminal, com as edições locais já salvas em commit, use a pasta do repositório e execute
+
+```sh
+git fetch origin
+git switch codex/interface-m999-windows
+git pull --ff-only
+```
+
+Na primeira vez em cada computador, entre na conta do GitHub com acesso ao repositório privado e clone o projeto pelo GitHub Desktop ou pelo terminal.
 
 ```sh
 git clone --branch codex/interface-m999-windows https://github.com/Kauanribeiro015/M999.git
@@ -83,7 +108,7 @@ No Windows, use o simulador para trabalhar na interface. A comunicação com o m
 
 - O diagnóstico prioriza a interface HID 01 com uso `FF1C:0092` e relatório 04 de entrada e saída de 64 bytes. Os números em `/dev/hidrawN` são descobertos a cada conexão.
 - O diagnóstico sugere a etapa correspondente ao código USB e mantém a escolha manual para registrar a base.
-- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura do Linux a cada segundo independe da consulta de bateria. A sessão automática pode fazer uma consulta por minuto.
+- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura do Linux a cada segundo independe da consulta de bateria. Na sessão automática, o intervalo habitual é de um minuto com a janela aberta.
 - O diagnóstico e a bandeja diferenciam **Sem recarga** e **Carregando**, mesmo quando o percentual permanece igual. Passe o ponteiro sobre a bateria da janela principal para ver o horário da consulta.
 - Em **Botões**, pressione **F8**. A função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
 - A versão possui pasta, atalho e entrada de inicialização separados da Preview 2. Para reutilizar um perfil, exporte na versão anterior e importe na nova. O arquivo padrão fica em `~/.config/M999-Preview3/settings.json`, respeitando `XDG_CONFIG_HOME`.
@@ -124,7 +149,7 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 **Teste de retenção de macro na revisão 0104** — Com o aplicativo da Redragon fechado, o mesmo protocolo enviou uma sequência de dois movimentos ao botão Voltar, em modo de contagem com uma repetição. O dispositivo confirmou os blocos de 24 e 6 bytes e a atribuição `71 00 01`. A pessoa que fez o teste confirmou que o ponteiro se moveu à direita e voltou tanto antes quanto depois de desligar o mouse por dez segundos e religá-lo. Nenhum aplicativo de reprodução estava aberto. Duas leituras confirmaram o vínculo depois de religar. Após restaurar Voltar, os 213 bytes conferiram com a cópia. A sequência permaneceu inativa no banco.
 
-A retenção observada vale para esse teste. As outras modalidades de execução, o fluxo automático da interface e a edição de macros ativas foram testados em simulação. O efeito físico da iluminação na base e o comportamento dos atalhos em cada ambiente gráfico precisam de verificação.
+No CachyOS, uma janela renderizada fora da tela usou a gravação automática com o receptor físico. A troca de 800 para 1600 DPI alterou apenas o nível ativo. O retorno a 800 DPI restaurou os 213 bytes de perfil e botões. A retenção da macro vale para o teste descrito acima. As outras modalidades de execução e a edição de macros ativas foram testadas em simulação. A iluminação e os atalhos ainda precisam de verificação física.
 
 ### Salvar e editar macros
 
@@ -150,7 +175,7 @@ O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Event
 
 ### Recursos locais e desempenho
 
-- Em **Macros**, o triângulo faz a prévia. **Executar no Linux** exibe os passos e pede confirmação para uma reprodução local. Confira toda a sequência antes de iniciar. Há três segundos para trocar de janela. A reprodução envia teclas e movimentos à sessão ativa e para ao voltar ao M999. Usa `libevdev.so.2` e a permissão existente em `/dev/uinput`. Não há captura global. A suíte testa os eventos em memória.
+- Em **Macros**, o triângulo faz a prévia. **F8 → Executar no Linux** exibe os passos e pede confirmação para uma reprodução local. Confira toda a sequência antes de iniciar. Há três segundos para trocar de janela. A reprodução envia teclas e movimentos à sessão ativa e para ao voltar ao M999. Usa `libevdev.so.2` e a permissão existente em `/dev/uinput`. Não há captura global. A suíte testa os eventos em memória.
 - Em **Outros ajustes**, o botão do ponteiro chama `kcmshell6 kcm_mouse` no modo real. No simulador, ele continua editando o perfil local.
 - Em **Desempenho**, os tempos de suspensão de Bluetooth e 2,4 GHz são campos do perfil lido pelo receptor.
 
@@ -160,13 +185,19 @@ O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Event
 
 A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 2,4 GHz, o receptor informou **88% • Sem recarga** fora da base, **88% • Carregando** na base e **89% • Carregando** em uma nova consulta. O Linux não publicou um percentual para esse mouse naquela sessão.
 
-1. Use o receptor na base ou no PC e ligue o mouse em 2,4 GHz. Solte o cabo direto do mouse. Clique na bateria da tela principal ou aperte **F7**, confirme seu receptor e clique em **Consultar**. Para os detalhes abaixo, abra **Engrenagem → Idioma e conexão → Diagnóstico USB**.
+1. Use o receptor na base ou no PC e ligue o mouse em 2,4 GHz. Solte o cabo direto do mouse. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme seu receptor e clique em **Consultar**. Para os detalhes abaixo, abra **F8 → Engrenagem → Diagnóstico USB**.
 2. Confirme o receptor do M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
 3. Confira a linha **01**. Se ela estiver sem acesso, leia a seção de permissões antes de continuar. O acesso à linha 00 é desnecessário.
 4. Com o mouse na mesa, clique em **Consultar** uma vez. Se o receptor responder, o percentual aparece no diagnóstico e, no modo real da mesma sessão, na tela principal e na bandeja. Para comparar, coloque o mouse na base, aguarde alguns segundos e aperte **F7** no teclado. O receptor pode repetir um valor antigo quando o mouse está inativo.
 5. Para registrar cada resultado, clique em **Guardar leitura** e depois **Exportar JSON** antes da próxima consulta. As leituras são salvas em `~/M999-relatorios/`. Para compartilhar uma falha, copie também a mensagem que aparece no rodapé.
 
-A consulta é bloqueada se houver um cabo 320f:22a4 ativo, mais de um receptor 320f:226f, revisão ou descritor incompatível, ausência de confirmação ou uma troca de conexão. O programa confere fabricante, produto, porta, número da conexão, mapa de relatórios, barramento USB e identidade do arquivo HID aberto. O cabeçalho da resposta precisa corresponder ao pedido. O prazo de leitura da resposta é de um segundo. A tela descarta a amostra em dois minutos, ao retirar o receptor ou ao revogar a confirmação. Uma nova solicitação depende de outra ação do usuário.
+A consulta é bloqueada se houver um cabo 320f:22a4 ativo, mais de um receptor 320f:226f, revisão ou descritor incompatível, ausência de confirmação ou uma troca de conexão. O programa confere fabricante, produto, porta, número da conexão, mapa de relatórios, barramento USB e identidade do arquivo HID aberto. O cabeçalho da resposta precisa corresponder ao pedido. A tela descarta a amostra em dois minutos, ao retirar o receptor ou ao revogar a confirmação.
+
+O receptor 0104 pode repetir o pedido com os campos de percentual e recarga zerados (`00 00`). Como essa resposta vazia é indistinguível de 0% sem recarga, o app aguarda uma leitura válida pelo restante do prazo de um segundo. **0% com sinal de recarga** e **0% informado pelo Linux** continuam válidos.
+
+No teste com a versão corrigida no CachyOS, o receptor informou **89% • Sem recarga** e depois **89% • Carregando** com o mouse na base. O ícone exibiu o raio azul assim que o sinal mudou, mesmo com o percentual estável.
+
+**F7** envia um único pedido. Se faltar uma leitura válida na consulta automática, o app tenta novamente após intervalos de 5, 10 e 20 segundos, com a janela aberta. Ao obter uma leitura ou esgotar essas tentativas, retorna ao intervalo de um minuto. Essas tentativas consultam somente a bateria.
 
 Se a consulta falhar ou a amostra expirar, o aplicativo volta a usar a bateria do próprio mouse publicada pelo Linux, caso exista. Sem uma fonte válida, o diagnóstico indica **Não informada**. Leituras guardadas para exportação permanecem como registros históricos com horário.
 

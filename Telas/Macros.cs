@@ -63,7 +63,7 @@ public partial class MainWindow
         var pageStatus = Put(panel, "", 210, 1, executar ? 310 : 454, 23, 12);
         if (executar)
             At(panel, Btn(T("Run on Linux", "Executar no Linux"), () => Guard(() => ReverMacro(macro!))),
-                602, 1, 142, 22);
+                602, 1, 142, 22).Classes.Add("linux");
         pageStatus.Foreground = Brush.Parse("#DEDEDE");
         Put(panel, T("Macroname：", "Nome da macro"), 15, 26, 177, 30, 13, true);
         var names = At(panel, new ListBox { ItemsSource = p.Macros.Select(m => m.Name).ToList(), Background = Brushes.Transparent, Padding = new Thickness(0), SelectedIndex = macroIndex }, 15, 59, 177, 148);

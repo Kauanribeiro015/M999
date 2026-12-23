@@ -57,12 +57,18 @@ public static partial class HidLinux
         return pedido;
     }
 
+    // Na revisão 0104, o receptor também pode devolver uma cópia do pedido.
+    // Nesse caso, 00 00 não distingue bateria vazia de ausência de medição.
+    // Com indicação de recarga, até 0% é uma leitura utilizável.
+    private static bool TemLeitura(ReadOnlySpan<byte> dados) =>
+        dados.Length is >= 10 and <= 64 && dados[7] == 0 &&
+        dados[8] <= 100 && dados[9] <= 2 && (dados[8] != 0 || dados[9] != 0);
+
     internal static CargaReceptor? InterpretarBateria(ReadOnlySpan<byte> dados, ushort numero)
     {
-        if (numero == 0 || dados.Length is < 10 or > 64 || dados[0] != 4 ||
+        if (numero == 0 || !TemLeitura(dados) || dados[0] != 4 ||
             BinaryPrimitives.ReadUInt16LittleEndian(dados[1..]) != numero ||
-            dados[3] != 0x1a || dados[4] != 2 || dados[5] != 0 || dados[6] != 0 ||
-            dados[8] > 100 || dados[9] > 2)
+            dados[3] != 0x1a || dados[4] != 2 || dados[5] != 0 || dados[6] != 0)
             return null;
         return new(dados[8], dados[9] is 1 or 2, DateTimeOffset.Now);
     }
@@ -91,7 +97,7 @@ public static partial class HidLinux
             if (!MesmoReceptor(alvo, listar()))
                 return new(null, "A conexão mudou durante a consulta. Leitura descartada.");
             if (carga == null)
-                return new(null, "Sem resposta válida. Mova o mouse em 2,4 GHz e tente F7 de novo.");
+                return new(null, "Sem resposta válida de bateria. Mova o mouse ou encaixe-o na base e tente F7 de novo.");
             return new(carga, $"Receptor às {carga.Hora:HH:mm:ss} • {carga.Resumo()}. Leitura válida por 2 minutos. F7 consulta de novo.");
         }
         catch (UnauthorizedAccessException)
@@ -173,6 +179,12 @@ public static partial class HidLinux
         return resposta == null ? null : InterpretarBateria(resposta, numero);
     }
 
+    // Uma resposta vazia de bateria não encerra o prazo da consulta. Os comandos
+    // de perfil têm outras regras e podem confirmar a operação sem dados extras.
+    internal static bool RespostaEsperada(ReadOnlySpan<byte> pedido, ReadOnlySpan<byte> resposta) =>
+        pedido.Length >= 7 && resposta.Length is >= 8 and <= 64 &&
+        resposta[..7].SequenceEqual(pedido[..7]) && (pedido[3] != 0x1a || TemLeitura(resposta));
+
     private static byte[]? Trocar(SafeFileHandle arquivo, byte[] pedido, CancellationToken cancelar)
     {
         cancelar.ThrowIfCancellationRequested();
@@ -191,8 +203,7 @@ public static partial class HidLinux
                 continue;
             }
             if (lidos <= 0) throw new IOException();
-            if (lidos is >= 8 and <= 64 && entrada.AsSpan(0, 7).SequenceEqual(pedido.AsSpan(0, 7)) &&
-                (pedido[3] != 0x1a || (lidos >= 10 && entrada[8] <= 100 && entrada[9] <= 2)))
+            if (RespostaEsperada(pedido, entrada.AsSpan(0, lidos)))
                 return entrada[..lidos];
             Array.Clear(entrada); // nenhum evento bruto vai para arquivo, interface ou log
         }

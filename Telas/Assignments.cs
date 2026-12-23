@@ -100,6 +100,7 @@ public partial class MainWindow
         Profile? amostra = null;
         var testar = Btn(T("Test", "Testar"), () =>
         {
+            status.Classes.Add("linux");
             if (value.Type == Mode.Dpi)
             {
                 amostra ??= Store.Copy(p);
@@ -124,18 +125,19 @@ public partial class MainWindow
         void Atualizar(bool valido = true)
         {
             StopPreview();
+            status.Classes.Remove("linux");
             testar.IsEnabled = valido && value.Value.Length != 0 && value.Type != Mode.Preserved;
             salvar.IsEnabled = testar.IsEnabled && value != salvo;
             salvar.Opacity = salvar.IsEnabled ? 1 : .65;
             status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
                 : !testar.IsEnabled ? ""
                 : value.Type == Mode.Macro ? automatico?.Macros == true
-                    ? T("Save macro to mouse", "Salvar macro no mouse") : T("Review macro with F8", "Revise a macro pelo F8")
+                    ? T("Save macro to mouse", "Salvar macro no mouse") : T("Macro saved locally only", "Macro apenas no perfil local")
                 : value.Type == Mode.SystemKey ? T("System power control", "Controle de energia")
                 : value.Type == Mode.Fire && value.Interval < 10 ? T("Will save as 10 ms", "Será salvo como 10 ms")
                 : !ComandosMouse.Suporta(value) ? T("Local profile only", "Apenas no perfil local") : "";
             ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
-                automatico != null ? T("Save to mouse", "Gravar no mouse") : T("Save locally • F8 for Linux tools", "Salvar no perfil • F8 abre as ferramentas Linux"));
+                automatico != null ? T("Save to mouse", "Gravar no mouse") : T("Save locally", "Salvar no perfil"));
         }
         Atualizar();
         void Select(string[] keys, string[] labels, int classicCount = 0)

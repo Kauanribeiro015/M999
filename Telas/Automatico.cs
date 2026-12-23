@@ -12,8 +12,77 @@ public partial class MainWindow
     TextBlock? statusAutomatico;
     readonly DispatcherTimer pausaEnvio = new() { Interval = TimeSpan.FromMilliseconds(650) };
     readonly DispatcherTimer bateriaAuto = new() { Interval = TimeSpan.FromMinutes(1) };
+    int falhasCarga;
     bool enviandoAuto;
     bool atualizarCarga;
+    bool iniciouPelaPorta;
+    string? conexaoAtendida;
+    DateTimeOffset? proximaLeitura;
+
+    void VerificarInicioAutomatico()
+    {
+        if (!observando || !Data.AutoConnect || !Usb.Iniciou) return;
+        if (conexaoAtendida != null && !Usb.Visiveis.Any(d => MonitorUsb.Chave(d) == conexaoAtendida))
+        {
+            conexaoAtendida = null;
+            proximaLeitura = default;
+        }
+        if (Usb.Visiveis is not [var alvo] || ocupadoPerfil || consultandoBateria ||
+            Modal.IsVisible || Choices.IsVisible || diagnostico != null || recording || automatico != null) return;
+
+        // Pausar, revogar a confirmação ou trocar de perfil vale para toda esta conexão.
+        var chave = MonitorUsb.Chave(alvo);
+        if (chave == conexaoAtendida && (proximaLeitura == null || Usb.Agora() < proximaLeitura)) return;
+        if (!sessao.Reconhece(alvo)) return;
+        conexaoAtendida = chave;
+        proximaLeitura = null;
+        if (!Usb.Marcado(alvo)) _ = IniciarPelaPortaAsync(alvo);
+    }
+
+    async Task IniciarPelaPortaAsync(DispositivoUsb alvo)
+    {
+        ocupadoPerfil = true;
+        var chave = MonitorUsb.Chave(alvo);
+        var anterior = P;
+        try
+        {
+            var local = Store.Export(anterior);
+            sessao.Confirmar(chave, true);
+            var dados = await sessao.PerfilAsync(alvo, CancellationToken.None);
+            if (!observando || !Data.AutoConnect || !Usb.Marcado(alvo) || !sessao.Reconhece(alvo) ||
+                P != anterior || !local.AsSpan().SequenceEqual(Store.Export(P)) ||
+                Modal.IsVisible || Choices.IsVisible || recording) return;
+
+            perfilLido = new(alvo, dados, DateTime.Now);
+            atualizarCarga = iniciouPelaPorta = true;
+            // O consentimento salvo cobre somente ajustes. Macros exigem a caixa separada.
+            IniciarComLeitura(alvo, dados, false);
+            if (automatico != null)
+                Console.WriteLine("M999 • Perfil lido na porta vinculada. Gravação automática ativa sem envio de macros.");
+        }
+        catch (IOException) when (perfilLido == null && Usb.Marcado(alvo))
+        {
+            // O receptor já pode estar disponível enquanto o mouse ainda dorme.
+            // Repetir somente a leitura inicial. Nunca repetir uma gravação.
+            proximaLeitura = Usb.Agora().AddSeconds(10);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            PararAutomatico();
+            Toast(T("Auto-save not started. ", "Gravação automática não iniciada. ") + ex.Message);
+        }
+        finally
+        {
+            if (automatico == null)
+            {
+                iniciouPelaPorta = atualizarCarga = false;
+                perfilLido = null;
+                if (Usb.Marcado(alvo)) sessao.Confirmar(chave, false);
+            }
+            ocupadoPerfil = false;
+        }
+    }
 
     async Task CargaAutomaticaAsync()
     {
@@ -22,7 +91,19 @@ public partial class MainWindow
             diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
             !HidLinux.MesmoReceptor(leitura.Alvo, Usb.Visiveis)) return;
         consultandoBateria = true;
-        try { await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None); }
+        try
+        {
+            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None);
+            if (!atualizarCarga || perfilLido != leitura || !Usb.Marcado(leitura.Alvo)) return;
+
+            // Só o monitor automático repete a consulta. Uma leitura manual
+            // continua fazendo um único pedido. Nunca repetir um envio de perfil.
+            falhasCarga = Usb.Ativo?.BateriaReceptor == null ? Math.Min(falhasCarga + 1, 4) : 0;
+            bateriaAuto.Interval = TimeSpan.FromSeconds(falhasCarga switch
+            {
+                1 => 5, 2 => 10, 3 => 20, _ => 60
+            });
+        }
         catch (Exception e) { Toast(e.Message); }
         finally { consultandoBateria = false; }
     }
@@ -35,14 +116,14 @@ public partial class MainWindow
             if (automatico != null)
             {
                 PararAutomatico();
-                Toast(T("Auto-save off. Pending edits stay on this computer.",
-                    "Gravação automática desativada. Edições pendentes ficam no computador."));
             }
             else PermitirAutomatico(alvo);
         });
         botao.Name = "AutoMouse";
+        botao.Classes.Add("linux");
         chaveAutomatica = At(Top, botao, 222, 73, 251, 29);
         statusAutomatico = Put(Top, "", 219, 103, 257, 20, 12, true);
+        statusAutomatico.Classes.Add("linux");
         AtualizarAutomatico();
     }
 
@@ -132,7 +213,7 @@ public partial class MainWindow
                 automatico = new(P, dados, incluir.Value, fonte);
             Draw();
             if (fonte != null) Toast(T("Macro events from the local copy.", "Eventos das macros carregados da cópia local."));
-            else if (!dados.BotoesConhecidos) Toast(T("Settings loaded. Device-only assignments preserved.",
+            else if (!iniciouPelaPorta && !dados.BotoesConhecidos) Toast(T("Settings loaded. Device-only assignments preserved.",
                 "Ajustes carregados. Funções exclusivas do mouse foram preservadas."));
             Save();
             if (automatico != null && atualizarCarga)
@@ -171,6 +252,9 @@ public partial class MainWindow
     {
         pausaEnvio.Stop();
         bateriaAuto.Stop();
+        falhasCarga = 0;
+        bateriaAuto.Interval = TimeSpan.FromMinutes(1);
+        iniciouPelaPorta = false;
         atualizarCarga = false;
         automatico = null;
         AtualizarAutomatico();
@@ -206,7 +290,8 @@ public partial class MainWindow
         var fila = automatico;
         if (fila == null || !fila.Pendente) return;
         if (!observando || !Data.Real || fila.Perfil != P || perfilLido is not { } leitura ||
-            !Usb.Marcado(leitura.Alvo) || !HidLinux.MesmoReceptor(leitura.Alvo, Usb.Visiveis))
+            !Usb.Marcado(leitura.Alvo) || !HidLinux.MesmoReceptor(leitura.Alvo, Usb.Visiveis) ||
+            (iniciouPelaPorta && !sessao.Reconhece(leitura.Alvo)))
         {
             PararAutomatico();
             return;
@@ -222,9 +307,6 @@ public partial class MainWindow
             if (automatico != fila || !observando) return;
             perfilLido = new(leitura.Alvo, conferido, DateTime.Now);
             fila.Concluir(pedido, conferido);
-            Toast(pedido.ConfirmarBanco && conferido.TemMacros
-                ? T("Macro transfer accepted. Button links verified.", "Envio de macros aceito. Vínculos conferidos no mouse.")
-                : T("Saved and verified on the mouse.", "Gravado e conferido no mouse."));
         }
         catch (InvalidDataException e) when (!iniciou)
         {

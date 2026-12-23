@@ -144,6 +144,9 @@ public sealed class Settings
     public bool Charging { get; set; }
     public bool Tray { get; set; } = true;
     public bool StartHidden { get; set; }
+    // A autorização para enviar macros nunca é persistida com esta preferência.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AutoConnect { get; set; }
     public bool RestoreProfile { get; set; } = true;
     public bool NotifyLow { get; set; } = true;
     public bool Portuguese { get; set; }

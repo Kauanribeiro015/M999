@@ -68,7 +68,11 @@ public partial class MainWindow
         perfilLido = null;
         avisoCarga = null;
         if (observando)
+        {
+            conexaoAtendida = null;
+            proximaLeitura = default;
             sessao.Acompanhar(AtualizarUsb);
+        }
         else
             sessao.Sair(AtualizarUsb);
     }
@@ -89,7 +93,8 @@ public partial class MainWindow
     {
         if (!Data.Real)
             return;
-        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoReceptor(perfilLido.Alvo, Usb.Visiveis)))
+        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoReceptor(perfilLido.Alvo, Usb.Visiveis)
+            || (iniciouPelaPorta && !sessao.Reconhece(perfilLido.Alvo))))
         {
             perfilLido = null;
             PararAutomatico();
@@ -99,6 +104,9 @@ public partial class MainWindow
             EndDialog();
             Toast(T("USB connection changed. Please confirm again.", "A conexão USB mudou. Confirme o receptor novamente."));
         }
+        // A regra de acesso pode ficar pronta depois da enumeração USB.
+        // Confira também quando nada mudou visualmente desde o último ciclo.
+        VerificarInicioAutomatico();
         var d = Usb.Ativo;
         var estado = Usb.Estado;
         string chave = (d ?? ReceptorPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
@@ -147,7 +155,7 @@ public partial class MainWindow
         }
         if (Usb.Ativo is { } ativo && HidLinux.ReceptorApto(ativo) && Usb.Marcado(ativo))
             _ = ConsultarPeloTopoAsync(ativo);
-        else
+        else if (LinuxTools)
             AbrirDiagnostico();
     }
 
@@ -206,9 +214,7 @@ public partial class MainWindow
         int? n = ativo?.Percentual;
         string prefixo = ativo == null ? T("Confirm receiver", "Confirmar receptor")
             : receptor ? T("M999 receiver", "Receptor M999") : "King Ultra M999";
-        string dica = prefixo + "  •  " + d.VidPid + "  •  " + d.Porta;
-        if (receptor)
-            dica += "\n" + T("Pairing status unknown.", "O receptor não confirma que o mouse esteja ligado.");
+        string dica = prefixo;
         if (ativo?.BateriaReceptor is { } amostra)
             dica += $"\n{amostra.Resumo(Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
         bool compativel = HidLinux.ReceptorApto(d);
@@ -226,7 +232,10 @@ public partial class MainWindow
             At(Top, Art(ajuda, Label(ajuda, 12, true), AcionarBateria, false), 522, 102, 166, 21).Classes.Add("linux");
         }
         else if (!compativel)
-            Put(Top, prefixo + "  •  " + T("Local profiles", "Perfis locais"), 402, 101, 400, 21, 12, true)
-                .Foreground = Brush.Parse("#D5D5D5");
+        {
+            var local = Put(Top, prefixo + "  •  " + T("Local profiles", "Perfis locais"), 402, 101, 400, 21, 12, true);
+            local.Foreground = Brush.Parse("#D5D5D5");
+            local.Classes.Add("linux");
+        }
     }
 }

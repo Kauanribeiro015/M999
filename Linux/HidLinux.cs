@@ -42,6 +42,22 @@ public static partial class HidLinux
     [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
     private static extern int LerTamanho(SafeFileHandle fd, nuint pedido, out int tamanho);
     public static bool NoValido(string no) => Regex.IsMatch(no, @"\A/dev/hidraw[0-9]{1,6}\z");
+
+    // O udev atribui este link apenas à interface 01 na porta física configurada.
+    // Um hidrawN salvo em disco poderia apontar para outro aparelho no próximo login.
+    internal static bool PortaVinculada(string no)
+    {
+        if (!OperatingSystem.IsLinux() || !NoValido(no)) return false;
+        try
+        {
+            return File.ResolveLinkTarget("/dev/m999/receptor-0104", true)?.FullName == no;
+        }
+        catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private static bool? Verificar(string caminho, int modo, out int erro)
     {
         if (Acesso(AtFdcwd, caminho, modo, AtEaccess) == 0)

@@ -30,10 +30,11 @@ Abra [Linux/Bateria.cs](Linux/Bateria.cs) e procure `InterpretarBateria`. A resp
 | --- | --- |
 | `dados[0]` | O relatório de número 4 |
 | `dados[1]` e `dados[2]` | O número do pedido que acabou de sair |
+| `dados[7]` | O estado da resposta, que precisa ser zero |
 | `dados[8]` | O percentual, de 0 a 100 |
 | `dados[9]` | O estado de recarga, com 0 para sem recarga e 1 ou 2 para carregando |
 
-O método confere o tamanho e o cabeçalho antes de aceitar os valores. Assim, uma mensagem de outro pedido ou um valor de 101% fica de fora. Se tudo estiver certo, ele executa esta linha.
+O método confere o tamanho e o cabeçalho antes de aceitar os valores. Assim, uma mensagem de outro pedido ou um valor de 101% fica de fora. Quando os dois campos finais valem zero, o receptor pode ter devolvido apenas uma cópia do pedido. O app espera uma resposta válida. Um sinal de recarga permite exibir até 0%. Se tudo estiver certo, ele executa esta linha.
 
 ```csharp
 return new(dados[8], dados[9] is 1 or 2, DateTimeOffset.Now);

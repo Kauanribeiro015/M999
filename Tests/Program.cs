@@ -204,6 +204,7 @@ try
           "prévia usa arquivos diferentes da versão estável");
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);
+    TestesConexao.TestarInicioAutomatico(global, dir, Check);
     TestesConexao.TestarAutomatico(global, dir, Check);
     TestesConexao.TestarPerfil(global, dir, Check);
     TestesConexao.TestarTelaPrincipal(global, dir, Check);
@@ -260,6 +261,9 @@ try
     Click(500, 532);
     SelectRow(4);
     Check(perfil.Keys[0].Value == "LB", "atalho escolhido só altera o rascunho");
+    KeyTap(Key.F8);
+    KeyTap(Key.F8);
+    Check(TextoNaAba("Copy") && perfil.Keys[0].Value == "LB", "F8 conserva o rascunho do botão sem salvá-lo");
     Click(952, 467);
     Check(perfil.Keys[0] == new Binding(Mode.Office, "Control + C") && TextoNaAba("Copy"),
         "Copiar usa o atalho de teclado compatível com o perfil");
@@ -352,7 +356,16 @@ try
     Foto("06-Configuracoes");
     var textos = win.FindControl<Grid>("Modal")!.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
     Check(textos.Contains("Software/Hardware") && textos.Contains("Version Information") &&
-          textos.Contains("—") && !textos.Contains("Latest Version"), "versões sem simular uma revisão ou atualização");
+          textos.Contains("—") && !textos.Contains("Latest Version") && !textos.Contains("Not checked") &&
+          !textos.Any(t => t?.Contains("Linux") == true || t?.Contains("F8") == true),
+          "versões sem controles técnicos ou informações de atualização inventadas");
+    Click(642, 519);
+    SelectRow(1);
+    Check(store.Data.Portuguese && Modal(), "alterar idioma sem exibir as ferramentas");
+    Foto("06-Configuracoes-PT");
+    Click(642, 519);
+    SelectRow(0);
+    Check(!store.Data.Portuguese && Modal(), "voltar ao inglês pela engrenagem");
     Click(945, 86);
     Check(!Modal(), "fechar configurações");
     Click(189, 109);
@@ -483,6 +496,7 @@ try
     KeyTap(Key.K);
     Click(952, 467);
     Check(store.Data.Selected.Keys[4] == new Binding(Mode.Keyboard, "K"), "atalho no botão");
+    KeyTap(Key.F8);
     Click(909, 21);
     Click(793, 517);
     Click(747, 144);

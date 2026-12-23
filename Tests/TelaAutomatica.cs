@@ -48,8 +48,12 @@ static partial class TestesConexao
         tela.Show();
         try
         {
-            check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && !extra.IsVisible,
-                "tela auto • funciona sem abrir F8");
+            check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && !extra.IsVisible &&
+                !Obter("AutoMouse").IsEffectivelyVisible, "tela auto • controles ocultos antes de F8");
+            Clicar(tela, 300, 87);
+            check(!modal.IsVisible && m.Comandos.Count == 0, "tela auto • o topo oculto não recebe cliques");
+            F8(tela);
+            check(Obter("AutoMouse").IsEffectivelyVisible && extra.IsVisible, "F8 mostra botão e lateral juntos");
             Tocar("AutoMouse");
             check(modal.IsVisible && !Obter("StartAuto").IsEnabled && m.Comandos.Count == 0 && consultas == 0,
                 "tela auto • sem aceite não lê nem grava");
@@ -64,11 +68,13 @@ static partial class TestesConexao
                 "tela auto • ativação lê bateria e perfil sem enviar o perfil local");
             Clicar(tela, 115, 261);
             Captura(tela, fotos, "M999-Automatico");
+            F8(tela);
             Clicar(tela, 400, 580);
             Clicar(tela, 513, 580);
             check(loja.Data.Selected.Rate == 250 && m.Escritas == 0, "tela auto • aguarda o fim das edições");
-            check(Esperar(() => m.Dados[11] == 1 && Pronto()) && m.Escritas == 6 && !extra.IsVisible,
-                "tela auto • salva e confere a taxa uma única vez, sem diálogo");
+            check(Esperar(() => m.Dados[11] == 1 && Pronto()) && m.Escritas == 6 && !extra.IsVisible &&
+                !Obter("AutoMouse").IsEffectivelyVisible && !tela.FindControl<Border>("Notice")!.IsVisible,
+                "tela auto • salva e confere a taxa em segundo plano, sem faixa de confirmação");
             m.Comandos.Clear();
             Clicar(tela, 115, 175);
             Clicar(tela, 690, 227);
@@ -86,7 +92,13 @@ static partial class TestesConexao
             check(Esperar(() => m.Banco[18] == 3 && m.Botoes[9] == 0x70 && Pronto()) &&
                 m.Comandos.IndexOf(9) < m.Comandos.IndexOf(0x15),
                 "tela auto • editar a macro já atribuída atualiza os eventos no banco");
+            var executar = tela.GetVisualDescendants().OfType<Button>().Single(b =>
+                Avalonia.Automation.AutomationProperties.GetName(b) == "Executar no Linux");
+            check(!executar.IsEffectivelyVisible, "execução local de macros oculta por padrão");
+            F8(tela);
+            check(executar.IsEffectivelyVisible, "F8 revela a execução local de macros");
             Tocar("AutoMouse");
+            check(!tela.FindControl<Border>("Notice")!.IsVisible, "pausar não cobre o editor com avisos");
             m.Comandos.Clear();
             Clicar(tela, 115, 261);
             Clicar(tela, 300, 580);

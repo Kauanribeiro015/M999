@@ -27,7 +27,7 @@ public partial class MainWindow
                 EstadoUsb.Buscando => T("Looking for the King Ultra M999", "Procurando o King Ultra M999"),
                 EstadoUsb.AConfirmar or EstadoUsb.Varios => T("Confirm the M999 Ultra", "Confirme o M999 Ultra"),
                 _ => T("King Ultra M999 not detected", "King Ultra M999 não detectado")};
-            ajuda = confirmar ? T("Check the USB port before confirming your device.", "Confira a porta USB no diagnóstico antes de confirmar o dispositivo.") : T("Connect the USB receiver or the mouse with a data cable.", "Conecte o receptor USB ou o mouse com um cabo de dados.");
+            ajuda = confirmar ? T("Press F8 to identify the receiver.", "Pressione F8 para identificar o receptor.") : T("Connect the USB receiver or the mouse with a data cable.", "Conecte o receptor USB ou o mouse com um cabo de dados.");
             acao = confirmar ? T("USB diagnostics", "Diagnóstico USB") : T("Simulate M999", "Simular M999");
             executar = confirmar ? AbrirDiagnostico : SimularAgora;
         }
@@ -35,6 +35,7 @@ public partial class MainWindow
         stack.Children.Add(Label(titulo, 30, true));
         stack.Children.Add(Label(ajuda, 18, true));
         var connect = Btn(acao, executar);
+        connect.Classes.Add("linux");
         connect.Width = 150;
         connect.Height = 34;
         connect.HorizontalAlignment = HorizontalAlignment.Center;
@@ -77,19 +78,19 @@ public partial class MainWindow
             cell.Foreground = Brush.Parse("#B8B8B8");
             return cell;
         }
-        Cell(T("USB revision", "Revisão USB"), 51, 105, 165);
+        Cell(LinuxTools ? T("USB revision", "Revisão USB") : "M999 Ultra", 51, 105, 165);
         var revision = Cell("", 256, 105, 153);
-        Cell("M999 Linux", 51, 155, 165);
+        Cell(LinuxTools ? "M999 Linux" : "Software", 51, 155, 165);
         Cell("3.0 Preview 3", 237, 155, 190);
         foreach (int y in new[] { 105, 155 })
         {
-            Cell(T("Not checked", "Sem consulta"), 432, y, 154);
+            Cell(LinuxTools ? T("Not checked", "Sem consulta") : "—", 432, y, 154);
             At(content, Rule(Brushes.Red), 21, y + 49, 570, 1);
         }
         void Refresh()
         {
             var version = Data.Real ? Usb.Ativo?.RevisaoUsb : null;
-            revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : version;
+            revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : LinuxTools ? version : $"USB {version}";
         }
         Refresh();
         atualizarPreferencias = Refresh;
@@ -99,16 +100,27 @@ public partial class MainWindow
             Modal.Background = fundo;
             atualizarPreferencias = null;
         };
-        if (!fullscreenStatus)
+        if (!LinuxTools)
         {
-            var tools = linuxTools ? T("Hide Linux tools", "Ocultar ferramentas Linux")
-                : T("Show Linux tools", "Mostrar ferramentas Linux");
-            At(content, Btn(tools + "  •  F8", () =>
+            // Trocar o idioma não exige abrir as opções de USB ou do sistema.
+            Put(content, T("Language", "Idioma"), 21, 442, 105, 30);
+            Drop(content, Data.Portuguese ? "Português (Brasil)" : "English", Idiomas, i =>
             {
+                if (Data.Portuguese == (i == 1)) return;
+                Data.Portuguese = i == 1;
                 EndDialog();
-                AlternarFerramentas();
-            }), 21, 440, 280, 34);
+                Draw();
+                Save();
+                ShowVersions();
+            }, 132, 442, 200);
+            At(content, Btn("OK", EndDialog), 471, 440, 120, 34);
+            return;
         }
+        At(content, Btn(T("USB diagnostics", "Diagnóstico USB"), () =>
+        {
+            EndDialog();
+            AbrirDiagnostico();
+        }), 21, 440, 280, 34);
         At(content, Btn(T("Language and connection", "Idioma e conexão"), () =>
         {
             EndDialog();
@@ -116,8 +128,15 @@ public partial class MainWindow
         }), 321, 440, 270, 34);
     }
 
+    static readonly string[] Idiomas = ["English", "Português (Brasil)"];
+
     internal void ShowSettings()
     {
+        if (!LinuxTools)
+        {
+            ShowVersions();
+            return;
+        }
         if (ocupadoPerfil) return;
         if (Modal.IsVisible || Choices.IsVisible)
             return;
@@ -125,9 +144,8 @@ public partial class MainWindow
         var dialog = Dialog(T("Settings", "Configurações") + "   •   M999   3.0 Preview 3", 630, 506);
         var d = Data;
         int lang = d.Portuguese ? 1 : 0;
-        string[] languages = ["English", "Português (Brasil)"];
         Put(dialog, T("Language", "Idioma"), 25, 61, 224, 30, 14);
-        Drop(dialog, languages[lang], languages, n => lang = n, 265, 61, 334);
+        Drop(dialog, Idiomas[lang], Idiomas, n => lang = n, 265, 61, 334);
         At(dialog, Rule(), 24, 109, 576, 1);
         var title = Put(dialog, T("Connection mode", "Modo de conexão"), 25, 119, 390, 28, 15);
         title.FontWeight = FontWeight.SemiBold;
@@ -165,12 +183,20 @@ public partial class MainWindow
         AtualizarModo();
         At(dialog, Rule(), 24, 276, 576, 1);
         bool auto = File.Exists(Desktop.AutoPath), start = d.StartHidden, tray = d.Tray, alerts = d.NotifyLow, restore = d.RestoreProfile;
+        bool vincular = d.AutoConnect;
         Put(dialog, "Linux", 25, 284, 275, 24, 14).FontWeight = FontWeight.SemiBold;
         At(dialog, Check(T("Start at login", "Iniciar com o sistema"), auto, b => auto = b), 24, 310, 275, 32);
         At(dialog, Check(T("Start minimized", "Iniciar minimizado"), start, b => start = b), 329, 310, 267, 32);
         At(dialog, Check(T("Minimize to system tray", "Minimizar para a bandeja"), tray, b => tray = b), 24, 348, 297, 32);
         At(dialog, Check(T("Restore last profile", "Restaurar último perfil"), restore, b => restore = b), 329, 348, 268, 32);
         At(dialog, Check(T("Low battery alerts (15%)", "Avisar com bateria baixa (15%)"), alerts, b => alerts = b), 24, 386, 326, 32);
+        var iniciar = Check(T("Auto-save on connection", "Ativar gravação ao conectar"),
+            vincular, valor => vincular = valor);
+        iniciar.Name = "AutoConnect";
+        iniciar.IsEnabled = vincular || Usb.Visiveis.Any(sessao.Reconhece);
+        ToolTip.SetTip(iniciar, T("Requires the M999 udev rule for this port. Reads the mouse first. No macro transfers.",
+            "Requer a regra do M999 para esta porta. Lê o mouse primeiro e mantém o envio de macros desligado."));
+        At(dialog, iniciar, 329, 386, 267, 32);
         At(dialog, Rule(), 24, 429, 576, 1);
         accept = () => Guard(() =>
         {
@@ -192,6 +218,12 @@ public partial class MainWindow
             d.StartHidden = start;
             d.NotifyLow = alerts;
             d.RestoreProfile = restore;
+            if (vincular != d.AutoConnect)
+            {
+                d.AutoConnect = vincular;
+                if (!vincular && iniciouPelaPorta) PararAutomatico();
+                conexaoAtendida = null;
+            }
             EndDialog();
             SincronizarModo();
             Draw();

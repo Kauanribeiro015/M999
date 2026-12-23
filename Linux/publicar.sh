@@ -7,7 +7,7 @@ mkdir -p Pacotes
 area="$(mktemp -d "$PWD/Pacotes/publicacao-XXXXXX")"
 dest="$area/$nome"
 dotnet publish M999.csproj -c Release -r linux-x64 --self-contained true -o "$dest" -p:DebugType=None -p:DebugSymbols=false
-cp -a Licencas LEIA-ME.txt Linux/instalar.sh Linux/remover.sh Linux/permitir-receptor.sh "$dest/"
+cp -a Licencas LEIA-ME.txt Linux/instalar.sh Linux/remover.sh Linux/permitir-receptor.sh Linux/71-m999-receptor.rules.in "$dest/"
 cp Assets/app.png "$dest/m999-preview3.png"
 chmod 755 "$dest"/{instalar.sh,remover.sh,permitir-receptor.sh,M999,createdump}
 tar -C "$area" --owner=0 --group=0 --numeric-owner -cf - "$nome" | gzip -4 > "$area/$nome.tar.gz"

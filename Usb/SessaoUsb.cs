@@ -16,7 +16,17 @@ public sealed class SessaoUsb
     private CancellationTokenSource? pedido;
     internal Func<DispositivoUsb, CancellationToken, CargaReceptor?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
+    internal Func<string, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
     public MonitorUsb Monitor { get; internal init; } = new();
+
+    internal bool Reconhece(DispositivoUsb alvo)
+    {
+        if (Monitor.Visiveis is not [var atual] || !HidLinux.MesmoReceptor(alvo, Monitor.Visiveis) ||
+            HidLinux.Preparar(atual) is not { Interface: "01" } canal) return false;
+        var acesso = atual.Interfaces.Single(i => i.Numero == "01").Acessos;
+        return acesso?.Any(a => a.No == canal.No && a.Leitura == true && a.Escrita == true) == true &&
+               PortaVinculada(canal.No);
+    }
 
     public SessaoUsb(Func<List<DispositivoUsb>>? leitor = null)
     {

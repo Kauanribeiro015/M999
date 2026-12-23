@@ -5,25 +5,40 @@ Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
 TELA DO DRIVER
 
-Na primeira abertura, a interface usa inglês como no Windows. Para mudar,
-clique na engrenagem, abra Language and connection, escolha Português
-(Brasil) e clique em OK. O botão direito sobre a engrenagem abre essa
-janela diretamente. Instalações anteriores mantêm o idioma salvo.
+Na primeira abertura, a interface usa inglês como no Windows. Clique na
+engrenagem, escolha Português (Brasil) em Language e clique em OK.
+Instalações anteriores mantêm o idioma salvo.
 
-A engrenagem mostra a revisão USB disponível e a versão do app Linux.
-F8 mostra ou esconde os controles extras de teste e, quando o receptor
-é compatível, os botões Ler do mouse e Aplicar no mouse. Também é
-possível abrir esses controles pela engrenagem em Show Linux tools.
+F8 mostra ou esconde as ferramentas do Linux, inclusive os controles
+de gravação, Ler do mouse e Aplicar no mouse. A tecla mantém a aba,
+os rascunhos e a gravação automática. Com as ferramentas visíveis,
+a engrenagem dá acesso ao diagnóstico USB e às opções de conexão.
 O disquete salva a atribuição e, com o envio automático ativo, também
 a grava no mouse. F7 continua disponível para consultar a bateria.
+
+INICIAR COM O KDE
+
+Com a regra da porta instalada, pressione F8 e clique com o botão direito
+na engrenagem.
+Use o modo Real e marque Iniciar com o sistema, Iniciar minimizado, Minimizar
+para a bandeja e Ativar gravação ao conectar. Confirme em OK. O receptor
+deve ficar na mesma porta USB. O mouse pode acordar depois do login.
+
+Ao reconhecer a porta e validar o receptor, o app lê o perfil do mouse.
+Só as edições seguintes são gravadas. O envio de macros continua desligado.
+Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
+impedir ativações futuras. A permissão da porta é separada dessa opção.
+O README.md do projeto explica como instalar e retirar a regra do udev.
 
 TESTE RÁPIDO NO CACHYOS
 
 1. Extraia a pasta inteira e abra o terminal dentro dela. A versão portátil
    inclui o .NET. Mantenha o receptor na base ou no PC. Use o M999 ligado
    em 2,4 GHz, com o cabo USB fora do mouse. O cabo da base pode ficar.
-2. Abra M999 ou rode ./M999 --real como usuário comum. Clique em
-   Auto-save to mouse (Gravar no mouse automaticamente) na parte superior.
+2. Abra M999 ou rode ./M999 --real como usuário comum. Pressione F8.
+   Se aparecer Gravação automática • Pausar, prossiga para o passo 4.
+   Caso contrário, clique em Auto-save to mouse (Gravar no mouse
+   automaticamente) na parte superior.
 3. Confira o receptor e a porta. Marque a confirmação do seu M999.
    Para gravar as macros, marque a segunda caixa. Isso pode substituir
    eventos inativos que o aplicativo não consegue ler. A terceira caixa
@@ -32,7 +47,10 @@ TESTE RÁPIDO NO CACHYOS
    é preservado. A ativação começa lendo o mouse, sem regravar dados.
 4. O percentual aparece no topo. Passe o ponteiro sobre o ícone para
    ver o horário e o estado de recarga. Clique nele ou aperte F7 para
-   consultar novamente. Cada leitura vale por dois minutos.
+   consultar novamente. Cada leitura vale por dois minutos. Se o receptor
+   devolver apenas zeros, o indicador mostra um traço até obter uma leitura
+   válida. Com a atualização automática ativa, o app tenta novamente em
+   intervalos de 5, 10 e 20 segundos e depois volta ao intervalo de um minuto.
 5. Para testar a recarga, coloque o mouse na base, aguarde alguns
    segundos e aperte F7. O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
@@ -43,15 +61,17 @@ Com o envio ativo, escolha o nível de DPI, digite o valor e aperte Enter
 ou solte a barra. Taxa USB, suspensão, intervalo de clique e luz também
 são enviados após a edição. Em Botões, escolha a função e clique no
 disquete. O app aguarda uma pausa de 650 ms, confere se o estado continua
-igual, cria cópias locais e relê o resultado. Aguarde a confirmação antes
-de desconectar o mouse. Para interromper o envio, clique em Pausar.
+igual, cria cópias locais e relê o resultado. Você pode minimizar a janela
+para a bandeja durante a gravação. Para conferir o andamento, use F8.
+Antes de desconectar, aguarde o fim de Gravando e conferindo…
+Para interromper o envio, clique em Pausar.
 
 Trocar ou importar um perfil, mudar de conexão, encerrar o aplicativo
 ou iniciar uma leitura manual de perfil encerra essa sessão. Se outra
 ferramenta alterar o mouse ou a gravação falhar, o automático para.
-Confira o estado com F8 e Ler do mouse. Nenhuma mudança pendente é
-reenviada ao conectar outro receptor. As macros já gravadas no aparelho
-continuam vinculadas sem abrir o programa.
+Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
+Ao conectar outro receptor, o app descarta os envios pendentes.
+As macros já gravadas no aparelho continuam vinculadas sem abrir o app.
 
 COMO MUDAR O DPI NO MODO MANUAL
 
@@ -122,17 +142,18 @@ Para repetir o exemplo validado, importe Exemplos/Movimento-M999.json
 na aba Macros e selecione o modo de contagem com 1 repetição. A sequência
 move o ponteiro para a direita e de volta, sem teclas ou cliques.
 
-Executar no Linux é uma reprodução local separada. Use Iniciar uma vez
+Em Macros, pressione F8 para ver Executar no Linux. Use Iniciar uma vez
 só depois de conferir a sequência. Troque para a janela de destino em
 três segundos. As teclas e cliques vão para a janela ativa. Volte ao
 M999 para parar. Esse recurso usa libevdev.so.2 e acesso a /dev/uinput.
 
 DIAGNÓSTICO OPCIONAL
 
-   Na engrenagem, abra Idioma e conexão e clique em Diagnóstico USB
-   para revisar ou desmarcar a confirmação. F6 confere os dados HID sem enviar comandos. Se a linha
-   01 mostrar “Sem acesso”, leia a seção PERMISSÃO TEMPORÁRIA. A linha
-   00 pode ficar sem acesso. O comando ./M999 --diagnostico abre uma
+   Pressione F8, abra a engrenagem e clique em Diagnóstico USB para
+   revisar ou desmarcar a confirmação. F6 confere os dados HID sem
+   enviar comandos. Se a linha 01 mostrar “Sem acesso”, leia a seção
+   PERMISSÃO TEMPORÁRIA. A linha 00 pode ficar sem acesso.
+   O comando ./M999 --diagnostico abre uma
    janela independente e mostra no terminal os resultados de F6 e F7.
    Para guardar uma amostra, clique em Guardar leitura e Exportar JSON.
    Faça isso antes de repetir o teste para ter dois arquivos distintos.
@@ -167,8 +188,9 @@ botão Voltar. O ensaio de botão releu o atalho de reduzir zoom, sem
 acioná-lo. Em outro teste com o driver do Windows fechado, uma macro
 de movimento funcionou antes e depois de desligar o mouse e religá-lo
 em 2,4 GHz. O vínculo foi relido e Voltar foi restaurado. O resultado
-corresponde à revisão 0104 e ao modo de uma repetição. Os demais modos
-de execução e a atualização automática foram testados por simulação.
+corresponde à revisão 0104 e ao modo de uma repetição. No CachyOS, o
+receptor confirmou a gravação automática de 800 para 1600 DPI e a volta
+a 800 DPI. Os demais modos de macro foram testados em simulação.
 
 O envio inclui os cinco cliques básicos, DPI, atalhos de teclado, 18
 ações multimídia, 11 de escritório e 3 de energia. Um botão com função

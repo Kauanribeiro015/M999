@@ -18,15 +18,18 @@ public partial class MainWindow : Window
     int tab;
     internal int? SelectedKey { get; set; }
     bool fullscreenStatus;
-    bool linuxTools;
+    internal bool LinuxTools => Root.Classes.Contains("extended");
     bool f8Pressionado;
 
     void AlternarFerramentas()
     {
-        linuxTools = !linuxTools;
-        Root.Classes.Set("extended", linuxTools);
-        // Manter a aba e o rascunho ativos ao mostrar ou ocultar os controles.
-        ProfileUsb.IsVisible = linuxTools;
+        // Somente a apresentação muda. Não reconstruir a aba, descartar o
+        // rascunho nem tocar na sessão USB ou no temporizador de gravação.
+        bool versoes = Root.Classes.Contains("versions");
+        if (versoes) EndDialog();
+        Root.Classes.Set("extended", !LinuxTools);
+        if (versoes) ShowVersions();
+        StateSaved?.Invoke();
     }
     bool writing;
     public event Action? StateSaved;
@@ -75,8 +78,9 @@ public partial class MainWindow : Window
                 f7Pressionado = true;
                 AcionarBateria();
             }
-            else if (e.Key == Key.F8 && e.KeyModifiers == KeyModifiers.None && !fullscreenStatus &&
-                !Modal.IsVisible && !Choices.IsVisible && !recording && e.Source is not TextBox)
+            else if (e.Key == Key.F8 && e.KeyModifiers == KeyModifiers.None &&
+                (!Modal.IsVisible || Root.Classes.Contains("versions")) && !Choices.IsVisible && !recording &&
+                e.Source is not TextBox { IsReadOnly: true })
             {
                 e.Handled = true;
                 if (!f8Pressionado) AlternarFerramentas();
@@ -106,6 +110,7 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             SincronizarModo();
+            if (iniciouPelaPorta && Usb.Ativo?.BateriaReceptor == null) _ = CargaAutomaticaAsync();
             if (Screens.ScreenFromWindow(this)is { } screen)
             {
                 double scale = Math.Min(1, Math.Min(screen.WorkingArea.Width / (1000 * screen.Scaling), screen.WorkingArea.Height / (640 * screen.Scaling)));
@@ -232,8 +237,7 @@ public partial class MainWindow : Window
         estadoPerfil = null;
         chaveAutomatica = null;
         statusAutomatico = null;
-        ProfileUsb.IsVisible = linuxTools;
-        var gear = IconButton(T("Settings • Linux tools (F8)", "Configurações • Ferramentas Linux (F8)"),
+        var gear = IconButton(T("Settings", "Configurações"),
             "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot");
         gear.ContextRequested += (_, e) => { e.Handled = true; ShowSettings(); };
         At(Top, gear, 897, 12, 20, 20);

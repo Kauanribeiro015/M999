@@ -154,7 +154,7 @@ public partial class MainWindow
         b = Art(current, g, () =>
         {
             var pt = parent.TranslatePoint(new Point(x, y), Root) ?? new Point(250, 200);
-            var choices = !linuxTools && classicCount > 0 && Array.IndexOf(items, text.Text) < classicCount
+            var choices = !LinuxTools && classicCount > 0 && Array.IndexOf(items, text.Text) < classicCount
                 ? items[..classicCount] : items;
             MenuAt(pt.X, pt.Y, width, height, choices, text.Text ?? "", i =>
             {

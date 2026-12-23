@@ -52,6 +52,13 @@ static partial class TestesConexao
         Flush();
     }
 
+    static void F8(Window janela)
+    {
+        janela.KeyPress(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+        janela.KeyRelease(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
+        Flush();
+    }
+
     static void Captura(Window janela, string pasta, string nome)
     {
         janela.MouseMove(new Point(850, 400));
@@ -114,18 +121,23 @@ static partial class TestesConexao
                 && envios == 1 && corpo.Children.Single() == original, "Consultar atualiza o topo sem recriar a aba");
             Captura(tela, fotos, "M999-Bateria");
             Clicar(tela, 907, 22);
-            check(painel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "0104") &&
+            bool Texto(string texto) => painel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == texto);
+            check(Texto("USB 0104") && !Texto("M999 Linux") && !Texto("Not checked") && !Texto("Language and connection") &&
                 envios == 1, "engrenagem usa a revisão USB do receptor confirmado sem nova consulta");
             Captura(tela, fotos, "M999-Versoes");
+            F8(tela);
+            check(Texto("0104") && Texto("Language and connection") && Texto("USB diagnostics") &&
+                envios == 1, "F8 mostra as ferramentas na engrenagem sem nova consulta");
+            F8(tela);
+            check(!Texto("USB diagnostics") && Texto("Language") && envios == 1,
+                "F8 restaura a engrenagem normal sem sair da janela");
             Clicar(tela, 945, 86);
             F7();
             check(Esperar(() => tela.EstadoBandeja.Contains("64% • Charging")) && envios == 2,
                 "F7 faz uma nova consulta na tela principal já confirmada");
             sessao.Confirmar(MonitorUsb.Chave(radio), false);
             check(!NoTopo("64%") && corpo.IsVisible, "revogar a confirmação mantém os perfis acessíveis");
-            tela.KeyPress(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
-            tela.KeyRelease(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
-            Flush();
+            F8(tela);
             Clicar(tela, 605, 112);
             check(painel.IsVisible, "atalho abaixo do indicador também abre a confirmação");
             radio = radio with { Instancia = 19 };
@@ -169,9 +181,7 @@ static partial class TestesConexao
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && m.Comandos.Count == 0,
                 "perfil USB sem consulta automática");
             check(!atalhos.IsVisible, "interface inicial sem comandos USB adicionais");
-            tela.KeyPress(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
-            tela.KeyRelease(Key.F8, RawInputModifiers.None, PhysicalKey.None, null);
-            Flush();
+            F8(tela);
             check(atalhos.IsVisible && m.Comandos.Count == 0, "F8 só revela os controles, sem acessar o receptor");
             check(atalhos.Children.OfType<Button>().Count() == 2 &&
                 !tela.FindControl<Canvas>("Top")!.GetVisualDescendants().OfType<TextBlock>()
@@ -386,6 +396,7 @@ static partial class TestesConexao
             check(Esperar(() => envios == 2 && botao.IsEnabled), "botão Consultar faz um único novo pedido");
             check(bateria.Text == "68% • Sem recarga" && tela.EstadoBandeja.Contains("68% • Sem recarga") &&
                 tela.Title!.Contains("68% • Sem recarga"), "a recarga pode mudar sem alterar o percentual");
+            F8(tela);
             tela.ShowSettings();
             Flush();
             var preferencias = tela.FindControl<Grid>("Modal")!;
@@ -511,6 +522,9 @@ static partial class TestesConexao
 
             {
                 var botao = offline.GetVisualDescendants().OfType<Button>().Single();
+                check(!botao.IsEffectivelyVisible, "sem mouse • simulação oculta até F8");
+                F8(tela);
+                check(botao.IsEffectivelyVisible, "F8 permite acessar as ferramentas sem receptor");
                 var ponto = botao.TranslatePoint(new Point(45, 15), tela)!.Value;
                 Clicar(tela, (int)ponto.X, (int)ponto.Y);
             }

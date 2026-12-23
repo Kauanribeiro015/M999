@@ -72,7 +72,7 @@
       <Setter Property="MinHeight" Value="30"/>
       <Setter Property="Height" Value="30"/>
     </Style>
-    <Style Selector="Canvas#Root:not(.extended) Button.linux">
+    <Style Selector="Canvas#Root:not(.extended) :is(Control).linux">
       <Setter Property="IsVisible" Value="False"/>
     </Style>
     <Style Selector="ListBox.macroNames ListBoxItem">
@@ -103,7 +103,7 @@
       <Canvas x:Name="Top" Width="1000" Height="124"/>
       <Canvas x:Name="Sidebar" Canvas.Left="18" Canvas.Top="61" Width="187" Height="562"
               Background="#88222421"/>
-      <Canvas x:Name="ProfileUsb" Canvas.Left="19" Canvas.Top="455" Width="185" Height="125"/>
+      <Canvas x:Name="ProfileUsb" Classes="linux" Canvas.Left="19" Canvas.Top="455" Width="185" Height="125"/>
       <Grid x:Name="Host" Canvas.Left="216" Canvas.Top="135" Width="766" Height="488"/>
       <Grid x:Name="Offline" Canvas.Left="14" Canvas.Top="105" Width="972" Height="518"
             Background="#EF1A1C1B" IsVisible="False"/>

@@ -76,6 +76,27 @@ static class TestesBateria
         byte[] resposta = [4, 0x34, 0x52, 0x1a, 2, 0, 0, 0, 97, 0];
         CargaReceptor? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, 0x5234);
         check(Decodificar(resposta) is { Percentual: 97, Carregando: false }, "resposta curta e válida");
+        check(Decodificar(pedido) == null && Decodificar(pedido[..10]) == null &&
+              !HidLinux.RespostaEsperada(pedido, pedido),
+            "receptor 0104 • cópia do pedido com 00 00 não confirma 0% de bateria");
+        byte[] pacote = [..pedido];
+        pacote[8] = 89;
+        byte[] outra = [..pacote];
+        outra[1]++;
+        byte[][] recebidas = [pedido, outra, pacote];
+        var valida = recebidas.FirstOrDefault(r => HidLinux.RespostaEsperada(pedido, r));
+        check(valida != null && Decodificar(valida) is { Percentual: 89, Carregando: false },
+            "ignora o eco e respostas de outra consulta até receber a leitura solicitada");
+        pacote[7] = 1;
+        check(!HidLinux.RespostaEsperada(pedido, pacote) && Decodificar(pacote) == null,
+            "resposta com erro no byte de estado não informa a bateria");
+        pacote[7] = 0;
+        pacote[8] = 1;
+        check(HidLinux.RespostaEsperada(pedido, pacote) &&
+              Decodificar(pacote) is { Percentual: 1, Carregando: false }, "preserva 1% sem recarga");
+        byte[] perfil = [4, 2, 0, 2, 0, 0, 0, 0];
+        check(HidLinux.RespostaEsperada(perfil, perfil),
+            "a filtragem do eco de bateria não interfere em confirmações de perfil");
         check(Decodificar(resposta[..9]) == null && Decodificar([]) == null &&
             Decodificar(new byte[65]) == null, "descarta leituras truncadas ou longas");
         foreach (var (pos, erro) in new[] { (0,1), (1,1), (2,4), (3,0), (4,3), (5,2), (6,1), (8,101), (9,3) })
@@ -88,7 +109,8 @@ static class TestesBateria
         resposta.CopyTo(completa, 0);
         completa[8] = 0;
         completa[9] = 1;
-        check(Decodificar(completa) is { Percentual: 0, Carregando: true }, "0% é diferente de ausência de leitura");
+        check(HidLinux.RespostaEsperada(pedido, completa) &&
+            Decodificar(completa) is { Percentual: 0, Carregando: true }, "0% com recarga é diferente de ausência de leitura");
         completa[8] = 100;
         completa[9] = 2;
         check(Decodificar(completa) is { Percentual: 100, Carregando: true }, "100% e segundo estado de carga");
@@ -146,6 +168,11 @@ static class TestesBateria
             "aos dois minutos volta à leitura do Linux se disponível");
         monitor.Atualizar([radio]);
         check(monitor.Ativo?.Percentual == null, "sem nenhuma fonte disponível o valor é desconhecido");
+        monitor.Atualizar([radio with { BateriaLinux = 0, CarregandoLinux = false }]);
+        monitor.Anotar(radio, Decodificar(pedido));
+        check(monitor.Ativo is { Percentual: 0, Carregando: false, BateriaReceptor: null },
+            "um eco não apaga a indicação de 0% da fonte independente do Linux");
+        monitor.Atualizar([radio]);
         monitor.Anotar(radio, carga with { Hora = agora });
         monitor.Atualizar([radio, cabo]);
         check(monitor.Ativo?.Percentual == null, "esquece leitura ao conectar o cabo");

@@ -32,8 +32,9 @@ internal static class Program
                 ./M999 --version        Conferir a versão
 
                 F7    Consultar a bateria do receptor
-                F8    Mostrar ou ocultar as ferramentas Linux, incluindo leitura e aplicação de perfis
-                Engrenagem → Language and connection    Escolher Português (Brasil)
+                F8    Mostrar ou ocultar as ferramentas Linux sem interromper a gravação automática
+                Engrenagem → Language    Escolher Português (Brasil)
+                F8 → Engrenagem          Acessar Diagnóstico USB e Idioma e conexão
                 """);
             return;
         }
@@ -140,7 +141,9 @@ public class App : Application
             void Initial(object? sender, EventArgs e)
             {
                 window.Opened -= Initial;
-                if (window.Data.StartHidden && ModoInicial==null)
+                // Com o vínculo ativo, abrir pelo menu deve exibir a janela mesmo após sair.
+                bool login = desktop.Args?.Contains("--autostart") == true;
+                if (window.Data.StartHidden && ModoInicial == null && (login || !window.Data.AutoConnect))
                     Dispatcher.UIThread.Post(() =>
                     {
                         if (CanHide())
@@ -216,11 +219,12 @@ public class App : Application
             ShowWindow();
             window.ShowSettings();
         });
-        Command(menu,T("USB diagnostics", "Diagnóstico USB"), () =>
-        {
-            ShowWindow();
-            window.AbrirDiagnostico();
-        });
+        if (window.LinuxTools)
+            Command(menu, T("USB diagnostics", "Diagnóstico USB"), () =>
+            {
+                ShowWindow();
+                window.AbrirDiagnostico();
+            });
         menu.Items.Add(new NativeMenuItemSeparator());
         Command(menu, T("Exit", "Sair"), () => window.Close());
         tray.Menu = menu;
