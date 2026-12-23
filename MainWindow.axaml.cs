@@ -110,7 +110,7 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             SincronizarModo();
-            if (iniciouPelaPorta && Usb.Ativo?.BateriaReceptor == null) _ = CargaAutomaticaAsync();
+            if (iniciouPelaPorta && Usb.FaltaNivelDoReceptor) _ = CargaAutomaticaAsync();
             if (Screens.ScreenFromWindow(this)is { } screen)
             {
                 double scale = Math.Min(1, Math.Min(screen.WorkingArea.Width / (1000 * screen.Scaling), screen.WorkingArea.Height / (640 * screen.Scaling)));
@@ -249,7 +249,7 @@ public partial class MainWindow : Window
                 RequestedMinimize();
         }, "sysbtn/btn_mini_hot"), 932, 12, 20, 20);
         At(Top, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot"), 967, 12, 20, 20);
-        Title = "King Ultra M999 • 3.0 Preview 3 • " + EstadoBandeja;
+        Title = $"King Ultra M999 • {Program.Edicao} • {EstadoBandeja}";
         if (fullscreenStatus) return;
         if (Data.Real)
         {
@@ -276,7 +276,7 @@ public partial class MainWindow : Window
             double largura = Math.Round(51 * n / 100d);
             At(tela, Rule(baixa ? Red : Brushes.White), 95 - largura, 7, largura, 16);
         }
-        else
+        else if (!carregando)
             Put(tela, "?", 44, 0, 51, 30, 13, true);
         At(tela, Pic(carregando ? "power/powering" : "power/powered"), 38, 3, 62, 24);
         var texto = Put(tela, percentual.HasValue ? percentual + "%" : "—", 105, 0, 55, 30);

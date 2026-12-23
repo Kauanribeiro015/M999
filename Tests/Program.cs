@@ -183,6 +183,8 @@ void StateTests()
     Desktop.Autostart(true, Desktop.AutoPath, executavel);
     string esperado = OperatingSystem.IsWindows() ? @"C:\\\\com espaço\\\\M999" : executavel;
     Check(File.ReadAllText(Desktop.AutoPath).Contains($"Exec=\"{esperado}\" --autostart"), "inicialização no perfil temporário");
+    Check(File.ReadAllText(Desktop.AutoPath).Contains(M999.Program.Edicao),
+        "KDE • o nome da entrada de login acompanha a versão da janela");
     Desktop.Autostart(false, Desktop.AutoPath, "/tmp/exemplo");
     Check(!File.Exists(Desktop.AutoPath), "remoção da inicialização");
     using var lock1 = new Instance(folder);
@@ -205,6 +207,7 @@ try
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);
     TestesConexao.TestarDpiAposTroca(global, Check);
+    TestesConexao.TestarDesempenho24(global, Check);
     TestesConexao.TestarInicioAutomatico(global, dir, Check);
     TestesConexao.TestarAutomatico(global, dir, Check);
     TestesConexao.TestarPerfil(global, dir, Check);

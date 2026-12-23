@@ -1,10 +1,18 @@
-# King Ultra M999 • 3.0 Preview 3
+# King Ultra M999 • 3.0 Preview 4
 
 Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux. A janela de 1000 × 640 mantém as quatro abas do driver de Windows. Veja o [guia de uso e instalação](LEIA-ME.txt) para testar a versão portátil no CachyOS.
 
 ![Janela principal com a gravação em segundo plano](Previews/M999-Principal.png)
 
 A captura de abertura usa um dispositivo de teste. A seção de DPI inclui também duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
+
+## Novidades da Preview 4
+
+Pressione **F8** e passe o ponteiro sobre **No mouse**, abaixo de **Aplicar no mouse**. A dica mostra o horário da última leitura, o nível de DPI ativo, a taxa USB, a suspensão, o intervalo de clique, a luz e os botões laterais. Ela usa a resposta já conferida do receptor, mesmo se o perfil local tiver outros valores. Abrir a dica não envia comandos.
+
+Os caminhos de instalação e configuração da Preview 3 foram mantidos para preservar seus perfis, o vínculo e a entrada de login. A interface principal continua com as mesmas quatro abas.
+
+Se o receptor indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente. A consulta automática continua enquanto a janela estiver aberta.
 
 ## Reconhecer o receptor ao entrar no KDE
 
@@ -155,7 +163,24 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 **Gravação automática no CachyOS** — Uma janela renderizada fora da tela usou o receptor físico. No primeiro teste, a troca de 800 para 1600 DPI alterou apenas o nível ativo. No segundo, o app abriu um perfil local diferente sem alterar o mouse. Depois da troca de perfil, digitar 1600 em **Dpi2** e confirmar com **Enter** alterou somente os dois bytes desse valor. A releitura confirmou 1600 DPI a 1000 Hz. Digitar 800 de novo restaurou os 213 bytes do perfil e dos botões.
 
-A retenção da macro vale para o teste descrito acima. As outras modalidades de execução e a edição de macros ativas foram testadas em simulação. A iluminação e os atalhos ainda precisam de verificação física.
+### Testes da Preview 4 em 2,4 GHz
+
+No CachyOS, a interface do aplicativo foi renderizada fora da tela com um perfil isolado e o receptor físico de revisão 0104. Cada envio foi seguido de uma leitura independente dos 87 bytes do perfil e dos 126 bytes de botões. Os testes de botões e macros usaram a fila de gravação do aplicativo e uma janela separada para observar os movimentos e atalhos.
+
+| Grupo | O que foi verificado |
+| --- | --- |
+| Taxa USB | 125, 250, 500 e 1000 Hz. Apenas o byte de seleção da taxa mudou. |
+| Desempenho | Intervalos de 6, 12 e 8 ms e suspensão de 1/2 e 3/10 minutos. Os tempos de Bluetooth permaneceram intactos. A releitura dos intervalos não mede a latência do clique. |
+| Base | Desligada, Fixa e Respiração. O usuário observou a mudança na luz da base. |
+| Laterais | A janela recebeu F8 no botão Voltar e Shift + F9 no Avançar. Os dois botões recuperaram as funções originais. |
+| Macro de movimento | Um único envio dos dois movimentos, seguido de cinco vínculos sucessivos em Voltar. A janela detectou ida e volta nos cinco modos. O teste não mede o instante exato de parada ao soltar nem todas as contagens de repetição. |
+| Reconexão | A entrada de inicialização do KDE foi executada na sessão aberta. Após retirar e recolocar o receptor na mesma porta, a gravação de ajustes voltou automaticamente, sem ativar o envio de macros. A releitura confirmou o perfil original. Não houve reinicialização do PC. |
+
+Uma janela SDL3 no KDE Wayland contou eventos de movimento durante três segundos por taxa. As médias observadas foram 125,3, 202,7, 501,3 e 993,3 eventos por segundo. Como a amostra de 250 Hz variou de 163 a 250, foi feita outra medição de cinco segundos com movimento contínuo. A média foi 250,2. Esses números dependem do movimento e da entrega pelo sistema gráfico.
+
+Com 6, 12 e 8 ms, a janela recebeu quatro cliques por rodada em quatro alvos, sem pressões extras. Com suspensão em 1 e 2 minutos, após 132 segundos sem consultas, o receptor informou que era preciso acordar o mouse. Após o movimento e o clique, a leitura voltou a funcionar. O ensaio não determina o instante exato de cada estágio.
+
+No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de movimento ficou sem vínculo no banco. A leitura do perfil não recupera o conteúdo desse banco. A edição de eventos de uma macro ativa continua testada em simulação.
 
 ### Salvar e editar macros
 
@@ -199,11 +224,13 @@ A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 
 
 A consulta é bloqueada se houver um cabo 320f:22a4 ativo, mais de um receptor 320f:226f, revisão ou descritor incompatível, ausência de confirmação ou uma troca de conexão. O programa confere fabricante, produto, porta, número da conexão, mapa de relatórios, barramento USB e identidade do arquivo HID aberto. O cabeçalho da resposta precisa corresponder ao pedido. A tela descarta a amostra em dois minutos, ao retirar o receptor ou ao revogar a confirmação.
 
-O receptor 0104 pode repetir o pedido com os campos de percentual e recarga zerados (`00 00`). Como essa resposta vazia é indistinguível de 0% sem recarga, o app aguarda uma leitura válida pelo restante do prazo de um segundo. **0% com sinal de recarga** e **0% informado pelo Linux** continuam válidos.
+O receptor 0104 pode repetir o pedido com os campos de percentual e recarga zerados (`00 00`). Como essa resposta vazia é indistinguível de 0% sem recarga, o app aguarda uma leitura válida pelo restante do prazo de um segundo.
 
-No teste com a versão corrigida no CachyOS, o receptor informou **89% • Sem recarga** e depois **89% • Carregando** com o mouse na base. O ícone exibiu o raio azul assim que o sinal mudou, mesmo com o percentual estável.
+Nos testes da Preview 4, o receptor informou 88% antes da desconexão. Ao reconectar, primeiro faltou o nível e depois veio **0% com recarga**. Numa nova conexão o percentual voltou a 88%. Por isso, a janela diferencia o sinal de recarga da confirmação do nível. O diagnóstico e a exportação preservam o zero recebido. O indicador só mostra esse zero com recarga se a leitura válida anterior na mesma conexão já indicava bateria baixa (até 15%) ou se o Linux também indicar 0%. É uma regra de exibição. Se o mouse estiver realmente descarregado ao conectar, o nível pode ficar pendente até aparecer a primeira leitura positiva.
 
-**F7** envia um único pedido. Se faltar uma leitura válida na consulta automática, o app tenta novamente após intervalos de 5, 10 e 20 segundos, com a janela aberta. Ao obter uma leitura ou esgotar essas tentativas, retorna ao intervalo de um minuto. Essas tentativas consultam somente a bateria.
+Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem recarga** e, com o mouse na base, **88% • Carregando**. O raio azul apareceu junto do percentual. A passagem direta de zero provisório para 88% na consulta automática seguinte, sem reconexão, foi reproduzida em simulação.
+
+**F7** envia um único pedido. Se faltar uma leitura válida ou o nível ficar pendente na consulta automática, o app tenta novamente após intervalos de 5, 10 e 20 segundos, com a janela aberta. Ao obter uma leitura ou esgotar essas tentativas, retorna ao intervalo de um minuto. Essas tentativas consultam somente a bateria.
 
 Se a consulta falhar ou a amostra expirar, o aplicativo volta a usar a bateria do próprio mouse publicada pelo Linux, caso exista. Sem uma fonte válida, o diagnóstico indica **Não informada**. Leituras guardadas para exportação permanecem como registros históricos com horário.
 

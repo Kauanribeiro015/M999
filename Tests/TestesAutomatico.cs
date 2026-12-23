@@ -52,6 +52,21 @@ static class TestesAutomatico
         fila.Editar(Parte.Botoes, 24);
         Aplicar();
 
+        var antesAtalhos = fila.Leitura;
+        p.Keys[4] = new Binding(Mode.Keyboard, "F8");
+        p.Keys[3] = new Binding(Mode.Keyboard, "Shift + F9");
+        fila.Editar(Parte.Botoes, 24);
+        Aplicar();
+        var laterais = antesAtalhos.Teclas.ToArray();
+        Convert.FromHexString("200041200242").CopyTo(laterais, 9);
+        check(fila.Leitura.Teclas.SequenceEqual(laterais) && fila.Leitura.Dados.SequenceEqual(antesAtalhos.Dados),
+            "2,4 GHz • os atalhos F8 e Shift + F9 usam apenas os seis bytes laterais");
+        p.Keys[4] = antesAtalhos.Botao(4);
+        p.Keys[3] = antesAtalhos.Botao(3);
+        fila.Editar(Parte.Botoes, 24);
+        Aplicar();
+        check(antesAtalhos.Igual(fila.Leitura), "2,4 GHz • restaurar Avançar e Voltar recompõe os 213 bytes");
+
         // Mesmos 30 bytes do ensaio físico no receptor 0104 e nenhuma tecla ou clique.
         var seq = new Sequence { Name = "Movimento", Steps =
             [new("80", Stroke.MoveRight, 100), new("80", Stroke.MoveLeft, 480)] };
@@ -111,6 +126,17 @@ static class TestesAutomatico
         m.Comandos.Clear();
         fila.Editar(Parte.Botoes, 16);
         check(fila.Preparar(pasta) == null && m.Escritas == 0, "auto • a mesma macro não é reenviada");
+        var umaVez = p.Keys[4];
+        foreach (var modo in Enum.GetValues<ReleaseMode>())
+        {
+            p.Keys[4] = modo == ReleaseMode.Counted ? umaVez : umaVez with { Release = modo, Count = 0 };
+            fila.Editar(Parte.Botoes, 16);
+            Aplicar();
+            byte[] vinculo = modo == ReleaseMode.Counted ? [0x71, 0, 1] : [0x70, 0, (byte)modo];
+            check(fila.Leitura.Teclas.Slice(9, 3).SequenceEqual(vinculo) && !m.Comandos.Contains(0x15)
+                && m.Banco[..30].SequenceEqual(esperado) && BancoEnviado.Buscar(pasta, fila.Leitura) != null,
+                "2,4 GHz • mantém o banco ao mudar o modo de Voltar para " + modo);
+        }
         var leitura = protocolo.Ler();
         var copia = BancoEnviado.Buscar(pasta, leitura);
         check(copia != null && copia.MesmosVinculos(leitura), "auto • a cópia importável reencontra os vínculos");
@@ -123,13 +149,15 @@ static class TestesAutomatico
         check(p.Macros.Count == 2 && p.Keys[4].Value == "Movimento (2)" && p.Macros[1].Steps.SequenceEqual(seq.Steps),
             "auto • conserva uma macro local de mesmo nome");
         fila = new EdicoesMouse(p, leitura, true, copia);
+        var historico = Path.Combine(pasta, "antes-de-aplicar", "macros");
+        var anteriores = Directory.GetFiles(historico);
         p.Macros[1].Steps[1] = new("80", Stroke.MoveLeft, 510);
         fila.Editar(Parte.Botoes, 16);
         Aplicar();
         check(m.Banco[26] == 254 && m.Banco[27] == 1 && m.Botoes[9..12].SequenceEqual(Convert.FromHexString("710001"))
             && m.Comandos.IndexOf(9) < m.Comandos.IndexOf(0x15) && m.Comandos.LastIndexOf(9) > m.Comandos.LastIndexOf(0x15),
             "auto • atualiza só os eventos mesmo quando o vínculo não muda");
-        using (var arquivo = File.OpenRead(Directory.GetFiles(Path.Combine(pasta, "antes-de-aplicar", "macros")).Single()))
+        using (var arquivo = File.OpenRead(Directory.GetFiles(historico).Except(anteriores).Single()))
             check(Store.Import<Profile>(arquivo).Macros.Single().Steps[1].Delay == 480,
                 "auto • cópia anterior dos eventos antes de atualizar o banco");
 

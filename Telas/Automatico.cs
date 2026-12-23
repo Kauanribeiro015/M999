@@ -98,7 +98,7 @@ public partial class MainWindow
 
             // Só o monitor automático repete a consulta. Uma leitura manual
             // continua fazendo um único pedido. Nunca repetir um envio de perfil.
-            falhasCarga = Usb.Ativo?.BateriaReceptor == null ? Math.Min(falhasCarga + 1, 4) : 0;
+            falhasCarga = Usb.FaltaNivelDoReceptor ? Math.Min(falhasCarga + 1, 4) : 0;
             bateriaAuto.Interval = TimeSpan.FromSeconds(falhasCarga switch
             {
                 1 => 5, 2 => 10, 3 => 20, _ => 60

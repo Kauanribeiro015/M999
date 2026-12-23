@@ -25,6 +25,7 @@ public sealed class MonitorUsb
     public IReadOnlyList<DispositivoUsb> Visiveis => atuais;
     public IReadOnlyList<MudancaUsb> Historico => eventos;
     public int VersaoLog { get; private set; }
+    internal bool FaltaNivelDoReceptor => Ativo is not { BateriaReceptor: not null, NivelPendente: false };
 
     public DispositivoUsb? Ativo
     {
@@ -69,6 +70,8 @@ public sealed class MonitorUsb
 
     public static string Carga(DispositivoUsb d, bool portugues = true)
     {
+        if (d.NivelPendente)
+            return portugues ? "Carregando • Aguardando percentual" : "Charging • Waiting for battery level";
         if (d.BateriaReceptor is { } leitura)
             return leitura.Resumo(portugues);
         if (d.BateriaLinux is not int n)
@@ -84,7 +87,13 @@ public sealed class MonitorUsb
             return false;
         int pos = atuais.FindIndex(Marcado);
         if (pos < 0) return false;
-        atuais[pos] = atuais[pos] with { BateriaReceptor = carga };
+        // Após reconectar o 0104, o sinal de carga pode chegar antes do nível.
+        // Guarde a resposta para o diagnóstico. Só mostre zero se houver outra
+        // indicação de bateria baixa ainda válida nesta conexão.
+        var atual = atuais[pos];
+        bool pendente = carga is { Percentual: 0, Carregando: true } &&
+            atual.BateriaLinux != 0 && atual.Percentual is not (>= 0 and <= 15);
+        atuais[pos] = atual with { BateriaReceptor = carga, NivelPendente = pendente };
         return true;
     }
 
@@ -146,7 +155,11 @@ public sealed class MonitorUsb
             {
                 var idade = Agora() - carga.Hora;
                 if (idade >= TimeSpan.Zero && idade < TimeSpan.FromMinutes(2))
-                    novos[novos.IndexOf(depois)] = depois with { BateriaReceptor = carga };
+                    novos[novos.IndexOf(depois)] = depois with
+                    {
+                        BateriaReceptor = carga,
+                        NivelPendente = antes.NivelPendente && depois.BateriaLinux != 0
+                    };
             }
         }
 

@@ -97,6 +97,8 @@ static partial class TestesConexao
             TransporteDeTeste = (_, _) =>
             {
                 int vez = Interlocked.Increment(ref consultas);
+                if (radio.Instancia == 16)
+                    return new CargaReceptor(vez == 4 ? 0 : 88, true, agora);
                 if (radio.Instancia == 15)
                 {
                     var resposta = HidLinux.PedidoBateria(28);
@@ -213,6 +215,18 @@ static partial class TestesConexao
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Mostra("89%")) &&
                 janela.EstadoBandeja.Contains("89%") && consultas == 3 && Ativo() && mouse.Escritas == 6,
                 "eco de bateria • nova consulta automática recupera 89% sem gravar o perfil");
+            radio = radio with { Instancia = 16 };
+            aparelhos = [radio];
+            Atualizar();
+            check(Esperar(() => sessao.Monitor.Ativo?.NivelPendente == true) && consultas == 4 &&
+                Mostra("—") && !Mostra("0%") && !Mostra("?") && !Mostra("89%") &&
+                janela.EstadoBandeja.Contains("Carregando") && !janela.EstadoBandeja.Contains('%') &&
+                !janela.FindControl<Border>("Notice")!.IsVisible,
+                "base • na reconexão o raio aparece sem reutilizar o percentual nem mostrar um zero duvidoso");
+            Captura(janela, fotos, "M999-Recarga-Pendente");
+            check(Esperar(() => Mostra("88%")) && janela.EstadoBandeja.Contains("88% • Carregando") &&
+                consultas == 5 && Ativo() && mouse.Escritas == 6,
+                "base • a próxima consulta recupera o nível sem alterar o perfil");
             janela.ShowSettings();
             Captura(janela, fotos, "M999-Inicio");
             var opcao = modal.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "AutoConnect");

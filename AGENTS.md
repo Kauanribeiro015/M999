@@ -1,11 +1,14 @@
-# King Ultra M999 • 3.0 Preview 3
+# King Ultra M999 • 3.0 Preview 4
 
 Este é um projeto independente em C# com Avalonia e .NET 10. O usuário está começando em C#. Converse em português do Brasil e explique as mudanças em etapas curtas. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md e o LEIA-ME.txt para os detalhes.
 
 ## Ponto em que paramos
 
+- A Preview 4 mantém os caminhos de dados, instalação e inicialização da Preview 3. O painel F8 exibe uma dica sobre “No mouse” com os valores da última leitura confirmada. Veja os testes de desempenho em `Tests/Desempenho24.cs` e os resultados com o receptor físico no README.
+- No CachyOS, foram testadas as quatro taxas, três intervalos de clique, suspensão do mouse, três opções de iluminação, dois atalhos laterais e uma macro de movimento nos cinco modos. As funções originais foram restauradas. O banco de eventos não pode ser relido. A macro de teste ficou sem vínculo. Mantenha os ensaios físicos separados da suíte em memória.
+
 - Continue na branch `codex/interface-m999-windows`. No Windows, use `dotnet run --project M999.csproj -- --simulador` para a interface. O acesso ao receptor no aplicativo usa o hidraw do Linux. No CachyOS, a versão instalada reconheceu o receptor vinculado ao iniciar no KDE e ativou a gravação de ajustes sem enviar macros.
-- O receptor 0104 às vezes repete o pedido de bateria com os dois campos zerados. Ignore essa resposta e preserve 0% com sinal de recarga. No teste físico após a correção, a tela mudou de 89% sem recarga para 89% carregando na base, com o raio azul. A recuperação automática de uma resposta vazia foi testada em simulação.
+- O receptor 0104 às vezes repete o pedido de bateria com os dois campos zerados. Ignore esse eco. Após reconectar, ele também chegou a informar 0% com recarga entre leituras de 88%. Preserve a resposta original no diagnóstico e na exportação. Na janela principal, use o raio com nível pendente até confirmar o percentual. Veja a regra de exibição e os resultados físicos no README. A recuperação automática do zero provisório foi testada em simulação.
 - As ferramentas Linux ficam ocultas por padrão, inclusive na engrenagem e na bandeja. F8 só altera a apresentação. Preserve a aba, o rascunho do botão e qualquer gravação em andamento. A gravação automática funciona com a janela minimizada. Os testes de interface em `Tests/InicioAutomatico.cs` e `Tests/TelaAutomatica.cs` usam um receptor simulado.
 - Ao trocar de perfil com a sessão iniciada pela porta vinculada, descarte a fila anterior e envie apenas as novas edições sobre a última leitura confirmada. Preserve a pausa explícita. A sessão ativada manualmente termina ao trocar de perfil. A digitação em Dpi2 após trocar de perfil foi verificada no CachyOS com o receptor físico. O retorno de 1600 para 800 DPI restaurou os 213 bytes originais.
 

@@ -30,7 +30,7 @@ public partial class MainWindow
             if (Usb.Ativo is { } d)
             {
                 var origem = Identificacao.Receptor(d) ? T("USB receiver", "Receptor USB") : "USB";
-                string carga = d.Percentual.HasValue ? MonitorUsb.Carga(d, Data.Portuguese)
+                string carga = d.Percentual.HasValue || d.NivelPendente ? MonitorUsb.Carga(d, Data.Portuguese)
                     : T("Battery unknown", "Carga indisponível");
                 return $"{origem} • {carga}";
             }
@@ -216,7 +216,7 @@ public partial class MainWindow
             : receptor ? T("M999 receiver", "Receptor M999") : "King Ultra M999";
         string dica = prefixo;
         if (ativo?.BateriaReceptor is { } amostra)
-            dica += $"\n{amostra.Resumo(Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
+            dica += $"\n{MonitorUsb.Carga(ativo, Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
         bool compativel = HidLinux.ReceptorApto(d);
         if (compativel && HidLinux.MesmoReceptor(d, Usb.Visiveis))
         {

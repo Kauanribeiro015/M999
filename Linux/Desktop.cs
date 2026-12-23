@@ -42,7 +42,7 @@ public static class Desktop
         Store.AtomicText(path, $"""
             [Desktop Entry]
             Type=Application
-            Name=King Ultra M999 • 3.0 Preview 3
+            Name=King Ultra M999 • {Program.Edicao}
             Exec={cmd} --autostart
             Terminal=false
             X-M999-Managed=true

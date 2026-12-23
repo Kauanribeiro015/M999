@@ -37,6 +37,7 @@ public partial class UsbWindow : Window
         destino = pasta ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "M999-relatorios");
         relatorio = new(monitor);
         InitializeComponent();
+        Title = $"M999 • Diagnóstico USB • {Program.Edicao}";
         Etapa.ItemsSource = RelatorioUsb.Etapas;
         Etapa.SelectedIndex = 0;
         Feedback.Text = Inicial;
@@ -226,7 +227,7 @@ public partial class UsbWindow : Window
         Fabricante.Text = d.Fabricante.Length == 0 ? "Não informado" : d.Fabricante;
         Porta.Text = d.Porta;
         Codigo.Text = d.VidPid;
-        Bateria.Text = MonitorUsb.Carga(d);
+        Bateria.Text = d.BateriaReceptor?.Resumo() ?? MonitorUsb.Carga(d);
         ToolTip.SetTip(Bateria, d.BateriaReceptor is { } carga
             ? $"Consulta do receptor às {carga.Hora:HH:mm:ss}. Pode repetir o último valor se o mouse estiver desligado."
             : d.BateriaLinux != null ? "Informada pelo Linux." : "Sem leitura de bateria disponível.");

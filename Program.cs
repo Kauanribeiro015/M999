@@ -6,23 +6,26 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
+using System.Reflection;
 
 namespace M999;
 internal static class Program
 {
+    internal const string Edicao = "3.0 Preview 4";
     [STAThread]
     public static void Main(string[] args)
     {
         if (args.Contains("--version"))
         {
-            Console.WriteLine("M999 3.0.0-preview.3 • USB");
+            var versao = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            Console.WriteLine($"M999 {versao?.InformationalVersion.Split('+')[0] ?? Edicao} • USB");
             return;
         }
 
         if (args.Contains("--help") || args.Contains("--ajuda"))
         {
-            Console.WriteLine("""
-                M999 3.0 • Prévia 3 para Linux
+            Console.WriteLine($"""
+                M999 {Edicao} para Linux
                 ./M999                  Abrir o King Ultra M999 no último modo escolhido
                 ./M999 --real           Iniciar com a leitura USB real
                 ./M999 --simulador      Iniciar com valores simulados

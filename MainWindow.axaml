@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="M999.MainWindow" Title="K1NG ULTRA M999 • 3.0 Prévia 3"
+        x:Class="M999.MainWindow" Title="King Ultra M999"
         Width="1000" Height="640" CanResize="False" SystemDecorations="None"
         WindowStartupLocation="CenterScreen" Background="Transparent"
         TransparencyLevelHint="Transparent" Icon="/Assets/app.png"

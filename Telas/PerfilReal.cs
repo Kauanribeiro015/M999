@@ -28,7 +28,9 @@ public partial class MainWindow
         ler.BorderBrush = aplicar.BorderBrush = Brush.Parse("#777777");
         At(ProfileUsb, ler, 0, 4, 185, 30);
         At(ProfileUsb, aplicar, 0, 40, 185, 30);
-        estadoPerfil = Put(ProfileUsb, "", 0, 73, 185, 48, 12, true);
+        estadoPerfil = Label("", 12, true);
+        estadoPerfil.Name = "ConfirmedProfile";
+        At(ProfileUsb, new Border { Child = estadoPerfil }, 0, 73, 185, 48);
         estadoPerfil.Foreground = Brush.Parse("#D5D5D5");
         AtualizarEstadoPerfil();
     }
@@ -36,13 +38,23 @@ public partial class MainWindow
     private void AtualizarEstadoPerfil()
     {
         if (!Data.Real || estadoPerfil == null) return;
-        if (automatico != null && perfilLido != null)
+        // Mostrar apenas a última resposta conferida, inclusive se o perfil local divergir.
+        if (perfilLido is { } confirmado)
         {
-            var gravado = perfilLido.Perfil.Carregar(new Profile());
-            estadoPerfil.Text = T("On the mouse", "No mouse") +
-                $"\n{gravado.Dpi[gravado.Active]} DPI  •  {gravado.Rate} Hz";
-            return;
+            var gravado = confirmado.Perfil.Carregar(new Profile());
+            var resumo = T("Last read at ", "Última leitura às ") + confirmado.Hora.ToString("HH:mm:ss") +
+                $"   •   Dpi{gravado.Active + 1}   •   {gravado.Dpi[gravado.Active]} DPI   •   {gravado.Rate} Hz";
+            ToolTip.SetTip(estadoPerfil, string.Join("\n", resumo, LinhaPerfil(gravado, Parte.Desempenho),
+                T("Forward", "Avançar") + " → " + NomeAtribuicao(gravado.Keys[3]),
+                T("Back", "Voltar") + " → " + NomeAtribuicao(gravado.Keys[4])));
+            if (automatico != null)
+            {
+                estadoPerfil.Text = T("On the mouse", "No mouse") +
+                    $"\n{gravado.Dpi[gravado.Active]} DPI  •  {gravado.Rate} Hz";
+                return;
+            }
         }
+        else ToolTip.SetTip(estadoPerfil, null);
         estadoPerfil.Text = perfilLido switch
         {
             null => T("Local profile", "Perfil local"),

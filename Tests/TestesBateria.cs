@@ -164,7 +164,7 @@ static class TestesBateria
             "mantém a leitura do receptor por 119 segundos sem misturar fontes");
         agora = agora.AddSeconds(1);
         monitor.Atualizar([comLinux]);
-        check(monitor.Ativo is { BateriaReceptor: null, Percentual: 50, Carregando: false },
+        check(monitor.Ativo is { BateriaReceptor: null, Percentual: 50, Carregando: false } && monitor.FaltaNivelDoReceptor,
             "aos dois minutos volta à leitura do Linux se disponível");
         monitor.Atualizar([radio]);
         check(monitor.Ativo?.Percentual == null, "sem nenhuma fonte disponível o valor é desconhecido");
@@ -180,5 +180,37 @@ static class TestesBateria
         monitor.Anotar(radio, carga with { Hora = agora });
         monitor.Confirmar(MonitorUsb.Chave(radio), false);
         check(monitor.Visiveis.Single().Percentual == null, "esquece leitura ao revogar a confirmação");
+
+        monitor.Confirmar(MonitorUsb.Chave(radio), true);
+        var zero = new CargaReceptor(0, true, agora);
+        monitor.Anotar(radio, zero);
+        monitor.Atualizar([radio]);
+        check(monitor.Ativo is { NivelPendente: true, Percentual: null, Carregando: true } pendente &&
+              pendente.BateriaReceptor == zero && MonitorUsb.Carga(pendente, false).Contains("Charging"),
+            "recarga inicial • preserva o zero original para diagnóstico e só confirma a recarga");
+        monitor.Anotar(radio, zero);
+        check(monitor.Ativo?.NivelPendente == true, "repetir o mesmo zero não confirma o percentual");
+        monitor.Anotar(radio, carga with { Hora = agora });
+        check(monitor.Ativo is { Percentual: 53, Carregando: true, NivelPendente: false },
+            "uma leitura positiva substitui a indicação provisória");
+        monitor.Anotar(radio, zero);
+        check(monitor.Ativo?.NivelPendente == true, "queda abrupta para zero ao carregar requer confirmação");
+        monitor.Atualizar([radio with { BateriaLinux = 0 }]);
+        check(monitor.Ativo is { Percentual: 0, Carregando: true, NivelPendente: false },
+            "a leitura independente do Linux confirma o zero");
+        monitor.Atualizar([radio]);
+        monitor.Anotar(radio, new(1, false, agora));
+        monitor.Anotar(radio, zero);
+        check(monitor.Ativo is { Percentual: 0, Carregando: true, NivelPendente: false } && !monitor.FaltaNivelDoReceptor,
+            "um nível baixo recente permite mostrar 0% ao entrar em recarga");
+        monitor.Atualizar([]);
+        monitor.Atualizar([radio]);
+        monitor.Confirmar(MonitorUsb.Chave(radio), true);
+        monitor.Anotar(radio, zero);
+        check(monitor.Ativo?.NivelPendente == true, "a confirmação do zero não atravessa desconexões");
+        agora = agora.AddMinutes(2);
+        monitor.Atualizar([radio]);
+        check(monitor.Ativo is { Percentual: null, Carregando: null, NivelPendente: false },
+            "um sinal de recarga também expira após dois minutos");
     }
 }

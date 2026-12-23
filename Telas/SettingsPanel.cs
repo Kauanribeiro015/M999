@@ -81,7 +81,7 @@ public partial class MainWindow
         Cell(LinuxTools ? T("USB revision", "Revisão USB") : "M999 Ultra", 51, 105, 165);
         var revision = Cell("", 256, 105, 153);
         Cell(LinuxTools ? "M999 Linux" : "Software", 51, 155, 165);
-        Cell("3.0 Preview 3", 237, 155, 190);
+        Cell(Program.Edicao, 237, 155, 190);
         foreach (int y in new[] { 105, 155 })
         {
             Cell(LinuxTools ? T("Not checked", "Sem consulta") : "—", 432, y, 154);
@@ -141,7 +141,7 @@ public partial class MainWindow
         if (Modal.IsVisible || Choices.IsVisible)
             return;
         StopInteractions();
-        var dialog = Dialog(T("Settings", "Configurações") + "   •   M999   3.0 Preview 3", 630, 506);
+        var dialog = Dialog(T("Settings", "Configurações") + "   •   M999   " + Program.Edicao, 630, 506);
         var d = Data;
         int lang = d.Portuguese ? 1 : 0;
         Put(dialog, T("Language", "Idioma"), 25, 61, 224, 30, 14);

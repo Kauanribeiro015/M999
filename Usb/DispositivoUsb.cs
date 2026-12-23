@@ -27,7 +27,8 @@ public sealed record DispositivoUsb(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CargaReceptor? BateriaReceptor { get; init; }
-    [JsonIgnore] public int? Percentual => BateriaReceptor?.Percentual ?? BateriaLinux;
+    [JsonIgnore] internal bool NivelPendente { get; init; }
+    [JsonIgnore] public int? Percentual => NivelPendente ? null : BateriaReceptor?.Percentual ?? BateriaLinux;
     [JsonIgnore] public bool? Carregando => BateriaReceptor?.Carregando ?? CarregandoLinux;
 }
 

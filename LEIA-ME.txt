@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0 Preview 3 • Linux x86-64
+KING ULTRA M999 • 3.0 Preview 4 • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada com o receptor Telink 320f:226f, revisão 0104, no CachyOS.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
@@ -49,7 +49,9 @@ TESTE RÁPIDO NO CACHYOS
    ver o horário e o estado de recarga. Clique nele ou aperte F7 para
    consultar novamente. Cada leitura vale por dois minutos. Se o receptor
    devolver apenas zeros, o indicador mostra um traço até obter uma leitura
-   válida. Com a atualização automática ativa, o app tenta novamente em
+   válida. O raio azul com um traço indica recarga com percentual pendente.
+   O diagnóstico USB mantém a resposta original. Com a janela aberta
+   e a atualização automática ativa, o app tenta novamente em
    intervalos de 5, 10 e 20 segundos e depois volta ao intervalo de um minuto.
 5. Para testar a recarga, coloque o mouse na base, aguarde alguns
    segundos e aperte F7. O estado pode mudar antes de o percentual subir.
@@ -60,6 +62,8 @@ GRAVAÇÃO AUTOMÁTICA
 Em Outros ajustes, marque o quadrado ao lado do nível de DPI desejado.
 Digite o valor e aperte Enter ou solte a barra. F8 mostra em “No mouse”
 o DPI e a taxa USB da última leitura confirmada durante a sessão.
+Passe o ponteiro sobre “No mouse” para ver também o horário, a
+suspensão, o intervalo de clique, a luz e as funções laterais.
 Taxa USB, suspensão, intervalo de clique e luz também
 são enviados após a edição. Em Botões, escolha a função e clique no
 disquete. O app aguarda uma pausa de 650 ms, confere se o estado continua
@@ -187,8 +191,8 @@ LIMITES
 O receptor ligado direto e o receptor na base mostram o mesmo código
 320f:226f. A presença do receptor sozinha não confirma o estado do mouse.
 O cabo direto do mouse usa 320f:22a4. A base sozinha não apresentou ID
-separado nos testes. A opção de luz altera o campo do perfil. O efeito
-físico ainda requer teste. Bluetooth direto e pareamento ficam pendentes.
+separado nos testes. A mudança da luz entre Desligada, Fixa e Respiração
+foi observada na base. Bluetooth direto e pareamento ficam pendentes.
 
 O receptor físico confirmou as alterações e a restauração de DPI e do
 botão Voltar. O ensaio de botão releu o atalho de reduzir zoom, sem
@@ -197,7 +201,15 @@ de movimento funcionou antes e depois de desligar o mouse e religá-lo
 em 2,4 GHz. O vínculo foi relido e Voltar foi restaurado. O resultado
 corresponde à revisão 0104 e ao modo de uma repetição. No CachyOS, o
 receptor confirmou a gravação automática de 800 para 1600 DPI e a volta
-a 800 DPI. Os demais modos de macro foram testados em simulação.
+a 800 DPI. Na Preview 4, uma janela recebeu os atalhos atribuídos aos
+dois botões laterais e detectou o movimento de ida e volta nos cinco
+modos da macro em Voltar. Todos os vínculos originais foram restaurados.
+A leitura confirmou as quatro taxas, os três intervalos de clique e a
+mudança dos dois tempos de suspensão de 2,4 GHz.
+No teste da Preview 4, cada intervalo registrou quatro cliques em
+quatro alvos. Após 132 segundos sem consultas, com tempos de 1 e 2
+minutos, o receptor indicou repouso. Mexer o mouse e clicar permitiu
+ler o perfil novamente. Os ajustes originais foram restaurados.
 
 O envio inclui os cinco cliques básicos, DPI, atalhos de teclado, 18
 ações multimídia, 11 de escritório e 3 de energia. Um botão com função
@@ -221,13 +233,13 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 3 no
-menu. A instalação local fica em ~/.local/opt/m999-preview3 e preserva a
-Preview 2. Cada versão tem configurações próprias. Para trazer um perfil
-como CS2, exporte na versão anterior e importe o JSON na Preview 3.
-A pasta padrão desta versão é ~/.config/M999-Preview3/.
-Para remover, feche a Preview 3 inclusive na bandeja e execute ./remover.sh
-na pasta extraída. Perfis e macros são preservados.
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 4
+no menu. A instalação local fica em ~/.local/opt/m999-preview3.
+As Previews 3 e 4 compartilham ~/.config/M999-Preview3/ e o mesmo atalho.
+Antes de reinstalar, encerre o app inclusive na bandeja e execute
+./remover.sh da versão instalada. Esse script preserva os perfis e as
+macros, mas remove a entrada de login gerenciada. Após reinstalar,
+marque novamente Iniciar com o sistema se desejar iniciar com o KDE.
 
 Referência do protocolo e testes públicos do receptor
 https://github.com/krisgfx9/Wireless-Device-Battery-Monitor

@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="M999.UsbWindow" Title="M999 • Diagnóstico USB • 3.0 Prévia 3"
+        x:Class="M999.UsbWindow" Title="M999 • Diagnóstico USB"
         Width="1000" Height="640" CanResize="False" SystemDecorations="None"
         WindowStartupLocation="CenterScreen" Background="Transparent" TransparencyLevelHint="Transparent"
         Icon="/Assets/app.png" FontFamily="avares://Avalonia.Fonts.Inter/Assets#Inter"
