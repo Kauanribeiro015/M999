@@ -12,10 +12,11 @@ static partial class TestesConexao
         var mouse = new MouseTeste { Online = false };
         var cabo = TestesBateria.Cabo(TestesBateria.Receptor());
         var presente = cabo;
+        bool vinculoCabo = false;
         int bateria = 0;
         var sessao = new SessaoUsb(() => [presente])
         {
-            PortaVinculada = _ => true, TesteDePerfil = mouse.Trocar,
+            PortaVinculada = canal => canal.VidPid == "320f:226f" || vinculoCabo, TesteDePerfil = mouse.Trocar,
             TransporteDeTeste = (_, _) => { Interlocked.Increment(ref bateria); return null; }
         };
         var loja = new Store(Path.Combine(temp, "perfil-cabo"));
@@ -26,9 +27,10 @@ static partial class TestesConexao
         var modal = tela.FindControl<Grid>("Modal")!;
         var painel = tela.FindControl<Canvas>("ProfileUsb")!;
         var topo = tela.FindControl<Canvas>("Top")!;
-        bool SomenteLeitura() => painel.Children.OfType<Button>().SingleOrDefault()?.Name == "ReadMouse" &&
-            !topo.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "AutoMouse") &&
-            painel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "USB • Somente leitura");
+        bool Controles() => painel.Children.OfType<Button>().Select(b => b.Name).SequenceEqual(["ReadMouse", "ApplyMouse"]) &&
+            topo.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "AutoMouse");
+        bool Confere(int dpi) => painel.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.Text == $"No mouse\n{dpi} DPI  •  1000 Hz");
         void Ler()
         {
             var botao = painel.Children.OfType<Button>().Single(b => b.Name == "ReadMouse");
@@ -38,15 +40,15 @@ static partial class TestesConexao
         tela.Show();
         try
         {
-            check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && SomenteLeitura()) &&
+            check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && Controles()) &&
                 !sessao.Reconhece(cabo) && !painel.IsVisible && mouse.Comandos.Count == 0,
-                "USB direto • nem a porta vinculada autoriza o cabo ou inicia gravação automática");
+                "USB direto • vínculo do receptor não autoriza o cabo na mesma porta");
             F8(tela);
             tela.KeyPress(Key.F7, RawInputModifiers.None, PhysicalKey.None, null);
             tela.KeyRelease(Key.F7, RawInputModifiers.None, PhysicalKey.None, null);
             Flush();
-            check(painel.IsVisible && SomenteLeitura() && !modal.IsVisible && bateria == 0,
-                "USB direto • F8 revela só a leitura, F7 não consulta o cabo");
+            check(painel.IsVisible && Controles() && !modal.IsVisible && bateria == 0,
+                "USB direto • F8 revela a gravação, F7 não consulta o cabo");
             Ler();
             check(modal.IsVisible && mouse.Comandos.Count == 0 &&
                 modal.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("EVISION por cabo") == true),
@@ -54,20 +56,54 @@ static partial class TestesConexao
             Captura(tela, fotos, "M999-Cabo-Confirmar");
             Clicar(tela, 291, 340);
             Clicar(tela, 650, 386);
-            check(Esperar(() => !modal.IsVisible && loja.Data.Selected.Dpi[1] == 800) && SomenteLeitura() &&
+            check(Esperar(() => !modal.IsVisible && loja.Data.Selected.Dpi[1] == 800) && Controles() &&
                 loja.Data.Profiles.Count == 2 && local.Dpi[1] == 1100 && mouse.Comandos.Count == 26,
                 "USB direto • duas leituras preenchem o perfil sem substituir as edições locais");
             Clicar(tela, 115, 261);
-            Captura(tela, fotos, "M999-Cabo");
             Clicar(tela, 362, 321);
-            check(loja.Data.Selected.Active == 3 && mouse.Dados[12] == 1, "USB direto • editar DPI só muda a cópia local");
+            check(loja.Data.Selected.Active == 3 && mouse.Dados[12] == 1, "USB direto • sem ativar só muda a cópia local");
+            Clicar(tela, 300, 87);
+            check(modal.IsVisible && !modal.GetVisualDescendants().OfType<CheckBox>().Any(b => b.Name == "AutoBattery") &&
+                !modal.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StartAuto").IsEnabled,
+                "USB direto • gravação manualmente ativada exige autorização e não oferece a bateria");
+            Clicar(tela, 220, 296);
+            Clicar(tela, 720, 466);
+            check(Esperar(() => !modal.IsVisible && Confere(800)) && mouse.Escritas == 0,
+                "USB direto • ativar relê o mouse sem aplicar o perfil local");
+            Captura(tela, fotos, "M999-Cabo");
+            F8(tela);
+            Clicar(tela, 362, 275);
+            check(Esperar(() => Confere(1600)) && !painel.IsVisible && mouse.Escritas == 6,
+                "USB direto • F8 oculto grava o nível 3 e confere 1600 DPI");
+            Clicar(tela, 362, 230);
+            check(Esperar(() => Confere(800)) && mouse.Escritas == 12, "USB direto • volta para 800 DPI");
+            F8(tela);
+            int total = mouse.Comandos.Count;
+            Clicar(tela, 362, 321);
             presente = cabo with { Instancia = cabo.Instancia + 1 };
             check(Esperar(() => sessao.Monitor.Ativo == null && sessao.Monitor.Visiveis.Single() == presente) &&
-                !sessao.Monitor.Marcado(presente) && SomenteLeitura(), "USB direto • reconectar exige nova confirmação");
+                !sessao.Monitor.Marcado(presente) && Controles(), "USB direto • reconectar exige nova confirmação");
             Ler();
             presente = cabo;
-            check(Esperar(() => !modal.IsVisible) && bateria == 0 && mouse.Comandos.Count == 26 && mouse.Escritas == 0,
+            check(Esperar(() => !modal.IsVisible) && bateria == 0 && mouse.Comandos.Count == total && mouse.Escritas == 12,
                 "USB direto • troca de cabo com o diálogo aberto cancela a confirmação e preserva o mouse");
+            vinculoCabo = true;
+            check(Esperar(() => Confere(800)) && mouse.Escritas == 12 && bateria == 0,
+                "USB direto • vínculo liberado depois da conexão ativa a sessão sem gravar");
+            Clicar(tela, 362, 275);
+            vinculoCabo = false;
+            check(Esperar(() => !Confere(800)) && mouse.Escritas == 12 && mouse.Dados[12] == 1,
+                "USB direto • revogar acesso descarta o DPI pendente");
+            presente = TestesBateria.Receptor() with { Instancia = cabo.Instancia + 2 };
+            mouse.Online = true;
+            check(Esperar(() => Confere(800) && bateria == 1) && mouse.Escritas == 12,
+                "USB direto • o receptor assume a sessão e consulta a própria bateria");
+            presente = cabo with { Instancia = cabo.Instancia + 3 };
+            mouse.Online = false;
+            vinculoCabo = true;
+            check(Esperar(() => sessao.Monitor.Marcado(presente) && Confere(800)) && bateria == 1 &&
+                sessao.Monitor.Ativo?.Percentual == null && mouse.Escritas == 12,
+                "USB direto • voltar ao cabo relê o perfil sem reutilizar a bateria do receptor");
         }
         finally { tela.Close(); }
     }

@@ -20,45 +20,28 @@ public static partial class HidLinux
         CaboApto(d) && encontrados is [var atual] && CaboApto(atual) &&
         Identificacao.Chave(atual) == Identificacao.Chave(d) && Preparar(atual)!.No == Preparar(d)!.No;
 
-    internal static bool MesmoAlvoDeLeitura(DispositivoUsb d, IReadOnlyList<DispositivoUsb> encontrados) =>
+    internal static bool MesmoMouse(DispositivoUsb d, IReadOnlyList<DispositivoUsb> encontrados) =>
         MesmoReceptor(d, encontrados) || MesmoCabo(d, encontrados);
 
-    private static PerfilMouse LerPorCabo(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
-        CancellationToken cancelar, Func<byte[], byte[]?>? teste)
+    // Limite adicional do transporte direto. Uma leitura nunca abre uma sessão
+    // de gravação. Mesmo na gravação, só admita as tabelas que foram escolhidas.
+    private static bool PacoteCaboPermitido(ReadOnlySpan<byte> pacote, Aplicacao? aplicar)
     {
-        if (origem != Vinculo.PeloUsuario)
-            throw new InvalidOperationException("Confirme o M999 conectado pelo cabo USB.");
-        if (!consulta.Wait(0))
-            throw new InvalidOperationException("Já existe uma operação USB em andamento.");
-        try
+        if (pacote.Length != 64 || pacote[0] != 4 || pacote[7] != 0) return false;
+        int n = pacote[4];
+        int posicao = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(pacote[5..]);
+        if (n > 24 || pacote[(8 + n)..].ContainsAnyExcept((byte)0)) return false;
+        if (pacote[3] is 3 or 5 or 7 or 8) return !pacote[8..].ContainsAnyExcept((byte)0);
+        if (aplicar == null) return false;
+        bool botoes = aplicar.Partes.HasFlag(Parte.Botoes);
+        return pacote[3] switch
         {
-            bool Presente() => MesmoCabo(alvo, listar());
-            void Verificar()
-            {
-                cancelar.ThrowIfCancellationRequested();
-                if (!Presente()) throw new IOException("Conecte só o M999 pelo cabo e confirme a conexão novamente.");
-            }
-
-            Verificar();
-            using var arquivo = teste == null ? AbrirCanalValidado(alvo, Presente) : null;
-            var protocolo = new ProtocoloPerfil(pedido =>
-            {
-                // Admitir apenas consultas do modelo, perfil, fábrica e botões.
-                if (pedido[3] is not (3 or 5 or 7 or 8) || pedido.AsSpan(8).ContainsAnyExcept((byte)0))
-                    throw new InvalidOperationException("O modo por cabo só permite ler os ajustes.");
-                Verificar();
-                return teste == null ? Trocar(arquivo!, pedido, cancelar) : teste(pedido);
-            });
-            var leitura = protocolo.LerDados();
-            if (!leitura.Igual(protocolo.LerDados()))
-                throw new IOException("As duas leituras por cabo foram diferentes. Consulte o mouse novamente.");
-            Verificar();
-            return leitura;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            throw new UnauthorizedAccessException("Sem acesso ao cabo. Use permitir-receptor.sh --cabo e tente de novo.");
-        }
-        finally { consulta.Release(); }
+            1 or 2 => n == 0 && posicao == 0,
+            6 => (aplicar.Partes & (Parte.Dpi | Parte.Taxa | Parte.Desempenho)) != 0 &&
+                 n > 0 && posicao + n <= PerfilMouse.Tamanho,
+            9 => botoes && n > 0 && posicao + n <= PerfilMouse.Tabela,
+            0x15 => botoes && aplicar.ConfirmarBanco && n > 0 && posicao + n <= MacrosMouse.Capacidade,
+            _ => false
+        };
     }
 }

@@ -45,12 +45,19 @@ public static partial class HidLinux
 
     // O udev atribui este link apenas à interface 01 na porta física configurada.
     // Um hidrawN salvo em disco poderia apontar para outro aparelho no próximo login.
-    internal static bool PortaVinculada(string no)
+    internal static bool PortaVinculada(CanalHid canal)
     {
-        if (!OperatingSystem.IsLinux() || !NoValido(no)) return false;
+        if (!OperatingSystem.IsLinux() || canal.Interface != "01" || !NoValido(canal.No)) return false;
+        string? vinculo = canal.VidPid switch
+        {
+            "320f:226f" => "/dev/m999/receptor-0104",
+            "320f:22a4" => "/dev/m999/cabo-0104",
+            _ => null
+        };
+        if (vinculo == null) return false;
         try
         {
-            return File.ResolveLinkTarget("/dev/m999/receptor-0104", true)?.FullName == no;
+            return File.ResolveLinkTarget(vinculo, true)?.FullName == canal.No;
         }
         catch (Exception erro) when (erro is IOException or UnauthorizedAccessException)
         {

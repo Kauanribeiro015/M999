@@ -208,6 +208,7 @@ try
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);
     TestesConexao.TestarPerfilCabo(global, dir, Check);
+    TestesConexao.TestarDpiAposTroca(global, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
     TestesConexao.TestarDpiAposTroca(global, Check);
     TestesConexao.TestarDesempenho24(global, Check);
     TestesConexao.TestarInicioAutomatico(global, dir, Check);

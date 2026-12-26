@@ -6,39 +6,46 @@ public static partial class HidLinux
 {
     internal static PerfilMouse LerPerfil(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
         CancellationToken cancelar, Func<byte[], byte[]?>? teste = null) =>
-        CaboApto(alvo) ? LerPorCabo(alvo, origem, listar, cancelar, teste) :
-            ComReceptor(alvo, origem, listar, cancelar, teste, protocolo => protocolo.Ler());
+        ComMouse(alvo, origem, listar, cancelar, teste, null);
 
     internal static PerfilMouse AplicarPerfil(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
         CancellationToken cancelar, Aplicacao pedido, Func<byte[], byte[]?>? teste = null) =>
-        ComReceptor(alvo, origem, listar, cancelar, teste, protocolo => protocolo.Aplicar(pedido));
+        ComMouse(alvo, origem, listar, cancelar, teste, pedido);
 
-    private static PerfilMouse ComReceptor(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
-        CancellationToken cancelar, Func<byte[], byte[]?>? teste, Func<ProtocoloPerfil, PerfilMouse> acao)
+    private static PerfilMouse ComMouse(DispositivoUsb alvo, Vinculo origem, Func<List<DispositivoUsb>> listar,
+        CancellationToken cancelar, Func<byte[], byte[]?>? teste, Aplicacao? aplicar)
     {
-        if (origem != Vinculo.PeloUsuario || !ReceptorApto(alvo))
-            throw new InvalidOperationException("Confirme o receptor do seu M999 antes de continuar.");
+        bool cabo = CaboApto(alvo);
+        if (origem != Vinculo.PeloUsuario || (!cabo && !ReceptorApto(alvo)))
+            throw new InvalidOperationException("Confirme a conexão USB do M999 antes de continuar.");
         if (!consulta.Wait(0))
-            throw new InvalidOperationException("Já existe uma operação com o receptor.");
+            throw new InvalidOperationException("Já existe uma operação USB em andamento.");
         try
         {
+            bool Presente() => MesmoMouse(alvo, listar());
             void Verificar()
             {
                 cancelar.ThrowIfCancellationRequested();
-                if (!MesmoReceptor(alvo, listar()))
-                    throw new IOException("Confira o receptor e desconecte o cabo direto do mouse.");
+                if (!Presente())
+                    throw new IOException("Confira a conexão. Use somente o cabo direto ou o receptor do M999.");
             }
 
             Verificar();
-            using var arquivo = teste == null ? AbrirReceptor(alvo, listar) : null;
+            using var arquivo = teste == null ? AbrirCanalValidado(alvo, Presente) : null;
             var protocolo = new ProtocoloPerfil(pedido =>
             {
+                if (cabo && !PacoteCaboPermitido(pedido, aplicar))
+                    throw new InvalidOperationException("Operação fora dos ajustes autorizados para o cabo.");
                 Verificar();
                 return teste == null ? Trocar(arquivo!, pedido, cancelar) : teste(pedido);
-            });
-            var resultado = acao(protocolo);
+            }, cabo);
+            var resultado = aplicar == null ? protocolo.Ler() : protocolo.Aplicar(aplicar);
             Verificar();
             return resultado;
+        }
+        catch (UnauthorizedAccessException) when (cabo && aplicar == null)
+        {
+            throw new UnauthorizedAccessException("Sem acesso ao cabo. Use permitir-receptor.sh --vincular-cabo no Konsole.");
         }
         finally { consulta.Release(); }
     }
@@ -46,7 +53,7 @@ public static partial class HidLinux
 
 // O modelo 0104 usa relatórios de 64 bytes com até 24 bytes por transferência.
 // A API pública desta classe oferece só as duas operações da tela de perfis.
-internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
+internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar, bool cabo = false)
 {
     private const int Bloco = 24;
 
@@ -80,7 +87,7 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
 
     private void Acordado()
     {
-        if (Enviar(0xaa)[0] != 0xff)
+        if (!cabo && Enviar(0xaa)[0] != 0xff)
             throw new IOException("Acorde o mouse em 2,4 GHz e tente novamente.");
     }
 
@@ -88,13 +95,15 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
     {
         Acordado();
         var perfil = LerDados();
+        if (cabo && !perfil.Igual(LerDados()))
+            throw new IOException("As duas leituras por cabo foram diferentes. Consulte o mouse novamente.");
         Acordado();
         return perfil;
     }
 
     // O estado do rádio (AA) só se aplica ao receptor. Os dois caminhos
     // conferem a identificação, o sensor e os botões de fábrica antes do perfil.
-    internal PerfilMouse LerDados()
+    private PerfilMouse LerDados()
     {
         var baseUsb = LerBlocos(3, 24);
         if (BinaryPrimitives.ReadUInt16LittleEndian(baseUsb) != 0x55aa || baseUsb[5] != 42 ||
@@ -122,7 +131,7 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar)
         finally
         {
             // Sem nova tentativa nem troca de descritor. Se a conexão mudou,
-            // o transporte bloqueia inclusive o encerramento no novo receptor.
+            // o transporte bloqueia inclusive o encerramento no novo dispositivo.
             Acordado();
             Enviar(2);
         }

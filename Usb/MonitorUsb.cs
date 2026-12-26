@@ -62,7 +62,7 @@ public sealed class MonitorUsb
             if (HidLinux.ReceptorApto(d))
                 return "Outros modelos usam o mesmo código. Se este receptor é do seu M999, marque a caixa à esquerda e clique em Consultar.";
             if (HidLinux.CaboApto(d))
-                return "Cabo compatível. Confirme seu M999 em F8 → Ler do mouse na janela principal. Apenas leitura.";
+                return "Cabo compatível. Na janela principal, use F8 para conferir a gravação automática ou ler os ajustes.";
             return "O código USB pode ser compartilhado. Marque a caixa à esquerda somente se este item for do seu M999 Ultra.";
         }
 

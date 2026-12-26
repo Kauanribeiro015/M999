@@ -16,16 +16,18 @@ public sealed class SessaoUsb
     private CancellationTokenSource? pedido;
     internal Func<DispositivoUsb, CancellationToken, CargaReceptor?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
-    internal Func<string, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
+    internal Func<CanalHid, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
     public MonitorUsb Monitor { get; internal init; } = new();
 
-    internal bool Reconhece(DispositivoUsb alvo)
+    internal bool Reconhece(DispositivoUsb alvo) => Reconhece(alvo, Monitor.Visiveis);
+
+    private bool Reconhece(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados)
     {
-        if (Monitor.Visiveis is not [var atual] || !HidLinux.MesmoReceptor(alvo, Monitor.Visiveis) ||
+        if (encontrados is not [var atual] || !HidLinux.MesmoMouse(alvo, encontrados) ||
             HidLinux.Preparar(atual) is not { Interface: "01" } canal) return false;
         var acesso = atual.Interfaces.Single(i => i.Numero == "01").Acessos;
         return acesso?.Any(a => a.No == canal.No && a.Leitura == true && a.Escrita == true) == true &&
-               PortaVinculada(canal.No);
+               PortaVinculada(canal);
     }
 
     public SessaoUsb(Func<List<DispositivoUsb>>? leitor = null)
@@ -72,23 +74,30 @@ public sealed class SessaoUsb
         return Task.Run(() => HidLinux.Conferir(d, origem, ler));
     }
 
-    internal async Task<PerfilMouse> PerfilAsync(DispositivoUsb d, CancellationToken janela, Aplicacao? aplicar = null)
+    internal async Task<PerfilMouse> PerfilAsync(DispositivoUsb d, CancellationToken janela, Aplicacao? aplicar = null,
+        bool exigirVinculo = false)
     {
         if (pedido != null) throw new InvalidOperationException("Aguarde a operação atual.");
         var origem = Monitor.Origem(d);
-        if (origem != Vinculo.PeloUsuario || !HidLinux.MesmoAlvoDeLeitura(d, Monitor.Visiveis))
+        if (origem != Vinculo.PeloUsuario || !HidLinux.MesmoMouse(d, Monitor.Visiveis))
             throw new InvalidOperationException("Confirme novamente a conexão USB.");
-        if (aplicar != null && !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
-            throw new InvalidOperationException("A gravação exige o receptor de 2,4 GHz.");
+        // Uma sessão iniciada pelo udev depende do vínculo inclusive entre blocos.
+        List<DispositivoUsb> Listar()
+        {
+            var lista = ler();
+            if (exigirVinculo && !Reconhece(d, lista))
+                throw new IOException("O vínculo da porta USB mudou. Confira o acesso ao M999.");
+            return lista;
+        }
         using var fonte = CancellationTokenSource.CreateLinkedTokenSource(janela);
         pedido = fonte;
         try
         {
             var perfil = await Task.Run(() => aplicar == null
-                ? HidLinux.LerPerfil(d, origem, ler, fonte.Token, TesteDePerfil)
-                : HidLinux.AplicarPerfil(d, origem, ler, fonte.Token, aplicar, TesteDePerfil));
+                ? HidLinux.LerPerfil(d, origem, Listar, fonte.Token, TesteDePerfil)
+                : HidLinux.AplicarPerfil(d, origem, Listar, fonte.Token, aplicar, TesteDePerfil));
             fonte.Token.ThrowIfCancellationRequested();
-            if (!Monitor.Marcado(d) || !HidLinux.MesmoAlvoDeLeitura(d, Monitor.Visiveis))
+            if (!Monitor.Marcado(d) || !HidLinux.MesmoMouse(d, Monitor.Visiveis))
                 throw new IOException("A conexão mudou durante a operação.");
             return perfil;
         }
@@ -134,7 +143,7 @@ public sealed class SessaoUsb
             var anterior = Monitor.Ativo;
             Monitor.Atualizar(dados);
             if (pedido != null && (anterior == null || !Monitor.Marcado(anterior) ||
-                !HidLinux.MesmoAlvoDeLeitura(anterior, dados)))
+                !HidLinux.MesmoMouse(anterior, dados)))
                 pedido.Cancel();
         }
         catch (Exception ex)when (ex is IOException or UnauthorizedAccessException)

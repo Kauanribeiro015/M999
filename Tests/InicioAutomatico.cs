@@ -7,18 +7,20 @@ using M999;
 
 static partial class TestesConexao
 {
-    internal static void TestarDpiAposTroca(string temp, Action<bool, string> check)
+    internal static void TestarDpiAposTroca(string temp, Action<bool, string> check, bool cabo = false)
     {
         var radio = TestesBateria.Receptor();
-        var mouse = new MouseTeste();
+        var alvo = cabo ? TestesBateria.Cabo(radio) : radio;
+        var mouse = new MouseTeste { Online = !cabo };
+        int consultas = 0;
         var original = new PerfilMouse(mouse.Dados, mouse.Botoes);
-        var sessao = new SessaoUsb(() => [radio])
+        var sessao = new SessaoUsb(() => [alvo])
         {
-            PortaVinculada = _ => true,
+            PortaVinculada = canal => canal.VidPid == alvo.VidPid,
             TesteDePerfil = mouse.Trocar,
-            TransporteDeTeste = (_, _) => new CargaReceptor(89, false, DateTimeOffset.Now)
+            TransporteDeTeste = (_, _) => { Interlocked.Increment(ref consultas); return new CargaReceptor(89, false, DateTimeOffset.Now); }
         };
-        var loja = new Store(Path.Combine(temp, "troca-dpi"));
+        var loja = new Store(Path.Combine(temp, cabo ? "troca-dpi-cabo" : "troca-dpi"));
         loja.Data.Portuguese = loja.Data.AutoConnect = true;
         var local = loja.Data.Selected;
         local.Dpi[2] = 45000;
@@ -32,7 +34,7 @@ static partial class TestesConexao
         janela.Show();
         try
         {
-            check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Confere(800)) &&
+            check(Esperar(() => (cabo || sessao.Monitor.Ativo?.Percentual == 89) && Confere(800)) &&
                 loja.Data.Current == 1, "DPI • abre com os valores reais e preserva o perfil local");
             Clicar(janela, 115, 261);
             janela.ProfileAt(0);
@@ -77,6 +79,8 @@ static partial class TestesConexao
             janela.ProfileAt(1);
             check(!Confere(45000) && !Confere(800) && mouse.Escritas == 24,
                 "DPI • trocar perfil respeita uma pausa explícita");
+            if (cabo) check(consultas == 0 && !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),
+                "USB direto • início e edições sem comandos de rádio, bateria ou macros");
         }
         finally { janela.Close(); }
     }
@@ -92,7 +96,7 @@ static partial class TestesConexao
         var sessao = new SessaoUsb(() => aparelhos)
         {
             Monitor = new MonitorUsb { Agora = () => agora },
-            PortaVinculada = no => vinculada && no == "/dev/hidraw61",
+            PortaVinculada = canal => vinculada && canal.No == "/dev/hidraw61" && canal.VidPid == radio.VidPid,
             TesteDePerfil = mouse.Trocar,
             TransporteDeTeste = (_, _) =>
             {

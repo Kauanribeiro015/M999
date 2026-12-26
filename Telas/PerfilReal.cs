@@ -25,15 +25,10 @@ public partial class MainWindow
         ler.Name = "ReadMouse";
         ler.BorderBrush = Brush.Parse("#777777");
         At(ProfileUsb, ler, 0, 4, 185, 30);
-        if (HidLinux.ReceptorApto(d))
-        {
-            var aplicar = Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true));
-            aplicar.Name = "ApplyMouse";
-            aplicar.BorderBrush = ler.BorderBrush;
-            At(ProfileUsb, aplicar, 0, 40, 185, 30);
-        }
-        else
-            Put(ProfileUsb, T("USB • Read only", "USB • Somente leitura"), 0, 40, 185, 30, 13, true);
+        var aplicar = Btn(T("Apply to mouse", "Aplicar no mouse"), () => Abrir(true));
+        aplicar.Name = "ApplyMouse";
+        aplicar.BorderBrush = ler.BorderBrush;
+        At(ProfileUsb, aplicar, 0, 40, 185, 30);
         estadoPerfil = Label("", 12, true);
         estadoPerfil.Name = "ConfirmedProfile";
         At(ProfileUsb, new Border { Child = estadoPerfil }, 0, 73, 185, 48);
@@ -73,8 +68,7 @@ public partial class MainWindow
 
     private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar, bool? incluirMacros = null)
     {
-        if (ocupadoPerfil || !Usb.Marcado(alvo) ||
-            ((comparar || incluirMacros.HasValue) && !HidLinux.ReceptorApto(alvo))) return;
+        if (ocupadoPerfil || !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
         ocupadoPerfil = true;
         using var janela = new CancellationTokenSource();
         var tela = Dialog(T("M999 Ultra settings", "Ajustes do M999 Ultra"), 442, 112);
@@ -304,7 +298,7 @@ public partial class MainWindow
 
     private async Task GravarAjustesAsync(DispositivoUsb alvo, Aplicacao pedido)
     {
-        if (ocupadoPerfil || !Usb.Marcado(alvo) || !observando || !HidLinux.MesmoReceptor(alvo, Usb.Visiveis))
+        if (ocupadoPerfil || !Usb.Marcado(alvo) || !observando || !HidLinux.MesmoMouse(alvo, Usb.Visiveis))
         {
             FalhaDePerfil("A conexão mudou. Consulte o mouse novamente.");
             return;

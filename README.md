@@ -1,6 +1,6 @@
 # King Ultra M999 • 3.0 Preview 4
 
-Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux, desenvolvido e testado no CachyOS com KDE. O aplicativo da Redragon para Windows é a referência para o visual e o comportamento das quatro abas. O M999 usa o hidraw do Linux para acessar o receptor e ler os ajustes por cabo USB. Veja o [guia de uso e instalação](LEIA-ME.txt).
+Aplicativo independente em C# e Avalonia para o **Redragon King Ultra M999** no Linux, desenvolvido e testado no CachyOS com KDE. O aplicativo da Redragon para Windows é a referência para o visual e o comportamento das quatro abas. O M999 usa o hidraw do Linux para ler e gravar ajustes pelo receptor de 2,4 GHz ou pelo cabo USB. Veja o [guia de uso e instalação](LEIA-ME.txt).
 
 ![Janela principal com a gravação em segundo plano](Previews/M999-Principal.png)
 
@@ -8,7 +8,7 @@ A captura de abertura usa um dispositivo de teste. A seção de DPI inclui tamb�
 
 ## Novidades da Preview 4
 
-O M999 também lê os ajustes [pelo cabo USB](#ler-os-ajustes-pelo-cabo-usb). A gravação manual e automática e a consulta de bateria com F7 usam o receptor de 2,4 GHz.
+O M999 aceita gravação automática e manual [pelo cabo USB](#gravar-ajustes-pelo-cabo-usb) e pelo receptor de 2,4 GHz. Cada conexão tem seu próprio vínculo de porta. F7 continua consultando a bateria pelo receptor.
 
 Pressione **F8** e passe o ponteiro sobre **No mouse**, abaixo de **Aplicar no mouse**. A dica mostra o horário da última leitura, o nível de DPI ativo, a taxa USB, a suspensão, o intervalo de clique, a luz e os botões laterais. Ela usa a resposta já conferida do receptor, mesmo se o perfil local tiver outros valores. Abrir a dica não envia comandos.
 
@@ -16,7 +16,7 @@ Os caminhos de instalação e configuração da Preview 3 foram mantidos para pr
 
 Se o receptor indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente. A consulta automática continua enquanto a janela estiver aberta.
 
-## Reconhecer o receptor ao entrar no KDE
+## Reconhecer o mouse ao entrar no KDE
 
 O receptor testado não informa um número de série. O vínculo usa a porta física, a identificação USB e a interface HID 01. Um receptor idêntico na mesma porta pode apresentar os mesmos dados. O aplicativo ainda valida o protocolo, o sensor e o perfil antes de ativar a gravação.
 
@@ -24,7 +24,7 @@ Com a regra instalada, pressione **F8** e clique com o botão direito na engrena
 
 Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, tenta ler novamente após dez segundos. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
 
-### Vincular a porta no CachyOS
+### Vincular a porta do receptor no CachyOS
 
 1. Identifique a interface **01** do seu receptor pelo comando `./M999 --listar-usb`. Confira o `ID_PATH` com `udevadm info -q property -n /dev/hidrawN`, trocando o N pelo número atual da interface 01.
 2. Faça uma cópia do [modelo de regra](Linux/71-m999-receptor.rules.in) com o nome `71-m999-receptor.rules`. Substitua `@ID_PATH@` pelo valor exato do seu `ID_PATH`. Valide a cópia com `udevadm verify ./71-m999-receptor.rules`.
@@ -33,16 +33,16 @@ Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dorm
 
 ## Gravação automática e memória do mouse
 
-Com **Ativar gravação ao conectar** configurado, basta ligar o mouse em **2,4 GHz** e manter o receptor na porta vinculada. Edite os ajustes diretamente nas abas. O app grava as mudanças em segundo plano, inclusive se você minimizar a janela com uma edição pendente. Para acompanhar ou pausar o envio, pressione **F8**. Pressione de novo para esconder as ferramentas e continuar gravando.
+Com **Ativar gravação ao conectar** configurado, conecte o cabo de dados do M999 ou seu receptor de 2,4 GHz à porta vinculada. Use uma conexão por vez. Edite os ajustes diretamente nas abas. O app grava as mudanças em segundo plano, inclusive se você minimizar a janela com uma edição pendente. Para acompanhar ou pausar o envio, pressione **F8**. Pressione de novo para esconder as ferramentas e continuar gravando.
 
 Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para mudar o valor, digite o número e pressione **Enter** ou solte a barra. A bolinha habilita ou desabilita o nível. O painel **F8 → No mouse** mostra o DPI e a taxa USB da última leitura confirmada durante a gravação automática.
 
 Com a sessão iniciada pela porta vinculada, trocar ou importar um perfil mantém a gravação ativa. O app descarta a fila do perfil anterior e só envia os ajustes que você editar ou selecionar a partir daí. Abrir um perfil com outros valores de DPI não altera a sensibilidade.
 
-Para ativar manualmente, conecte o receptor ao PC ou à base, desconecte o cabo de dados direto do mouse e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**. Esse botão aparece com um único receptor compatível.
+Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
-1. Sem o vínculo permanente, confira a porta e confirme que o receptor é seu a cada sessão. O código USB também aparece em outros produtos.
-2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria a cada minuto com a janela aberta.
+1. Sem o vínculo permanente, confira a porta e confirme que a conexão é do seu M999 a cada sessão. O código USB também aparece em outros produtos.
+2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. No receptor, a terceira opção atualiza a bateria a cada minuto com a janela aberta.
 3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
 4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
 
@@ -136,21 +136,25 @@ O modo real usa o receptor ou o cabo no Linux x86-64. Para testar a interface se
 
 O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilhados. Um nome genérico exige que o usuário confirme aquele dispositivo. Um receptor presente também pode pertencer a um mouse adormecido ou desligado. O aplicativo preserva os perfis no PC. Não há atualização de firmware, pareamento ou comunicação direta por Bluetooth.
 
-## Ler os ajustes pelo cabo USB
+## Gravar ajustes pelo cabo USB
 
 1. Desconecte o receptor do computador. Ligue o cabo de dados diretamente ao M999.
-2. Na janela principal, pressione **F8 → Ler do mouse**. Confira a porta e a identificação EVISION. Se for seu M999, marque a caixa e confirme.
-3. Se faltar acesso, abra o Konsole pelo menu do KDE e execute `bash Linux/permitir-receptor.sh --cabo` na raiz do projeto ou `./permitir-receptor.sh --cabo` na pasta do pacote. Consulte as [permissões](#permissão-temporária) e tente ler novamente.
+2. Para autorizar a porta, abra o Konsole pelo menu do KDE. Na raiz do projeto execute `bash Linux/permitir-receptor.sh --vincular-cabo`. Na pasta do pacote, use `./permitir-receptor.sh --vincular-cabo`. Confira a identificação EVISION e a porta, digite M999 e autorize o sudo no terminal. O aplicativo é executado como usuário comum.
+3. Use a opção **Ativar gravação ao conectar** descrita [nas preferências do KDE](#reconhecer-o-mouse-ao-entrar-no-kde). Se ela já estava ligada, a sessão começa automaticamente após o vínculo. Confira em **F8 → No mouse**. Em **Outros ajustes**, digite o valor no nível ativo e pressione **Enter**.
 
-O app só carrega os ajustes quando as duas leituras coincidem. O perfil local anterior é preservado. O painel mostra **USB • Somente leitura** e as novas edições ficam no computador. Para gravar, volte ao receptor e revise as alterações. O cabo precisa de confirmação a cada conexão.
+O script confere e instala a regra `/etc/udev/rules.d/71-m999-cabo.rules` para a interface 01 do EVISION 320f:22a4 de revisão 0104 na porta identificada. Programas da sessão local ativa poderão ler e escrever nessa interface ao conectar um dispositivo com os mesmos identificadores nessa porta. Use `--mostrar-regra-cabo` para examinar a regra antes de instalar. O link `/dev/m999/cabo-0104` é independente do receptor. Para revogar o vínculo do cabo, remova apenas a regra do cabo, recarregue as regras com `sudo udevadm control --reload-rules` e reconecte o mouse.
+
+Para autorizar só até desconectar, use `--cabo` no lugar de `--vincular-cabo` e ative a gravação pela janela. **Ler do mouse** sozinho encerra a sessão automática e carrega o perfil para edição local. **Aplicar no mouse** permite selecionar as alterações manualmente.
+
+O app exige duas leituras idênticas pelo cabo. Antes de gravar, compara os dados com a última leitura e salva uma cópia. Depois, confere novamente o perfil e os botões com duas leituras. Se a conexão mudar ou os valores divergirem, o envio para. A ativação pela porta mantém a transferência de macros desligada.
 
 ![Exemplo com o cabo simulado e as ferramentas do F8 visíveis](Previews/M999-Cabo.png)
 
-No CachyOS, o M999 físico EVISION `320f:22a4`, revisão 0104, respondeu pela interface 01. As duas leituras de 87 bytes de perfil e 126 de botões coincidiram com a última leitura em 2,4 GHz. O nível 2 estava ativo com 800 DPI, 1000 Hz e intervalo de clique de 8 ms. Os ajustes compatíveis também coincidiram com o perfil padrão importado do programa da Redragon. Essa verificação não consultou a bateria nem alterou o mouse.
+**Teste físico no CachyOS** — A janela do Avalonia foi executada fora da tela com um perfil temporário e comunicação real pelo cabo. Com F8 oculto, editar Dpi2 e pressionar Enter gravou 800 → 1600 → 800 DPI. O usuário percebeu o aumento de velocidade. A leitura independente confirmou mudança apenas nos bytes 25 e 26, com taxa de 1000 Hz, intervalo de 8 ms e botões preservados. Ao final, os 87 bytes do perfil e os 126 dos botões coincidiram com os originais. A gravação dos demais ajustes por cabo foi exercitada no simulador.
 
 ## Revisão manual de ajustes
 
-Com o M999 em 2,4 GHz, pressione **F8**, use **Ler do mouse** na barra lateral e confirme o receptor da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente.
+Com o M999 em 2,4 GHz ou por cabo, pressione **F8**, use **Ler do mouse** na barra lateral e confirme a conexão da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente pelo receptor.
 
 ![Perfil de exemplo na aba de DPI](Previews/M999-Perfil.png)
 
@@ -274,7 +278,7 @@ O protocolo experimental usa as observações do projeto independente [Wireless 
 | [Usb/SessaoUsb.cs](Usb/SessaoUsb.cs) | Compartilhar as leituras assíncronas com as janelas e a bandeja. |
 | [Telas/ConexaoReal.cs](Telas/ConexaoReal.cs) | Atualizar a tela e o estado da bateria sem perder a aba aberta. |
 | [Linux/PerfilReceptor.cs](Linux/PerfilReceptor.cs) | Validar o modelo, ler os blocos do perfil e conferir as gravações. |
-| [Linux/PerfilCabo.cs](Linux/PerfilCabo.cs) | Conferir o cabo direto e aceitar somente duas leituras idênticas de ajustes. |
+| [Linux/PerfilCabo.cs](Linux/PerfilCabo.cs) | Identificar o cabo direto e limitar os comandos aos ajustes selecionados. |
 | [Core/PerfilMouse.cs](Core/PerfilMouse.cs) | Converter os campos e preservar os dados fora da seleção. |
 | [Core/ComandosMouse.cs](Core/ComandosMouse.cs) | Interpretar as funções de três bytes dos botões. |
 | [Core/MacrosMouse.cs](Core/MacrosMouse.cs) | Validar eventos e montar o banco das macros escolhidas. |

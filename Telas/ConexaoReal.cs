@@ -93,13 +93,13 @@ public partial class MainWindow
     {
         if (!Data.Real)
             return;
-        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoAlvoDeLeitura(perfilLido.Alvo, Usb.Visiveis)
+        if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoMouse(perfilLido.Alvo, Usb.Visiveis)
             || (iniciouPelaPorta && !sessao.Reconhece(perfilLido.Alvo))))
         {
             perfilLido = null;
             PararAutomatico();
         }
-        if (confirmandoUsb is { } anterior && !HidLinux.MesmoAlvoDeLeitura(anterior, Usb.Visiveis))
+        if (confirmandoUsb is { } anterior && !HidLinux.MesmoMouse(anterior, Usb.Visiveis))
         {
             EndDialog();
             Toast(T("USB connection changed. Please confirm again.", "A conexão USB mudou. Confirme novamente."));
@@ -168,7 +168,7 @@ public partial class MainWindow
     private void ConfirmarUsb(DispositivoUsb alvo, bool? comparar = null)
     {
         bool cabo = HidLinux.CaboApto(alvo);
-        if (cabo && comparar != false) return;
+        if (cabo && comparar == null) return;
         var painel = Dialog(comparar == null ? T("M999 Ultra battery", "Bateria do M999 Ultra")
             : T("M999 Ultra settings", "Ajustes do M999 Ultra"), 480, 202);
         confirmandoUsb = alvo;
@@ -182,7 +182,7 @@ public partial class MainWindow
         {
             EndDialog();
             // O mouse pode ter sido desconectado com a confirmação ainda aberta.
-            if (!HidLinux.MesmoAlvoDeLeitura(alvo, Usb.Visiveis))
+            if (!HidLinux.MesmoMouse(alvo, Usb.Visiveis))
             {
                 Toast(T("USB connection changed.", "A conexão USB mudou. Confirme novamente."));
                 return;
@@ -224,18 +224,18 @@ public partial class MainWindow
         bool receptor = Identificacao.Receptor(d);
         int? n = ativo?.Percentual;
         bool cabo = HidLinux.CaboApto(d);
-        string prefixo = cabo ? T("USB cable • Read only", "Cabo USB • Somente leitura")
+        string prefixo = cabo ? T("M999 • USB cable", "M999 • Cabo USB")
             : ativo == null ? T("Confirm receiver", "Confirmar receptor")
             : receptor ? T("M999 receiver", "Receptor M999") : "King Ultra M999";
         string dica = prefixo;
         if (ativo?.BateriaReceptor is { } amostra)
             dica += $"\n{MonitorUsb.Carga(ativo, Data.Portuguese)} • {amostra.Hora:HH:mm:ss}";
         bool compativel = HidLinux.ReceptorApto(d);
-        if (HidLinux.MesmoAlvoDeLeitura(d, Usb.Visiveis))
+        if (HidLinux.MesmoMouse(d, Usb.Visiveis))
         {
             ControlesDoMouse(d);
-            if (compativel) MostrarAutomatico(d);
-            else dica += "\n" + T("F8 → Read mouse", "F8 → Ler do mouse");
+            MostrarAutomatico(d);
+            if (cabo) dica += "\n" + T("F8 → Mouse settings", "F8 → Ajustes do mouse");
         }
         if (compativel)
             dica += "\n" + T("Click or press F7 to check the battery.", "Clique ou aperte F7 para consultar a bateria.");

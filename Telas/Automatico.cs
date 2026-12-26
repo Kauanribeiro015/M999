@@ -48,17 +48,18 @@ public partial class MainWindow
         {
             var local = Store.Export(anterior);
             sessao.Confirmar(chave, true);
-            var dados = await sessao.PerfilAsync(alvo, CancellationToken.None);
+            var dados = await sessao.PerfilAsync(alvo, CancellationToken.None, exigirVinculo: true);
             if (!observando || !Data.AutoConnect || !Usb.Marcado(alvo) || !sessao.Reconhece(alvo) ||
                 P != anterior || !local.AsSpan().SequenceEqual(Store.Export(P)) ||
                 Modal.IsVisible || Choices.IsVisible || recording) return;
 
             perfilLido = new(alvo, dados, DateTime.Now);
-            atualizarCarga = iniciouPelaPorta = true;
+            iniciouPelaPorta = true;
+            atualizarCarga = HidLinux.ReceptorApto(alvo);
             // O consentimento salvo cobre somente ajustes. Macros exigem a caixa separada.
             IniciarComLeitura(alvo, dados, false);
             if (automatico != null)
-                Console.WriteLine("M999 • Perfil lido na porta vinculada. Gravação automática ativa sem envio de macros.");
+                Console.WriteLine($"M999 • Perfil lido na porta vinculada ({alvo.VidPid}). Gravação automática ativa sem envio de macros.");
         }
         catch (IOException) when (perfilLido == null && Usb.Marcado(alvo))
         {
@@ -144,7 +145,7 @@ public partial class MainWindow
             { Pendente: true } => T("Saving changes…", "Preparando gravação…"),
             { Locais: not 0 } => T("Some bindings are local • F8", "Há botões apenas no perfil • F8"),
             { Macros: true, Banco: null, Leitura.TemMacros: true } => T("Existing macros protected", "Macros anteriores protegidas"),
-            { Macros: true } => T("Settings and macros • 2.4 GHz", "Ajustes e macros • 2,4 GHz"),
+            { Macros: true } => T("Settings and macros", "Ajustes e macros"),
             _ => T("Settings • No macro transfers", "Ajustes • Sem envio de macros")
         };
         statusAutomatico.Foreground = automatico is { Locais: not 0 } ? Brush.Parse("#FFB39D") : Brush.Parse("#D5D5D5");
@@ -155,16 +156,18 @@ public partial class MainWindow
         var painel = Dialog(T("Auto-save to mouse", "Gravação automática no mouse"), 640, 370);
         confirmandoUsb = alvo;
         modalCleanup = () => confirmandoUsb = null;
-        Put(painel, $"M999 Ultra    •    2.4 GHz    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
+        bool receptor = HidLinux.ReceptorApto(alvo);
+        string modo = receptor ? "2.4 GHz" : T("USB cable", "Cabo USB");
+        Put(painel, $"M999 Ultra    •    {modo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
         Put(painel, T("First we read the mouse. Only subsequent edits to this profile are sent.",
             "Primeiro vamos ler o mouse. Só as próximas edições deste perfil serão enviadas."), 24, 86, 593, 24);
-        Put(painel, T("Switching profiles or disconnecting the receiver stops auto-save.",
-            "Trocar o perfil ou desconectar o receptor interrompe o envio automático."), 24, 110, 593, 24);
-        bool incluir = false, carga = true;
+        Put(painel, T("Switching profiles or unplugging the device stops this session.",
+            "Trocar o perfil ou desconectar o USB interrompe esta sessão."), 24, 110, 593, 24);
+        bool incluir = false, carga = receptor;
         var ativar = Btn(T("Read and enable", "Ler e ativar"), () =>
         {
             EndDialog();
-            if (!observando || !HidLinux.MesmoReceptor(alvo, Usb.Visiveis)) return;
+            if (!observando || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
             if (!Usb.Marcado(alvo)) sessao.Confirmar(MonitorUsb.Chave(alvo), true);
             atualizarCarga = carga;
             if (Usb.Marcado(alvo)) _ = LerAjustesAsync(alvo, false, incluir);
@@ -182,10 +185,16 @@ public partial class MainWindow
         Put(painel, T("This can replace inactive macros. Previous events cannot be read from the mouse.",
             "Isso pode substituir macros inativas. O app não consegue ler os eventos antigos do mouse."),
             24, 216, 595, 24, 12).Foreground = Brush.Parse("#FFB39D");
-        var bateria = Check(T("Refresh battery once a minute while the window is open.",
-            "Atualizar a bateria a cada minuto com a janela aberta."), true, valor => carga = valor);
-        bateria.Name = "AutoBattery";
-        At(painel, bateria, 24, 247, 597, 30);
+        if (receptor)
+        {
+            var bateria = Check(T("Refresh battery once a minute while the window is open.",
+                "Atualizar a bateria a cada minuto com a janela aberta."), true, valor => carga = valor);
+            bateria.Name = "AutoBattery";
+            At(painel, bateria, 24, 247, 597, 30);
+        }
+        else
+            Put(painel, T("Battery checks require the 2.4 GHz receiver.",
+                "A consulta de bateria exige o receptor de 2,4 GHz."), 24, 247, 597, 30, 13);
         At(painel, Rule(), 24, 294, 590, 1);
         At(painel, Btn(T("Cancel", "Cancelar"), EndDialog), 320, 314, 132, 34);
         At(painel, ativar, 466, 314, 148, 34);
@@ -196,8 +205,7 @@ public partial class MainWindow
         var copia = incluir == true ? BancoEnviado.Buscar(store.DirectoryPath, dados) : null;
         void Usar(BancoEnviado? fonte)
         {
-            if (!observando || !Usb.Marcado(alvo) || !HidLinux.MesmoAlvoDeLeitura(alvo, Usb.Visiveis) ||
-                (incluir.HasValue && !HidLinux.ReceptorApto(alvo))) return;
+            if (!observando || !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
             var lido = fonte?.Associar(P) ?? dados.Carregar(P);
             if (!Store.Export(P).AsSpan().SequenceEqual(Store.Export(lido)))
             {
@@ -272,7 +280,7 @@ public partial class MainWindow
         }
         if (P != automatico.Perfil)
         {
-            // A autorização permanente pertence ao receptor. A sessão manual
+            // A autorização permanente pertence à conexão vinculada. A sessão manual
             // e a permissão de macros continuam limitadas ao perfil original.
             if (!iniciouPelaPorta || !Data.AutoConnect || enviandoAuto ||
                 perfilLido is not { } leitura || !Usb.Marcado(leitura.Alvo) || !sessao.Reconhece(leitura.Alvo))
@@ -308,7 +316,7 @@ public partial class MainWindow
         var fila = automatico;
         if (fila == null || !fila.Pendente) return;
         if (!observando || !Data.Real || fila.Perfil != P || perfilLido is not { } leitura ||
-            !Usb.Marcado(leitura.Alvo) || !HidLinux.MesmoReceptor(leitura.Alvo, Usb.Visiveis) ||
+            !Usb.Marcado(leitura.Alvo) || !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis) ||
             (iniciouPelaPorta && !sessao.Reconhece(leitura.Alvo)))
         {
             PararAutomatico();
@@ -321,7 +329,7 @@ public partial class MainWindow
             if (pedido == null) return;
             iniciou = enviandoAuto = ocupadoPerfil = true;
             AtualizarAutomatico();
-            var conferido = await sessao.PerfilAsync(leitura.Alvo, CancellationToken.None, pedido);
+            var conferido = await sessao.PerfilAsync(leitura.Alvo, CancellationToken.None, pedido, iniciouPelaPorta);
             if (automatico != fila || !observando) return;
             perfilLido = new(leitura.Alvo, conferido, DateTime.Now);
             fila.Concluir(pedido, conferido);

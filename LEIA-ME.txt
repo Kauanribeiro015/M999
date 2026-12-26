@@ -21,16 +21,16 @@ INICIAR COM O KDE
 Com a regra da porta instalada, pressione F8 e clique com o botão direito
 na engrenagem.
 Use o modo Real e marque Iniciar com o sistema, Iniciar minimizado, Minimizar
-para a bandeja e Ativar gravação ao conectar. Confirme em OK. O receptor
-deve ficar na mesma porta USB. O mouse pode acordar depois do login.
+para a bandeja e Ativar gravação ao conectar. Confirme em OK. Ligue o cabo
+ou o receptor na porta configurada para ele. Cada modo tem sua própria regra.
 
-Ao reconhecer a porta e validar o receptor, o app lê o perfil do mouse.
+Ao reconhecer a porta e validar a conexão, o app lê o perfil do mouse.
 Só as edições seguintes são gravadas. O envio de macros continua desligado.
 Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
 O README.md do projeto explica como instalar e retirar a regra do udev.
 
-TESTE RÁPIDO NO CACHYOS
+TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
 
 1. Extraia a pasta inteira e abra o terminal dentro dela. A versão portátil
    inclui o .NET. Mantenha o receptor na base ou no PC. Use o M999 ligado
@@ -102,29 +102,32 @@ mantêm seus ajustes. O sensor 0070 aceita propostas de 100 a 45000 DPI.
 Acima de 30000, valores ímpares sobem para o próximo número par.
 O valor máximo foi testado por simulação.
 
-LER OS AJUSTES PELO CABO USB
+GRAVAÇÃO AUTOMÁTICA PELO CABO USB
 
 Desconecte o receptor do PC e ligue o cabo de dados direto no mouse.
-Pressione F8 e clique em Ler do mouse. Confira o dispositivo EVISION,
-marque a caixa se for seu M999 e confirme. Duas leituras iguais carregam
-os ajustes. As edições feitas nesse modo ficam no computador.
+Para vincular a porta, abra o Konsole pelo menu do KDE na pasta do pacote
+e execute ./permitir-receptor.sh --vincular-cabo como usuário comum.
+Confira o M999 EVISION e a porta, digite M999 e autorize o sudo no terminal.
+Os programas da sessão local ativa terão acesso à interface 01 do modelo
+nessa porta, inclusive após reiniciar. Ative a opção Ativar gravação ao
+conectar conforme a seção Iniciar com o KDE. A regra do receptor é separada.
 
-Se faltar acesso, abra o Konsole pelo menu do KDE na pasta do programa.
-O comando ./permitir-receptor.sh --cabo libera a interface 01 do cabo
-para leitura e escrita por todos os programas da conta até desconectar
-o cabo. O M999 usa esse acesso apenas para solicitar e receber ajustes.
-O comando exige sudo e acl. Execute o aplicativo como usuário comum.
+Para liberar só até retirar o cabo, use ./permitir-receptor.sh --cabo.
+Nesse caso, ative a sessão em F8 → Gravar no mouse automaticamente.
+Confirme o mouse e clique em Ler e ativar. O envio de macros é opcional.
 
-Para gravar no mouse ou consultar a bateria com F7, retire o cabo do
-mouse e volte ao receptor de 2,4 GHz. A regra de login vale só para ele.
+Com a gravação ativa, edite o nível de DPI em Outros ajustes e pressione
+Enter. O F8 mostra o último valor conferido em No mouse. O programa lê
+duas vezes antes e depois da gravação. Ler do mouse sozinho encerra a
+sessão automática. A consulta de bateria por F7 exige o receptor de 2,4 GHz.
 
-REVISÃO MANUAL DE AJUSTES EM 2,4 GHz
+REVISÃO MANUAL DE AJUSTES
 
 Para renomear o perfil, clique no lápis na lateral, digite o nome e
 pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 1. Se os controles estiverem ocultos, aperte F8. Clique em Ler do mouse
-   e confirme o seu receptor, se solicitado.
+   e confirme o seu receptor ou o cabo, se solicitado.
    A leitura carrega os cinco níveis de DPI, a taxa USB, o desempenho e
    os botões compatíveis. O perfil anterior é preservado. O horário sob
    os botões indica a última consulta. F7 consulta somente a bateria.
