@@ -14,7 +14,7 @@ public sealed class SessaoUsb
     private int ciclo;
     private bool lendo;
     private CancellationTokenSource? pedido;
-    internal Func<DispositivoUsb, CancellationToken, CargaReceptor?>? TransporteDeTeste { get; init; }
+    internal Func<DispositivoUsb, CancellationToken, CargaUsb?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
     internal Func<CanalHid, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
     public MonitorUsb Monitor { get; internal init; } = new();
@@ -74,6 +74,16 @@ public sealed class SessaoUsb
         return Task.Run(() => HidLinux.Conferir(d, origem, ler));
     }
 
+    // A autorização automática vale somente enquanto a porta vinculada
+    // continua acessível, inclusive entre blocos de uma operação.
+    private List<DispositivoUsb> ListarPara(DispositivoUsb d, bool exigirVinculo)
+    {
+        var lista = ler();
+        if (exigirVinculo && !Reconhece(d, lista))
+            throw new IOException("O vínculo da porta USB mudou. Confira o acesso ao M999.");
+        return lista;
+    }
+
     internal async Task<PerfilMouse> PerfilAsync(DispositivoUsb d, CancellationToken janela, Aplicacao? aplicar = null,
         bool exigirVinculo = false)
     {
@@ -81,14 +91,7 @@ public sealed class SessaoUsb
         var origem = Monitor.Origem(d);
         if (origem != Vinculo.PeloUsuario || !HidLinux.MesmoMouse(d, Monitor.Visiveis))
             throw new InvalidOperationException("Confirme novamente a conexão USB.");
-        // Uma sessão iniciada pelo udev depende do vínculo inclusive entre blocos.
-        List<DispositivoUsb> Listar()
-        {
-            var lista = ler();
-            if (exigirVinculo && !Reconhece(d, lista))
-                throw new IOException("O vínculo da porta USB mudou. Confira o acesso ao M999.");
-            return lista;
-        }
+        List<DispositivoUsb> Listar() => ListarPara(d, exigirVinculo);
         using var fonte = CancellationTokenSource.CreateLinkedTokenSource(janela);
         pedido = fonte;
         try
@@ -104,7 +107,7 @@ public sealed class SessaoUsb
         finally { pedido = null; }
     }
 
-    internal async Task<string> ConsultarBateriaAsync(DispositivoUsb d, CancellationToken janela)
+    internal async Task<string> ConsultarBateriaAsync(DispositivoUsb d, CancellationToken janela, bool exigirVinculo = false)
     {
         if (pedido != null)
             return "Consulta de bateria em andamento.";
@@ -114,7 +117,7 @@ public sealed class SessaoUsb
         try
         {
             var resposta = await Task.Run(() =>
-                HidLinux.ConsultarBateria(d, origem, ler, fonte.Token, TransporteDeTeste));
+                HidLinux.ConsultarBateria(d, origem, () => ListarPara(d, exigirVinculo), fonte.Token, TransporteDeTeste));
             if (fonte.IsCancellationRequested)
                 return "Consulta cancelada.";
             if (Monitor.Anotar(d, resposta.Carga))

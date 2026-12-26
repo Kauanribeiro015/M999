@@ -216,6 +216,7 @@ try
     TestesConexao.TestarPerfil(global, dir, Check);
     TestesConexao.TestarTelaPrincipal(global, dir, Check);
     TestesConexao.TestarF7(global, dir, Check);
+    TestesConexao.TestarF7(global, dir, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
     UsbTests.Run(global, dir, Check);
     if (args.Contains("--so-usb")) { win.Close(); return; }
     StateTests();

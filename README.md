@@ -8,13 +8,13 @@ A captura de abertura usa um dispositivo de teste. A seção de DPI inclui tamb�
 
 ## Novidades da Preview 4
 
-O M999 aceita gravação automática e manual [pelo cabo USB](#gravar-ajustes-pelo-cabo-usb) e pelo receptor de 2,4 GHz. Cada conexão tem seu próprio vínculo de porta. F7 continua consultando a bateria pelo receptor.
+O M999 aceita gravação automática e manual [pelo cabo USB](#gravar-ajustes-pelo-cabo-usb) e pelo receptor de 2,4 GHz. Cada conexão tem seu próprio vínculo de porta. A [leitura da bateria](#testar-a-bateria) funciona nos dois modos.
 
 Pressione **F8** e passe o ponteiro sobre **No mouse**, abaixo de **Aplicar no mouse**. A dica mostra o horário da última leitura, o nível de DPI ativo, a taxa USB, a suspensão, o intervalo de clique, a luz e os botões laterais. Ela usa a resposta já conferida do receptor, mesmo se o perfil local tiver outros valores. Abrir a dica não envia comandos.
 
 Os caminhos de instalação e configuração da Preview 3 foram mantidos para preservar seus perfis, o vínculo e a entrada de login. A interface principal continua com as mesmas quatro abas.
 
-Se o receptor indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente. A consulta automática continua enquanto a janela estiver aberta.
+Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente. A consulta automática continua enquanto a janela estiver aberta.
 
 ## Reconhecer o mouse ao entrar no KDE
 
@@ -42,7 +42,7 @@ Com a sessão iniciada pela porta vinculada, trocar ou importar um perfil manté
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
 1. Sem o vínculo permanente, confira a porta e confirme que a conexão é do seu M999 a cada sessão. O código USB também aparece em outros produtos.
-2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. No receptor, a terceira opção atualiza a bateria a cada minuto com a janela aberta.
+2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria a cada minuto com a janela aberta.
 3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
 4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
 
@@ -57,7 +57,7 @@ Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e 
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
 
 - **Engrenagem** abre [versões e idioma](Previews/06-Configuracoes.png). Em **Language**, escolha **Português (Brasil)** e confirme em **OK**. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
-- **F7** ou um clique na bateria pede uma leitura ao receptor confirmado. A tela fica sem percentual até receber um dado válido.
+- **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
 - Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
 
@@ -122,7 +122,7 @@ O modo real usa o receptor ou o cabo no Linux x86-64. Para testar a interface se
 
 - O diagnóstico prioriza a interface HID 01 com uso `FF1C:0092` e relatório 04 de entrada e saída de 64 bytes. Os números em `/dev/hidrawN` são descobertos a cada conexão.
 - O diagnóstico sugere a etapa correspondente ao código USB e mantém a escolha manual para registrar a base.
-- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria ao receptor confirmado. A leitura foi testada no CachyOS com o receptor Telink de revisão 0104. A varredura do Linux a cada segundo independe da consulta de bateria. Na sessão automática, o intervalo habitual é de um minuto com a janela aberta.
+- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria pelo cabo EVISION ou pelo receptor Telink. Ambos foram testados na revisão 0104 no CachyOS. A varredura do Linux a cada segundo independe da consulta de bateria. Na sessão automática, o intervalo habitual é de um minuto com a janela aberta.
 - O diagnóstico e a bandeja diferenciam **Sem recarga** e **Carregando**, mesmo quando o percentual permanece igual. Passe o ponteiro sobre a bateria da janela principal para ver o horário da consulta.
 - Em **Botões**, pressione **F8**. A função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
 - A versão possui pasta, atalho e entrada de inicialização separados da Preview 2. Para reutilizar um perfil, exporte na versão anterior e importe na nova. O arquivo padrão fica em `~/.config/M999-Preview3/settings.json`, respeitando `XDG_CONFIG_HOME`.
@@ -154,7 +154,7 @@ O app exige duas leituras idênticas pelo cabo. Antes de gravar, compara os dado
 
 ## Revisão manual de ajustes
 
-Com o M999 em 2,4 GHz ou por cabo, pressione **F8**, use **Ler do mouse** na barra lateral e confirme a conexão da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria separadamente pelo receptor.
+Com o M999 em 2,4 GHz ou por cabo, pressione **F8**, use **Ler do mouse** na barra lateral e confirme a conexão da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria sem alterar o perfil.
 
 ![Perfil de exemplo na aba de DPI](Previews/M999-Perfil.png)
 
@@ -236,13 +236,15 @@ O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Event
 
 A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 2,4 GHz, o receptor informou **88% • Sem recarga** fora da base, **88% • Carregando** na base e **89% • Carregando** em uma nova consulta. O Linux não publicou um percentual para esse mouse naquela sessão.
 
-1. Use o receptor na base ou no PC e ligue o mouse em 2,4 GHz. Solte o cabo direto do mouse. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme seu receptor e clique em **Consultar**. Para os detalhes abaixo, abra **F8 → Engrenagem → Diagnóstico USB**.
-2. Confirme o receptor do M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
+**Teste físico pelo cabo USB** — O M999 EVISION 0104 informou **100% • Carregando** ao abrir a janela da Preview 4, ao consultar com F7 e na atualização automática um minuto depois. O indicador USB e a bandeja mostraram o mesmo percentual. O Linux não forneceu uma medição própria. O raio reflete o sinal enviado pelo mouse. A troca de conexão e o zero provisório pelo cabo foram testados em simulação. Veja o [exemplo simulado do diagnóstico por cabo](Previews/USB-F7-Cabo.png).
+
+1. Para usar o cabo, retire o receptor e ligue o cabo de dados diretamente ao M999. Para usar 2,4 GHz, solte o cabo do mouse e conecte o receptor na base ou no PC. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme a conexão e clique em **Consultar**.
+2. Para ver os detalhes, abra **F8 → Engrenagem → Diagnóstico USB**. Se necessário, confirme o M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
 3. Confira a linha **01**. Se ela estiver sem acesso, leia a seção de permissões antes de continuar. O acesso à linha 00 é desnecessário.
-4. Com o mouse na mesa, clique em **Consultar** uma vez. Se o receptor responder, o percentual aparece no diagnóstico e, no modo real da mesma sessão, na tela principal e na bandeja. Para comparar, coloque o mouse na base, aguarde alguns segundos e aperte **F7** no teclado. O receptor pode repetir um valor antigo quando o mouse está inativo.
+4. Clique em **Consultar** uma vez. O percentual recebido aparece no diagnóstico e, no modo real da mesma sessão, na tela principal e na bandeja. Em 2,4 GHz, coloque o mouse na base, aguarde alguns segundos e aperte **F7** no teclado para comparar. O receptor pode repetir um valor antigo quando o mouse está inativo.
 5. Para registrar cada resultado, clique em **Guardar leitura** e depois **Exportar JSON** antes da próxima consulta. As leituras são salvas em `~/M999-relatorios/`. Para compartilhar uma falha, copie também a mensagem que aparece no rodapé.
 
-A consulta é bloqueada se houver um cabo 320f:22a4 ativo, mais de um receptor 320f:226f, revisão ou descritor incompatível, ausência de confirmação ou uma troca de conexão. O programa confere fabricante, produto, porta, número da conexão, mapa de relatórios, barramento USB e identidade do arquivo HID aberto. O cabeçalho da resposta precisa corresponder ao pedido. A tela descarta a amostra em dois minutos, ao retirar o receptor ou ao revogar a confirmação.
+A consulta é bloqueada com cabo e receptor presentes ao mesmo tempo, dispositivos duplicados, revisão ou descritor incompatível, ausência de confirmação ou uma troca de conexão. O programa confere fabricante, produto, porta, número da conexão, mapa de relatórios, barramento USB e identidade do arquivo HID aberto. O cabeçalho da resposta precisa corresponder ao pedido. A tela descarta a amostra em dois minutos, ao desconectar o dispositivo ou ao revogar a confirmação.
 
 O receptor 0104 pode repetir o pedido com os campos de percentual e recarga zerados (`00 00`). Como essa resposta vazia é indistinguível de 0% sem recarga, o app aguarda uma leitura válida pelo restante do prazo de um segundo.
 
@@ -254,7 +256,7 @@ Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem rec
 
 Se a consulta falhar ou a amostra expirar, o aplicativo volta a usar a bateria do próprio mouse publicada pelo Linux, caso exista. Sem uma fonte válida, o diagnóstico indica **Não informada**. Leituras guardadas para exportação permanecem como registros históricos com horário.
 
-A exportação mantém o formato `m999-diagnostico-usb-v2`. O campo opcional `bateria_receptor` contém o percentual, a indicação de carga e a hora. Os campos `bateria_linux` e `carregando_linux` continuam reservados a informações publicadas pelo kernel. O relatório inclui apenas os dispositivos selecionados e eventos correspondentes, sem números de série, cliques, teclas ou pacotes HID brutos. Limpe o histórico antes de exportar se quiser omitir os eventos. Confira os nomes dos dispositivos antes de compartilhar o arquivo.
+A exportação mantém o formato `m999-diagnostico-usb-v2`. O percentual, a indicação de recarga e a hora ficam no campo opcional `bateria_cabo` ou `bateria_receptor`, conforme a conexão. Os campos `bateria_linux` e `carregando_linux` continuam reservados a informações publicadas pelo kernel. O relatório inclui apenas os dispositivos selecionados e eventos correspondentes, sem números de série, cliques, teclas ou pacotes HID brutos. Limpe o histórico antes de exportar se quiser omitir os eventos. Confira os nomes dos dispositivos antes de compartilhar o arquivo.
 
 ## Permissão temporária
 
@@ -266,7 +268,7 @@ Se necessário, leia [Linux/permitir-receptor.sh](Linux/permitir-receptor.sh) e 
 
 ## Referências técnicas
 
-O protocolo experimental usa as observações do projeto independente [Wireless Device Battery Monitor, de krisgfx9](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/redragon_evision.cpp) e o comportamento do [transporte para Linux](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/linux/hid_linux.cpp). A consulta de bateria usa o relatório 04, operação 1A 02, preenchendo o tamanho de 64 bytes anunciado pelo receptor. A documentação [hidraw do Linux](https://docs.kernel.org/hid/hidraw.html) explica o acesso aos relatórios.
+O protocolo experimental usa as observações do projeto independente [Wireless Device Battery Monitor, de krisgfx9](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/redragon_evision.cpp) e o comportamento do [transporte para Linux](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/linux/hid_linux.cpp). A consulta de bateria usa o relatório 04, operação 1A 02, preenchendo o tamanho de 64 bytes anunciado pelo cabo e pelo receptor. A documentação [hidraw do Linux](https://docs.kernel.org/hid/hidraw.html) explica o acesso aos relatórios.
 
 ## Arquivos principais
 
@@ -322,7 +324,7 @@ dotnet run --project Tests/Tests.csproj -- --so-perfil
 bash Linux/publicar.sh
 ```
 
-As variáveis opcionais `M999_TESTE_RADIO` e `M999_TESTE_CABO` aceitam os dois relatórios de referência da Preview 2, gerados sem acesso HID ou bateria publicada pelo Linux. A variável `M999_TESTE_RADIO` também aceita um relatório da Preview 3 com uma consulta do receptor na primeira etapa. A suíte verifica a confirmação, o percentual, o estado de recarga e o horário. Cada arquivo acrescenta três verificações. Os relatórios pessoais ficam fora do pacote.
+As variáveis opcionais `M999_TESTE_RADIO` e `M999_TESTE_CABO` aceitam os dois relatórios de referência da Preview 2, gerados sem acesso HID ou bateria publicada pelo Linux. Também aceitam relatórios com uma consulta do receptor ou do cabo na primeira etapa. A suíte verifica a confirmação, o percentual, o estado de recarga e o horário. Cada arquivo acrescenta três verificações. Os relatórios pessoais ficam fora do pacote.
 
 Para testar a importação do perfil padrão da Redragon, defina `M999_TESTE_PADRAO_WINDOWS` com o caminho para o arquivo original `DefaultData/Mouse.json` do M999. A suíte compara os ajustes com o exemplo em memória e verifica a preservação dos 213 bytes ao convertê-los. O arquivo do fabricante é opcional e fica fora do repositório.
 

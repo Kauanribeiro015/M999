@@ -18,7 +18,7 @@ static partial class TestesConexao
         {
             PortaVinculada = canal => canal.VidPid == alvo.VidPid,
             TesteDePerfil = mouse.Trocar,
-            TransporteDeTeste = (_, _) => { Interlocked.Increment(ref consultas); return new CargaReceptor(89, false, DateTimeOffset.Now); }
+            TransporteDeTeste = (_, _) => { Interlocked.Increment(ref consultas); return new CargaUsb(89, false, DateTimeOffset.Now); }
         };
         var loja = new Store(Path.Combine(temp, cabo ? "troca-dpi-cabo" : "troca-dpi"));
         loja.Data.Portuguese = loja.Data.AutoConnect = true;
@@ -34,7 +34,7 @@ static partial class TestesConexao
         janela.Show();
         try
         {
-            check(Esperar(() => (cabo || sessao.Monitor.Ativo?.Percentual == 89) && Confere(800)) &&
+            check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Confere(800)) &&
                 loja.Data.Current == 1, "DPI • abre com os valores reais e preserva o perfil local");
             Clicar(janela, 115, 261);
             janela.ProfileAt(0);
@@ -79,8 +79,9 @@ static partial class TestesConexao
             janela.ProfileAt(1);
             check(!Confere(45000) && !Confere(800) && mouse.Escritas == 24,
                 "DPI • trocar perfil respeita uma pausa explícita");
-            if (cabo) check(consultas == 0 && !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),
-                "USB direto • início e edições sem comandos de rádio, bateria ou macros");
+            if (cabo) check(consultas == 1 && sessao.Monitor.Ativo?.BateriaCabo != null &&
+                !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),
+                "USB direto • uma consulta ao iniciar, sem comandos de rádio ou macros");
         }
         finally { janela.Close(); }
     }
@@ -102,7 +103,7 @@ static partial class TestesConexao
             {
                 int vez = Interlocked.Increment(ref consultas);
                 if (radio.Instancia == 16)
-                    return new CargaReceptor(vez == 4 ? 0 : 88, true, agora);
+                    return new CargaUsb(vez == 4 ? 0 : 88, true, agora);
                 if (radio.Instancia == 15)
                 {
                     var resposta = HidLinux.PedidoBateria(28);
@@ -110,7 +111,7 @@ static partial class TestesConexao
                     return HidLinux.InterpretarBateria(resposta, 28) is { } carga
                         ? carga with { Hora = agora } : null;
                 }
-                return new CargaReceptor(82, false, agora);
+                return new CargaUsb(82, false, agora);
             }
         };
         var pasta = Path.Combine(temp, "login");

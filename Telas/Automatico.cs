@@ -55,7 +55,7 @@ public partial class MainWindow
 
             perfilLido = new(alvo, dados, DateTime.Now);
             iniciouPelaPorta = true;
-            atualizarCarga = HidLinux.ReceptorApto(alvo);
+            atualizarCarga = true;
             // O consentimento salvo cobre somente ajustes. Macros exigem a caixa separada.
             IniciarComLeitura(alvo, dados, false);
             if (automatico != null)
@@ -90,16 +90,16 @@ public partial class MainWindow
         if (!atualizarCarga || !observando || !IsVisible || automatico is not { Pendente: false } ||
             perfilLido is not { } leitura || ocupadoPerfil || consultandoBateria || Modal.IsVisible ||
             diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
-            !HidLinux.MesmoReceptor(leitura.Alvo, Usb.Visiveis)) return;
+            !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis)) return;
         consultandoBateria = true;
         try
         {
-            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None);
+            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None, iniciouPelaPorta);
             if (!atualizarCarga || perfilLido != leitura || !Usb.Marcado(leitura.Alvo)) return;
 
             // Só o monitor automático repete a consulta. Uma leitura manual
             // continua fazendo um único pedido. Nunca repetir um envio de perfil.
-            falhasCarga = Usb.FaltaNivelDoReceptor ? Math.Min(falhasCarga + 1, 4) : 0;
+            falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, 4) : 0;
             bateriaAuto.Interval = TimeSpan.FromSeconds(falhasCarga switch
             {
                 1 => 5, 2 => 10, 3 => 20, _ => 60
@@ -163,7 +163,7 @@ public partial class MainWindow
             "Primeiro vamos ler o mouse. Só as próximas edições deste perfil serão enviadas."), 24, 86, 593, 24);
         Put(painel, T("Switching profiles or unplugging the device stops this session.",
             "Trocar o perfil ou desconectar o USB interrompe esta sessão."), 24, 110, 593, 24);
-        bool incluir = false, carga = receptor;
+        bool incluir = false, carga = true;
         var ativar = Btn(T("Read and enable", "Ler e ativar"), () =>
         {
             EndDialog();
@@ -185,16 +185,10 @@ public partial class MainWindow
         Put(painel, T("This can replace inactive macros. Previous events cannot be read from the mouse.",
             "Isso pode substituir macros inativas. O app não consegue ler os eventos antigos do mouse."),
             24, 216, 595, 24, 12).Foreground = Brush.Parse("#FFB39D");
-        if (receptor)
-        {
-            var bateria = Check(T("Refresh battery once a minute while the window is open.",
-                "Atualizar a bateria a cada minuto com a janela aberta."), true, valor => carga = valor);
-            bateria.Name = "AutoBattery";
-            At(painel, bateria, 24, 247, 597, 30);
-        }
-        else
-            Put(painel, T("Battery checks require the 2.4 GHz receiver.",
-                "A consulta de bateria exige o receptor de 2,4 GHz."), 24, 247, 597, 30, 13);
+        var bateria = Check(T("Refresh battery once a minute while the window is open.",
+            "Atualizar a bateria a cada minuto com a janela aberta."), true, valor => carga = valor);
+        bateria.Name = "AutoBattery";
+        At(painel, bateria, 24, 247, 597, 30);
         At(painel, Rule(), 24, 294, 590, 1);
         At(painel, Btn(T("Cancel", "Cancelar"), EndDialog), 320, 314, 132, 34);
         At(painel, ativar, 466, 314, 148, 34);

@@ -32,7 +32,7 @@ static partial class TestesConexao
         {
             PortaVinculada = _ => true,
             TesteDePerfil = mouse.Trocar,
-            TransporteDeTeste = (_, _) => new CargaReceptor(80, false, DateTimeOffset.Now)
+            TransporteDeTeste = (_, _) => new CargaUsb(80, false, DateTimeOffset.Now)
         };
         var loja = new Store(Path.Combine(pasta, "desempenho24"));
         loja.Data.Portuguese = loja.Data.AutoConnect = true;

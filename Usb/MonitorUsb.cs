@@ -25,7 +25,7 @@ public sealed class MonitorUsb
     public IReadOnlyList<DispositivoUsb> Visiveis => atuais;
     public IReadOnlyList<MudancaUsb> Historico => eventos;
     public int VersaoLog { get; private set; }
-    internal bool FaltaNivelDoReceptor => Ativo is not { BateriaReceptor: not null, NivelPendente: false };
+    internal bool FaltaNivelUsb => Ativo is not { BateriaHid: not null, NivelPendente: false };
 
     public DispositivoUsb? Ativo
     {
@@ -62,12 +62,12 @@ public sealed class MonitorUsb
             if (HidLinux.ReceptorApto(d))
                 return "Outros modelos usam o mesmo código. Se este receptor é do seu M999, marque a caixa à esquerda e clique em Consultar.";
             if (HidLinux.CaboApto(d))
-                return "Cabo compatível. Na janela principal, use F8 para conferir a gravação automática ou ler os ajustes.";
+                return "Se este cabo está ligado ao seu M999, marque a caixa à esquerda e use F7 para consultar a bateria.";
             return "O código USB pode ser compartilhado. Marque a caixa à esquerda somente se este item for do seu M999 Ultra.";
         }
 
         string origem = Marcado(d) ? "Confirmado por você nesta conexão." : "Identificado pelo nome USB e pela interface de mouse.";
-        if (HidLinux.CaboApto(d)) return origem + " Para ler pelo cabo, use F8 → Ler do mouse na janela principal.";
+        if (HidLinux.CaboApto(d)) return origem + " F7 consulta a bateria pelo cabo. F8 mostra os ajustes na janela principal.";
         return origem + (Identificacao.Receptor(d) ? " O receptor pode continuar conectado com o mouse desligado." : " Os perfis ficam no computador.");
     }
 
@@ -75,7 +75,7 @@ public sealed class MonitorUsb
     {
         if (d.NivelPendente)
             return portugues ? "Carregando • Aguardando percentual" : "Charging • Waiting for battery level";
-        if (d.BateriaReceptor is { } leitura)
+        if (d.BateriaHid is { } leitura)
             return leitura.Resumo(portugues);
         if (d.BateriaLinux is not int n)
             return portugues ? "Não informada" : "Not reported";
@@ -84,9 +84,9 @@ public sealed class MonitorUsb
     }
 
     // A leitura voluntária pertence à mesma conexão e expira sem nova consulta.
-    internal bool Anotar(DispositivoUsb d, CargaReceptor? carga)
+    internal bool Anotar(DispositivoUsb d, CargaUsb? carga)
     {
-        if (!Marcado(d) || !HidLinux.MesmoReceptor(d, atuais))
+        if (!Marcado(d) || !HidLinux.MesmoMouse(d, atuais))
             return false;
         int pos = atuais.FindIndex(Marcado);
         if (pos < 0) return false;
@@ -96,7 +96,7 @@ public sealed class MonitorUsb
         var atual = atuais[pos];
         bool pendente = carga is { Percentual: 0, Carregando: true } &&
             atual.BateriaLinux != 0 && atual.Percentual is not (>= 0 and <= 15);
-        atuais[pos] = atual with { BateriaReceptor = carga, NivelPendente = pendente };
+        atuais[pos] = atual.ComBateria(carga, pendente);
         return true;
     }
 
@@ -105,7 +105,7 @@ public sealed class MonitorUsb
         var d = atuais.FirstOrDefault(item => Chave(item) == chave);
         if (d == null || !Identificacao.PodeConfirmar(d))
             return false;
-        if (Ativo is { BateriaReceptor: not null } anterior && (!valor || chave != escolha))
+        if (Ativo is { BateriaHid: not null } anterior && (!valor || chave != escolha))
             Anotar(anterior, null);
         if (valor)
             escolha = chave;
@@ -154,15 +154,11 @@ public sealed class MonitorUsb
             var depois = novos.FirstOrDefault(Marcado);
             if (antes == null || depois == null || antes.Produto != depois.Produto || antes.Fabricante != depois.Fabricante || antes.RevisaoUsb != depois.RevisaoUsb)
                 escolha = null;
-            else if (antes.BateriaReceptor is { } carga && HidLinux.MesmoReceptor(antes, novos))
+            else if (antes.BateriaHid is { } carga && HidLinux.MesmoMouse(antes, novos))
             {
                 var idade = Agora() - carga.Hora;
                 if (idade >= TimeSpan.Zero && idade < TimeSpan.FromMinutes(2))
-                    novos[novos.IndexOf(depois)] = depois with
-                    {
-                        BateriaReceptor = carga,
-                        NivelPendente = antes.NivelPendente && depois.BateriaLinux != 0
-                    };
+                    novos[novos.IndexOf(depois)] = depois.ComBateria(carga, antes.NivelPendente && depois.BateriaLinux != 0);
             }
         }
 
@@ -182,12 +178,12 @@ public sealed class MonitorUsb
             foreach (var d in m.Visiveis)
             {
                 Console.WriteLine($"{m.Nome(d)} • {d.Produto} • {d.VidPid} • USB {d.Porta} • bateria {Carga(d)}");
-                Console.WriteLine(HidLinux.ReceptorApto(d)
-                    ? "Abra o diagnóstico USB, confirme o receptor do seu M999 e clique em Consultar."
+                Console.WriteLine(HidLinux.MouseApto(d)
+                    ? "Abra o diagnóstico USB, confirme a conexão do M999 e clique em Consultar."
                     : m.Parecer(d));
                 foreach (var i in d.Interfaces)
                     Console.WriteLine($"HID {i.Numero}  {string.Join(" ", i.Hidraw)}  {PermissaoHid.Resumir(i)}  {string.Join(" ", i.Usos)}");
-                if (HidLinux.ReceptorApto(d))
+                if (HidLinux.MouseApto(d))
                     Console.WriteLine($"Revisão {d.RevisaoUsb} • HID 01 compatível com a consulta de bateria (relatório 04, 64 bytes).");
             }
 

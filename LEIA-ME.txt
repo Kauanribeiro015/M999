@@ -1,6 +1,7 @@
 KING ULTRA M999 • 3.0 Preview 4 • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
-foi testada com o receptor Telink 320f:226f, revisão 0104, no CachyOS.
+foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
+direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
 TELA DO DRIVER
@@ -119,7 +120,13 @@ Confirme o mouse e clique em Ler e ativar. O envio de macros é opcional.
 Com a gravação ativa, edite o nível de DPI em Outros ajustes e pressione
 Enter. O F8 mostra o último valor conferido em No mouse. O programa lê
 duas vezes antes e depois da gravação. Ler do mouse sozinho encerra a
-sessão automática. A consulta de bateria por F7 exige o receptor de 2,4 GHz.
+sessão automática.
+
+Para consultar a bateria pelo cabo, clique no indicador USB ou aperte F7.
+Confirme a conexão se o programa pedir. O percentual e o sinal de recarga
+também aparecem na bandeja. Com a sessão automática ativa e a janela
+aberta, a atualização ocorre a cada minuto. A consulta de bateria não
+grava ajustes. Ao trocar de conexão, o programa descarta a leitura anterior.
 
 REVISÃO MANUAL DE AJUSTES
 
@@ -248,7 +255,8 @@ formato, escolha a extensão .mac. O perfil do Windows pode conter apenas
 índices. Para esses vínculos, importe a sequência separadamente. Guarde
 os originais antes de mudar de versão.
 
-Com o cabo no mouse, a consulta via receptor fica bloqueada. Se o Linux
+Use apenas o cabo direto ou apenas o receptor. Com os dois ligados ao
+PC, o programa bloqueia a consulta para evitar confusão. Se o Linux
 publicar uma carga associada ao dispositivo, ela pode ser usada. Valores
 do simulador ficam separados. Um traço ou “Não informada” significa que
 ainda não houve leitura válida. Consulte o modo simulado com ./M999 --simulador.

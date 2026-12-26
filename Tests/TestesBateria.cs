@@ -51,16 +51,17 @@ static class TestesBateria
                 "JSON externo " + d.VidPid + " • interface 01 • relatório 04");
             check(Identificacao.Avaliar(d) == Vinculo.Candidato && HidLinux.ReceptorApto(d) == (d.VidPid == radio.VidPid),
                 "JSON externo " + d.VidPid + " • confirmação obrigatória e transporte correto");
-            // A Preview 2 não incluía as consultas do receptor. A Preview 3 pode incluí-las.
-            if (d.BateriaReceptor is { } leituraSalva)
+            // Os relatórios antigos podem não ter uma consulta HID.
+            if (d.BateriaHid is { } leituraSalva)
             {
-                var amostra = etapa.GetProperty("dispositivo").GetProperty("bateria_receptor");
-                check(d.VidPid == radio.VidPid && etapa.GetProperty("identificacao").GetString() == "confirmado_pelo_usuario" &&
+                string campo = d.VidPid == radio.VidPid ? "bateria_receptor" : "bateria_cabo";
+                var amostra = etapa.GetProperty("dispositivo").GetProperty(campo);
+                check(HidLinux.MouseApto(d) && etapa.GetProperty("identificacao").GetString() == "confirmado_pelo_usuario" &&
                     etapa.GetProperty("interface_hid_candidata").GetString() == "01" &&
                     leituraSalva.Percentual is >= 0 and <= 100 && d.Percentual == amostra.GetProperty("percentual").GetInt32() &&
                     d.Carregando == amostra.GetProperty("carregando").GetBoolean() &&
                     leituraSalva.Hora == amostra.GetProperty("hora").GetDateTimeOffset(),
-                    "JSON externo • confirmação, percentual, recarga e horário do receptor");
+                    "JSON externo • confirmação, percentual, recarga e horário de " + campo);
             }
             else
                 check(d.BateriaLinux == null && d.Percentual == null && d.Interfaces[1].Acessos?.Single() is { Leitura: false, Escrita: false },
@@ -85,7 +86,7 @@ static class TestesBateria
         check(pedido.Length == 64 && pedido.Take(5).SequenceEqual(new byte[] { 4, 0x34, 0x52, 0x1a, 2 }) &&
             pedido.Skip(5).All(b => b == 0), "relatório de saída com número em little endian e preenchimento");
         byte[] resposta = [4, 0x34, 0x52, 0x1a, 2, 0, 0, 0, 97, 0];
-        CargaReceptor? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, 0x5234);
+        CargaUsb? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, 0x5234);
         check(Decodificar(resposta) is { Percentual: 97, Carregando: false }, "resposta curta e válida");
         check(Decodificar(pedido) == null && Decodificar(pedido[..10]) == null &&
               !HidLinux.RespostaEsperada(pedido, pedido),
@@ -127,13 +128,19 @@ static class TestesBateria
         check(Decodificar(completa) is { Percentual: 100, Carregando: true }, "100% e segundo estado de carga");
 
         int envios = 0;
-        CargaReceptor? Ensaio(DispositivoUsb d, CancellationToken token) { envios++; return Decodificar(resposta); }
+        CargaUsb? Ensaio(DispositivoUsb d, CancellationToken token) { envios++; return Decodificar(resposta); }
         ResultadoBateria Testar(DispositivoUsb alvo, Func<List<DispositivoUsb>> ler, Vinculo v = Vinculo.PeloUsuario) =>
             HidLinux.ConsultarBateria(alvo, v, ler, default, Ensaio);
         check(Testar(radio, () => [radio], Vinculo.Candidato).Carga == null &&
               Testar(radio, () => [radio], Vinculo.PeloNome).Carga == null && envios == 0, "sem F7 por identidade presumida");
-        check(Testar(cabo, () => [cabo]).Carga == null && Testar(radio, () => [radio, cabo]).Carga == null &&
-              envios == 0, "bloqueia cabo sozinho ou junto do receptor");
+        check(Testar(cabo, () => [cabo], Vinculo.Candidato).Carga == null &&
+              Testar(cabo, () => [cabo], Vinculo.PeloNome).Carga == null && envios == 0,
+              "cabo • sem F7 por identidade presumida");
+        check(Testar(cabo, () => [cabo, radio]).Carga == null && Testar(radio, () => [radio, cabo]).Carga == null &&
+              envios == 0, "bloqueia bateria nos dois modos quando cabo e receptor estão conectados juntos");
+        check(Testar(cabo, () => [cabo, cabo with { Porta = "2-4" }]).Carga == null &&
+              Testar(cabo, () => [cabo with { RevisaoUsb = "0200" }]).Carga == null && envios == 0,
+              "cabo • bloqueia duplicação ou revisão divergente");
         check(Testar(radio, () => [radio, radio with { Porta = "1-2" }]).Carga == null &&
               Testar(radio, () => []).Carga == null && envios == 0, "sem envio na remoção ou duplicação");
         foreach (var troca in new[] { radio with { Instancia = 8 }, radio with { Produto = "Desconhecido" },
@@ -145,15 +152,42 @@ static class TestesBateria
         check(Testar(radio, () => [radio]).Carga?.Percentual == 97 && envios == 1, "um único envio sob confirmação, com transporte fictício");
         int n = 0;
         check(Testar(radio, () => ++n == 1 ? [radio] : []).Carga == null && envios == 2, "descarta resposta após remoção");
+        var viaCabo = Testar(cabo, () => [cabo]);
+        check(viaCabo.Carga?.Percentual == 97 && viaCabo.Mensagem.StartsWith("Cabo USB") && envios == 3,
+            "cabo • uma única consulta confirmada identifica a origem da resposta");
+        n = 0;
+        check(Testar(cabo, () => ++n == 1 ? [cabo] : [radio]).Carga == null && envios == 4,
+            "cabo • descarta a resposta se o receptor assumir a conexão");
         check(HidLinux.ConsultarBateria(radio, Vinculo.PeloUsuario, () => [radio], default,
             (_,_) => throw new UnauthorizedAccessException()).Mensagem.Contains("Sem acesso"), "trata falta de permissão");
         check(HidLinux.ConsultarBateria(radio, Vinculo.PeloUsuario, () => [radio], default, (_,_) => null)
             .Mensagem.Contains("Sem resposta"), "sem resposta não vira 0%");
 
         var agora = DateTimeOffset.Now;
+        var porCabo = new MonitorUsb { Agora = () => agora };
+        porCabo.Atualizar([cabo]);
+        porCabo.Confirmar(MonitorUsb.Chave(cabo), true);
+        porCabo.Anotar(cabo, new CargaUsb(100, true, agora));
+        porCabo.Atualizar([cabo]);
+        check(porCabo.Ativo is { BateriaCabo.Percentual: 100, BateriaReceptor: null, BateriaLinux: null,
+            Percentual: 100, Carregando: true }, "cabo • mantém a origem, o percentual e a recarga");
+        var relatorioCabo = new RelatorioUsb(porCabo);
+        relatorioCabo.Guardar(2, MonitorUsb.Chave(cabo));
+        using var jsonCabo = JsonDocument.Parse(relatorioCabo.Json());
+        var dispositivo = jsonCabo.RootElement.GetProperty("etapas_indicadas_pelo_usuario")[0].GetProperty("dispositivo");
+        check(dispositivo.GetProperty("bateria_cabo").GetProperty("percentual").GetInt32() == 100 &&
+            !dispositivo.TryGetProperty("bateria_receptor", out _) && !dispositivo.TryGetProperty("bateria_hid", out _),
+            "cabo • relatório exporta apenas a fonte que respondeu");
+        porCabo.Anotar(cabo, new CargaUsb(0, true, agora));
+        check(porCabo.Ativo is { NivelPendente: true, Percentual: null, Carregando: true } && porCabo.FaltaNivelUsb,
+            "cabo • zero provisório mantém apenas o sinal de recarga");
+        agora = agora.AddMinutes(2);
+        porCabo.Atualizar([cabo]);
+        check(porCabo.Ativo is { BateriaCabo: null, NivelPendente: false, Carregando: null },
+            "cabo • expira em dois minutos sem nova leitura");
         var monitor = new MonitorUsb { Agora = () => agora };
         monitor.Atualizar([radio]);
-        var carga = new CargaReceptor(53, true, agora);
+        var carga = new CargaUsb(53, true, agora);
         check(!monitor.Anotar(radio, carga), "não anota valor sem confirmação");
         monitor.Confirmar(MonitorUsb.Chave(radio), true);
         monitor.Anotar(radio, carga);
@@ -175,7 +209,7 @@ static class TestesBateria
             "mantém a leitura do receptor por 119 segundos sem misturar fontes");
         agora = agora.AddSeconds(1);
         monitor.Atualizar([comLinux]);
-        check(monitor.Ativo is { BateriaReceptor: null, Percentual: 50, Carregando: false } && monitor.FaltaNivelDoReceptor,
+        check(monitor.Ativo is { BateriaReceptor: null, Percentual: 50, Carregando: false } && monitor.FaltaNivelUsb,
             "aos dois minutos volta à leitura do Linux se disponível");
         monitor.Atualizar([radio]);
         check(monitor.Ativo?.Percentual == null, "sem nenhuma fonte disponível o valor é desconhecido");
@@ -193,7 +227,7 @@ static class TestesBateria
         check(monitor.Visiveis.Single().Percentual == null, "esquece leitura ao revogar a confirmação");
 
         monitor.Confirmar(MonitorUsb.Chave(radio), true);
-        var zero = new CargaReceptor(0, true, agora);
+        var zero = new CargaUsb(0, true, agora);
         monitor.Anotar(radio, zero);
         monitor.Atualizar([radio]);
         check(monitor.Ativo is { NivelPendente: true, Percentual: null, Carregando: true } pendente &&
@@ -212,7 +246,7 @@ static class TestesBateria
         monitor.Atualizar([radio]);
         monitor.Anotar(radio, new(1, false, agora));
         monitor.Anotar(radio, zero);
-        check(monitor.Ativo is { Percentual: 0, Carregando: true, NivelPendente: false } && !monitor.FaltaNivelDoReceptor,
+        check(monitor.Ativo is { Percentual: 0, Carregando: true, NivelPendente: false } && !monitor.FaltaNivelUsb,
             "um nível baixo recente permite mostrar 0% ao entrar em recarga");
         monitor.Atualizar([]);
         monitor.Atualizar([radio]);

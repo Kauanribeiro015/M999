@@ -23,7 +23,7 @@ public partial class UsbWindow : Window
     private string? mensagemDaLeitura;
     private int revisaoLog = -1;
     private LinhaUsb[] linhas = [];
-    private const string Inicial = "F5 atualiza. F6 confere o HID. F7 envia uma consulta de bateria ao receptor confirmado.";
+    private const string Inicial = "F5 atualiza. F6 confere o HID. F7 consulta a bateria pelo cabo ou receptor confirmado.";
     private string? Selecao => (ListaUsb.SelectedItem as LinhaUsb)?.Chave;
     private DispositivoUsb? Selecionado => monitor.Visiveis.FirstOrDefault(d => MonitorUsb.Chave(d) == Selecao);
 
@@ -38,6 +38,7 @@ public partial class UsbWindow : Window
         relatorio = new(monitor);
         InitializeComponent();
         Title = $"M999 • Diagnóstico USB • {Program.Edicao}";
+        VersaoApp.Text = $"M999   /   {Program.Edicao.Replace(" Preview ", "   •   PRÉVIA ")}";
         Etapa.ItemsSource = RelatorioUsb.Etapas;
         Etapa.SelectedIndex = 0;
         Feedback.Text = Inicial;
@@ -119,7 +120,7 @@ public partial class UsbWindow : Window
             {
                 if (Selecao != MonitorUsb.Chave(d))
                     resultado = "A seleção mudou. Confira a interface atual.";
-                else if (bateria && Selecionado?.BateriaReceptor != null)
+                else if (bateria && Selecionado?.BateriaHid != null)
                     mensagemDaLeitura = resultado;
                 Feedback.Text = resultado;
                 ConsultaConcluida?.Invoke((bateria ? "F7 • " : "F6 • ") + resultado);
@@ -174,8 +175,8 @@ public partial class UsbWindow : Window
             return;
         bool sim = Confirmacao.IsChecked == true;
         sessao.Confirmar(Selecao, sim);
-        Feedback.Text = sim && Selecionado is { } alvo && HidLinux.ReceptorApto(alvo)
-            ? "Clique em Consultar ou aperte F7 para ler a bateria uma vez. Com o mouse na base, use F7 no teclado."
+        Feedback.Text = sim && Selecionado is { } alvo && HidLinux.MouseApto(alvo)
+            ? "Clique em Consultar ou aperte F7 para ler a bateria uma vez."
             : sim ? "Confirmado nesta conexão. F6 confere os dados HID." : Inicial;
     }
 
@@ -198,15 +199,15 @@ public partial class UsbWindow : Window
             Feedback.Text = Inicial;
         }
         // A porcentagem no rodapé tem a mesma validade da que aparece no campo Bateria.
-        if (mensagemDaLeitura != null && d?.BateriaReceptor == null)
+        if (mensagemDaLeitura != null && d?.BateriaHid == null)
         {
             if (Feedback.Text == mensagemDaLeitura)
                 Feedback.Text = "Leitura anterior descartada. Use Consultar para obter uma nova leitura.";
             mensagemDaLeitura = null;
         }
-        PedirBateria.IsVisible = d != null && HidLinux.ReceptorApto(d);
+        PedirBateria.IsVisible = d != null && HidLinux.MouseApto(d);
         PedirBateria.IsEnabled = !conferindo && d != null && monitor.Marcado(d)
-            && HidLinux.MesmoReceptor(d, monitor.Visiveis);
+            && HidLinux.MesmoMouse(d, monitor.Visiveis);
         ajustando = true;
         Confirmacao.IsChecked = d != null && monitor.Marcado(d);
         Confirmacao.IsEnabled = d != null && Identificacao.PodeConfirmar(d) && (Identificacao.Avaliar(d) == Vinculo.Candidato || monitor.Visiveis.Count > 1 || monitor.Marcado(d));
@@ -227,9 +228,10 @@ public partial class UsbWindow : Window
         Fabricante.Text = d.Fabricante.Length == 0 ? "Não informado" : d.Fabricante;
         Porta.Text = d.Porta;
         Codigo.Text = d.VidPid;
-        Bateria.Text = d.BateriaReceptor?.Resumo() ?? MonitorUsb.Carga(d);
-        ToolTip.SetTip(Bateria, d.BateriaReceptor is { } carga
-            ? $"Consulta do receptor às {carga.Hora:HH:mm:ss}. Pode repetir o último valor se o mouse estiver desligado."
+        Bateria.Text = d.BateriaHid?.Resumo() ?? MonitorUsb.Carga(d);
+        ToolTip.SetTip(Bateria, d.BateriaHid is { } carga
+            ? HidLinux.CaboApto(d) ? $"Consulta pelo cabo USB às {carga.Hora:HH:mm:ss}."
+                : $"Consulta do receptor às {carga.Hora:HH:mm:ss}. Pode repetir o último valor se o mouse estiver desligado."
             : d.BateriaLinux != null ? "Informada pelo Linux." : "Sem leitura de bateria disponível.");
         var atual = string.Join("|", d.Interfaces.Select(i => i.Numero + ";" + string.Join(",", i.Hidraw) + ";" + string.Join(",", i.Usos) + ";" + i.DescritorLido + ";" + i.Completo + ";" + PermissaoHid.Resumir(i)));
         if (atual == ultimaTabela)

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace M999;
 
-public sealed record CargaReceptor(int Percentual, bool Carregando, DateTimeOffset Hora)
+public sealed record CargaUsb(int Percentual, bool Carregando, DateTimeOffset Hora)
 {
     // O texto é calculado na hora. O JSON continua contendo apenas os três dados da leitura.
     public string Resumo(bool portugues = true)
@@ -26,10 +26,27 @@ public sealed record DispositivoUsb(
     bool? CarregandoLinux = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public CargaReceptor? BateriaReceptor { get; init; }
+    public CargaUsb? BateriaReceptor { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CargaUsb? BateriaCabo { get; init; }
+    // Os relatórios anteriores continuam usando bateria_receptor. O cabo
+    // tem sua própria fonte, separada também dos dados de power_supply.
+    [JsonIgnore] internal CargaUsb? BateriaHid => VidPid switch
+    {
+        "320f:22a4" => BateriaCabo,
+        "320f:226f" => BateriaReceptor,
+        _ => null
+    };
     [JsonIgnore] internal bool NivelPendente { get; init; }
-    [JsonIgnore] public int? Percentual => NivelPendente ? null : BateriaReceptor?.Percentual ?? BateriaLinux;
-    [JsonIgnore] public bool? Carregando => BateriaReceptor?.Carregando ?? CarregandoLinux;
+    [JsonIgnore] public int? Percentual => NivelPendente ? null : BateriaHid?.Percentual ?? BateriaLinux;
+    [JsonIgnore] public bool? Carregando => BateriaHid?.Carregando ?? CarregandoLinux;
+
+    internal DispositivoUsb ComBateria(CargaUsb? carga, bool pendente) => this with
+    {
+        BateriaCabo = VidPid == "320f:22a4" ? carga : null,
+        BateriaReceptor = VidPid == "320f:226f" ? carga : null,
+        NivelPendente = pendente
+    };
 }
 
 public sealed record InterfaceHid(

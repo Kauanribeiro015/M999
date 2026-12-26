@@ -34,7 +34,7 @@ internal static class Program
                 ./M999 --verificar-hid  Conferir a interface HID identificada, sem enviar comandos
                 ./M999 --version        Conferir a versão
 
-                F7    Consultar a bateria do receptor
+                F7    Consultar a bateria pelo cabo USB ou receptor de 2,4 GHz
                 F8    Mostrar ou ocultar as ferramentas Linux sem interromper a gravação automática
                 Engrenagem → Language    Escolher Português (Brasil)
                 F8 → Engrenagem          Acessar Diagnóstico USB e Idioma e conexão

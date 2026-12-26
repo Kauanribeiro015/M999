@@ -7,11 +7,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace M999;
 
-internal sealed record ResultadoBateria(CargaReceptor? Carga, string Mensagem);
+internal sealed record ResultadoBateria(CargaUsb? Carga, string Mensagem);
 
 public static partial class HidLinux
 {
-    // Bateria e perfil passam pela mesma validação do canal do receptor.
+    // Bateria e perfil usam a mesma validação do canal USB e o mesmo bloqueio.
     private const uint HidDesc = 0x90044802;
     private static int sequencia = Random.Shared.Next(65535);
     private static readonly SemaphoreSlim consulta = new(1, 1);
@@ -44,6 +44,8 @@ public static partial class HidLinux
             Preparar(outros[0])!.No == Preparar(d)!.No;
     }
 
+    internal static bool MouseApto(DispositivoUsb d) => ReceptorApto(d) || CaboApto(d);
+
     // O pedido tem ID 04 e um número para identificar a resposta desta vez.
     // O restante do relatório de saída de 64 bytes fica preenchido com zero.
     internal static byte[] PedidoBateria(ushort numero)
@@ -64,7 +66,7 @@ public static partial class HidLinux
         dados.Length is >= 10 and <= 64 && dados[7] == 0 &&
         dados[8] <= 100 && dados[9] <= 2 && (dados[8] != 0 || dados[9] != 0);
 
-    internal static CargaReceptor? InterpretarBateria(ReadOnlySpan<byte> dados, ushort numero)
+    internal static CargaUsb? InterpretarBateria(ReadOnlySpan<byte> dados, ushort numero)
     {
         if (numero == 0 || !TemLeitura(dados) || dados[0] != 4 ||
             BinaryPrimitives.ReadUInt16LittleEndian(dados[1..]) != numero ||
@@ -75,34 +77,36 @@ public static partial class HidLinux
 
     internal static ResultadoBateria ConsultarBateria(DispositivoUsb alvo, Vinculo origem,
         Func<List<DispositivoUsb>> listar, CancellationToken cancelar,
-        Func<DispositivoUsb, CancellationToken, CargaReceptor?>? transporte = null)
+        Func<DispositivoUsb, CancellationToken, CargaUsb?>? transporte = null)
     {
         if (origem != Vinculo.PeloUsuario)
-            return new(null, "Confirme primeiro que este receptor é do seu M999 Ultra.");
-        if (!ReceptorApto(alvo))
-            return new(null, "F7 só consulta o receptor 320f:226f com a interface 01 compatível.");
+            return new(null, "Confirme primeiro a conexão USB do seu M999 Ultra.");
+        if (!MouseApto(alvo))
+            return new(null, "F7 exige um M999 compatível com a interface 01 do cabo ou do receptor.");
+        bool cabo = CaboApto(alvo);
         if (!consulta.Wait(0))
             return new(null, "Já existe uma consulta de bateria em andamento.");
         try
         {
             cancelar.ThrowIfCancellationRequested();
             var lista = listar();
-            if (lista.Any(d => d.VidPid == "320f:22a4"))
-                return new(null, "Desconecte o cabo do mouse e deixe o receptor ligado. O cabo pode causar leituras antigas.");
-            if (!MesmoReceptor(alvo, lista))
-                return new(null, "Conecte só um receptor compatível e confirme de novo a conexão.");
+            if (!MesmoMouse(alvo, lista))
+                return new(null, "Conecte apenas o cabo direto ou o receptor do M999 e confirme de novo a conexão.");
             cancelar.ThrowIfCancellationRequested();
-            var carga = transporte == null ? ConsultarReceptor(alvo, listar, cancelar) : transporte(alvo, cancelar);
+            var carga = transporte == null ? ConsultarCargaUsb(alvo, listar, cancelar) : transporte(alvo, cancelar);
             cancelar.ThrowIfCancellationRequested();
-            if (!MesmoReceptor(alvo, listar()))
+            if (!MesmoMouse(alvo, listar()))
                 return new(null, "A conexão mudou durante a consulta. Leitura descartada.");
             if (carga == null)
-                return new(null, "Sem resposta válida de bateria. Mova o mouse ou encaixe-o na base e tente F7 de novo.");
-            return new(carga, $"Receptor às {carga.Hora:HH:mm:ss} • {carga.Resumo()}. Leitura válida por 2 minutos. F7 consulta de novo.");
+                return new(null, cabo ? "Sem resposta válida de bateria. Confira o cabo e tente F7 de novo."
+                    : "Sem resposta válida de bateria. Mova o mouse ou encaixe-o na base e tente F7 de novo.");
+            string fonte = cabo ? "Cabo USB" : "Receptor";
+            return new(carga, $"{fonte} às {carga.Hora:HH:mm:ss} • {carga.Resumo()}. Leitura válida por 2 minutos. F7 consulta de novo.");
         }
         catch (UnauthorizedAccessException)
         {
-            return new(null, "Sem acesso à interface 01. Confira a permissão temporária em permitir-receptor.sh.");
+            return new(null, cabo ? "Sem acesso à interface 01. Confira a permissão em permitir-receptor.sh --cabo."
+                : "Sem acesso à interface 01. Confira a permissão temporária em permitir-receptor.sh.");
         }
         catch (OperationCanceledException)
         {
@@ -110,7 +114,7 @@ public static partial class HidLinux
         }
         catch (IOException)
         {
-            return new(null, "Não foi possível validar o receptor ou concluir a consulta HID. Confira a conexão e use F6.");
+            return new(null, "Não foi possível validar o M999 ou concluir a consulta HID. Confira a conexão e use F6.");
         }
         catch (PlatformNotSupportedException)
         {
@@ -121,9 +125,6 @@ public static partial class HidLinux
             consulta.Release();
         }
     }
-
-    private static SafeFileHandle AbrirReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar) =>
-        AbrirCanalValidado(alvo, () => MesmoReceptor(alvo, listar()));
 
     private static SafeFileHandle AbrirCanalValidado(DispositivoUsb alvo, Func<bool> presente)
     {
@@ -171,10 +172,10 @@ public static partial class HidLinux
 
     }
 
-    private static CargaReceptor? ConsultarReceptor(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar,
+    private static CargaUsb? ConsultarCargaUsb(DispositivoUsb alvo, Func<List<DispositivoUsb>> listar,
         CancellationToken cancelar)
     {
-        using var arquivo = AbrirReceptor(alvo, listar);
+        using var arquivo = AbrirCanalValidado(alvo, () => MesmoMouse(alvo, listar()));
         sequencia = sequencia % 65535 + 1;
         ushort numero = (ushort)sequencia;
         var pedido = PedidoBateria(numero);

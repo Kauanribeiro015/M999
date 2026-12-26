@@ -42,8 +42,8 @@ static class TestesCabo
             pedido, mouse.Trocar), "não grava sem confirmação");
         Recusa(() => HidLinux.AplicarPerfil(cabo, confirmado, () => [radio, cabo], default,
             pedido, mouse.Trocar), "não grava com dois modos USB presentes");
-        var carga = HidLinux.ConsultarBateria(cabo, confirmado, Listar, default, (_, _) => throw new Exception());
-        check(carga.Carga == null && mouse.Comandos.Count == 0, "cabo • sem bateria via receptor ou pacotes sem autorização");
+        var carga = HidLinux.ConsultarBateria(cabo, Vinculo.Candidato, Listar, default, (_, _) => throw new Exception());
+        check(carga.Carga == null && mouse.Comandos.Count == 0, "cabo • nenhuma consulta antes de confirmar");
 
         var lido = HidLinux.LerPerfil(cabo, confirmado, Listar, default, mouse.Trocar);
         int[] leitura = [3,5,7,5,5,5,5,8,8,8,8,8,8];

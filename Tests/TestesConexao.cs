@@ -85,7 +85,7 @@ static partial class TestesConexao
         int envios = 0;
         var sessao = new SessaoUsb(() => [radio])
         {
-            TransporteDeTeste = (_, _) => new CargaReceptor(64, Interlocked.Increment(ref envios) == 2, DateTimeOffset.Now)
+            TransporteDeTeste = (_, _) => new CargaUsb(64, Interlocked.Increment(ref envios) == 2, DateTimeOffset.Now)
         };
         var inicial = new Store(Path.Combine(temp, "principal"));
         var tela = new MainWindow(inicial, sessao);
@@ -342,20 +342,21 @@ static partial class TestesConexao
         finally { tela.Close(); }
     }
 
-    public static void TestarF7(string temp, string fotos, Action<bool, string> check)
+    public static void TestarF7(string temp, string fotos, Action<bool, string> check, bool cabo = false)
     {
         var radio = TestesBateria.Receptor();
-        var pasta = Path.Combine(temp, "teste-f7");
+        var alvo = cabo ? TestesBateria.Cabo(radio) : radio;
+        var pasta = Path.Combine(temp, cabo ? "teste-f7-cabo" : "teste-f7");
         int envios = 0;
         var agora = DateTimeOffset.Now;
         bool carregando = true, responder = true;
-        var sessao = new SessaoUsb(() => [radio])
+        var sessao = new SessaoUsb(() => [alvo])
         {
             Monitor = new MonitorUsb { Agora = () => agora },
             TransporteDeTeste = (_, _) =>
             {
                 Interlocked.Increment(ref envios);
-                return responder ? new CargaReceptor(68, carregando, agora) : null;
+                return responder ? new CargaUsb(68, carregando, agora) : null;
             }
         };
         var preferenciasIniciais = new Store(pasta);
@@ -377,9 +378,11 @@ static partial class TestesConexao
             var botao = painel.FindControl<Button>("PedirBateria")!;
             var bateria = painel.FindControl<TextBlock>("Bateria")!;
             var feedback = painel.FindControl<SelectableTextBlock>("Feedback")!;
+            check(painel.FindControl<TextBlock>("VersaoApp")!.Text?.Contains("PRÉVIA 4") == true,
+                "diagnóstico identifica a Preview 4");
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && botao.IsVisible) &&
                 !botao.IsEnabled && envios == 0, "nenhuma solicitação automática ao abrir diagnóstico");
-            check(painel.FindControl<ComboBox>("Etapa")!.SelectedIndex == 1, "sugere etapa do receptor");
+            check(painel.FindControl<ComboBox>("Etapa")!.SelectedIndex == (cabo ? 2 : 1), "sugere etapa da conexão atual");
             F7();
             check(Esperar(() => feedback.Text?.Contains("Confirme primeiro") == true) && envios == 0,
                 "tecla F7 bloqueada antes da confirmação");
@@ -390,7 +393,7 @@ static partial class TestesConexao
                 envios == 1, "F7 reflete uma resposta no diagnóstico e na bandeja");
             check(resultados.Count == 2 && resultados[^1] == "F7 • " + feedback.Text &&
                 feedback.Text!.Contains("68% • Carregando"), "terminal e rodapé informam a mesma leitura manual");
-            Captura(painel, fotos, "USB-F7-exemplo");
+            Captura(painel, fotos, cabo ? "USB-F7-Cabo" : "USB-F7-exemplo");
             carregando = false;
             Clicar(painel, 895, 236);
             check(Esperar(() => envios == 2 && botao.IsEnabled), "botão Consultar faz um único novo pedido");
@@ -402,7 +405,7 @@ static partial class TestesConexao
             var preferencias = tela.FindControl<Grid>("Modal")!;
             bool MostraNasPreferencias(string valor) => preferencias.GetVisualDescendants()
                 .OfType<TextBlock>().Any(b => b.Text == valor && b.IsVisible);
-            check(MostraNasPreferencias("68% • Sem recarga"), "preferências exibem o mesmo estado do receptor");
+            check(MostraNasPreferencias("68% • Sem recarga"), "preferências exibem o mesmo estado de carga");
 
             // Avança só o relógio dos testes. A varredura passiva não pode repetir o pedido.
             agora = agora.AddMinutes(2);

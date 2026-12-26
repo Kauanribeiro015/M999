@@ -66,7 +66,7 @@
         <Image Source="/Assets/sysbtn/btn_close_normal.png" Width="20" Height="20"/>
       </Button>
 
-      <TextBlock Canvas.Left="195" Canvas.Top="36" FontSize="12" Foreground="#CACACA" Text="M999   /   3.0   •   PRÉVIA 3" IsHitTestVisible="False"/>
+      <TextBlock x:Name="VersaoApp" Canvas.Left="195" Canvas.Top="36" FontSize="12" Foreground="#CACACA" IsHitTestVisible="False"/>
       <TextBlock Canvas.Left="40" Canvas.Top="78" Text="Diagnóstico USB" FontWeight="SemiBold" FontSize="23" IsHitTestVisible="False"/>
       <StackPanel Canvas.Left="266" Canvas.Top="88" Orientation="Horizontal" Spacing="8" IsHitTestVisible="False">
         <Ellipse x:Name="Luz" Width="7" Height="7" Fill="#AAAAAA"/>
@@ -107,7 +107,7 @@
         <TextBlock Classes="legenda" Canvas.Left="330" Text="Porta USB"/>
         <TextBlock Classes="legenda" Canvas.Left="444" Text="Bateria"/>
         <Button x:Name="PedirBateria" Canvas.Left="496" Canvas.Top="-3" FontSize="11.5" Padding="4,0" Height="22" Width="97"
-                Content="Consultar • F7" Click="LerBateria" ToolTip.Tip="Envia ao receptor um pedido do nível da bateria. Não grava ajustes."/>
+                Content="Consultar • F7" Click="LerBateria" ToolTip.Tip="Consulta a bateria pelo cabo ou pelo receptor sem gravar ajustes."/>
         <TextBlock x:Name="Fabricante" Classes="valor" Canvas.Top="21" Width="174"/>
         <TextBlock x:Name="Codigo" Classes="valor" Canvas.Left="193" Canvas.Top="21" Width="115"/>
         <TextBlock x:Name="Porta" Classes="valor" Canvas.Left="330" Canvas.Top="21" Width="96"/>

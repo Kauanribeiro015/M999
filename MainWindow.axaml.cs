@@ -110,7 +110,7 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             SincronizarModo();
-            if (iniciouPelaPorta && Usb.FaltaNivelDoReceptor) _ = CargaAutomaticaAsync();
+            if (iniciouPelaPorta && Usb.FaltaNivelUsb) _ = CargaAutomaticaAsync();
             if (Screens.ScreenFromWindow(this)is { } screen)
             {
                 double scale = Math.Min(1, Math.Min(screen.WorkingArea.Width / (1000 * screen.Scaling), screen.WorkingArea.Height / (640 * screen.Scaling)));

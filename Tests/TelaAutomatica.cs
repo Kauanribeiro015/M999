@@ -17,7 +17,7 @@ static partial class TestesConexao
             TransporteDeTeste = (_, _) =>
             {
                 Interlocked.Increment(ref consultas);
-                return new CargaReceptor(78, false, DateTimeOffset.Now);
+                return new CargaUsb(78, false, DateTimeOffset.Now);
             }
         };
         var loja = new Store(Path.Combine(temp, "tela-auto"));
