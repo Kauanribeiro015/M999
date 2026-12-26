@@ -14,12 +14,54 @@ public sealed class SessaoUsb
     private int ciclo;
     private bool lendo;
     private CancellationTokenSource? pedido;
+    private int operacoes;
+    private uint? contador;
+    private DateTimeOffset? atividade;
+    internal bool Ocupada => pedido != null;
     internal Func<DispositivoUsb, CancellationToken, CargaUsb?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
     internal Func<CanalHid, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
     public MonitorUsb Monitor { get; internal init; } = new();
 
     internal bool Reconhece(DispositivoUsb alvo) => Reconhece(alvo, Monitor.Visiveis);
+
+    // O receptor pode continuar conectado com o mouse dormindo. Só o aumento
+    // entre duas amostras passivas da mesma conexão sugere uso recente.
+    internal bool PodeConsultarNovamente(DispositivoUsb alvo)
+    {
+        if (HidLinux.CaboApto(alvo)) return true;
+        if (atividade is not { } hora) return false;
+        var idade = Monitor.Agora() - hora;
+        return idade >= TimeSpan.Zero && idade < TimeSpan.FromSeconds(10) &&
+            HidLinux.MesmoReceptor(alvo, Monitor.Visiveis);
+    }
+
+    private void ObservarAtividade(IReadOnlyList<DispositivoUsb> dados, int antes)
+    {
+        if (dados is not [var d] || d.Transferencias is not uint atual || !HidLinux.ReceptorApto(d))
+        {
+            atividade = null;
+            contador = null;
+            return;
+        }
+        if (Ocupada || antes != operacoes) return;
+        if (contador is not uint anterior || atual < anterior || !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
+            atividade = null;
+        // No 0104 parado, a transição de repouso gerou quatro transferências.
+        // Um pedido e a resposta de outro programa também podem gerar um par.
+        else if (atual - anterior > 4) atividade = Monitor.Agora();
+        contador = atual;
+    }
+
+    // Uma consulta HID também aumenta urbnum. Descarte a amostra anterior
+    // e qualquer varredura que tenha coincidido com a operação.
+    private void EncerrarPedido()
+    {
+        pedido = null;
+        atividade = null;
+        contador = null;
+        operacoes++;
+    }
 
     private bool Reconhece(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados)
     {
@@ -54,6 +96,8 @@ public sealed class SessaoUsb
             return;
         timer.Stop();
         pedido?.Cancel();
+        atividade = null;
+        contador = null;
         ciclo++;
         Monitor.Interromper(false);
         Monitor.LimparHistorico();
@@ -104,7 +148,7 @@ public sealed class SessaoUsb
                 throw new IOException("A conexão mudou durante a operação.");
             return perfil;
         }
-        finally { pedido = null; }
+        finally { EncerrarPedido(); }
     }
 
     internal async Task<string> ConsultarBateriaAsync(DispositivoUsb d, CancellationToken janela, bool exigirVinculo = false)
@@ -126,10 +170,7 @@ public sealed class SessaoUsb
                 return "A conexão mudou. A leitura foi descartada.";
             return resposta.Mensagem;
         }
-        finally
-        {
-            pedido = null;
-        }
+        finally { EncerrarPedido(); }
     }
 
     public async Task AtualizarAsync()
@@ -138,12 +179,14 @@ public sealed class SessaoUsb
             return;
         lendo = true;
         int atual = ciclo;
+        int antes = operacoes;
         try
         {
             var dados = await Task.Run(ler);
             if (atual != ciclo)
                 return;
             var anterior = Monitor.Ativo;
+            ObservarAtividade(dados, antes);
             Monitor.Atualizar(dados);
             if (pedido != null && (anterior == null || !Monitor.Marcado(anterior) ||
                 !HidLinux.MesmoMouse(anterior, dados)))
@@ -154,6 +197,8 @@ public sealed class SessaoUsb
             if (atual != ciclo)
                 return;
             pedido?.Cancel();
+            atividade = null;
+            contador = null;
             Monitor.Interromper(true);
         }
         finally

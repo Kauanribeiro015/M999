@@ -12,7 +12,7 @@ public partial class MainWindow
     Button? chaveAutomatica;
     TextBlock? statusAutomatico;
     readonly DispatcherTimer pausaEnvio = new() { Interval = TimeSpan.FromMilliseconds(650) };
-    readonly DispatcherTimer bateriaAuto = new() { Interval = TimeSpan.FromMinutes(1) };
+    DateTimeOffset? proximaCarga;
     int falhasCarga;
     bool enviandoAuto;
     bool atualizarCarga;
@@ -33,7 +33,8 @@ public partial class MainWindow
 
         // Pausar ou revogar a confirmação vale para toda esta conexão.
         var chave = MonitorUsb.Chave(alvo);
-        if (chave == conexaoAtendida && (proximaLeitura == null || Usb.Agora() < proximaLeitura)) return;
+        if (chave == conexaoAtendida && (proximaLeitura == null || Usb.Agora() < proximaLeitura ||
+            !sessao.PodeConsultarNovamente(alvo))) return;
         if (!sessao.Reconhece(alvo)) return;
         conexaoAtendida = chave;
         proximaLeitura = null;
@@ -88,11 +89,22 @@ public partial class MainWindow
 
     async Task CargaAutomaticaAsync()
     {
-        if (!atualizarCarga || !observando || !IsVisible || automatico is not { Pendente: false } ||
+        if (!atualizarCarga || !observando || sessao.Ocupada || automatico is not { Pendente: false } ||
             perfilLido is not { } leitura || ocupadoPerfil || consultandoBateria || Modal.IsVisible ||
             diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
             !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis)) return;
+        // A primeira leitura e a recuperação curta de respostas incompletas
+        // não dependem da janela. Depois, o rádio só é consultado se houver uso.
+        if (proximaCarga is { } prazo)
+        {
+            var agora = Usb.Agora();
+            if (agora < prazo) return;
+            // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
+            bool recuperando = falhasCarga is >= 1 and <= 3 && agora - prazo < TimeSpan.FromSeconds(5);
+            if (!recuperando && !sessao.PodeConsultarNovamente(leitura.Alvo)) return;
+        }
         consultandoBateria = true;
+        proximaCarga = Usb.Agora().AddMinutes(1);
         try
         {
             await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None, iniciouPelaPorta);
@@ -101,7 +113,7 @@ public partial class MainWindow
             // Só o monitor automático repete a consulta. Uma leitura manual
             // continua fazendo um único pedido. Nunca repetir um envio de perfil.
             falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, 4) : 0;
-            bateriaAuto.Interval = TimeSpan.FromSeconds(falhasCarga switch
+            proximaCarga = Usb.Agora().AddSeconds(falhasCarga switch
             {
                 1 => 5, 2 => 10, 3 => 20, _ => 60
             });
@@ -186,8 +198,8 @@ public partial class MainWindow
         Put(painel, T("This can replace inactive macros. Previous events cannot be read from the mouse.",
             "Isso pode substituir macros inativas. O app não consegue ler os eventos antigos do mouse."),
             24, 216, 595, 24, 12).Foreground = Brush.Parse("#FFB39D");
-        var bateria = Check(T("Refresh battery once a minute while the window is open.",
-            "Atualizar a bateria a cada minuto com a janela aberta."), true, valor => carga = valor);
+        var bateria = Check(T("Refresh battery every minute while in use, even in the tray.",
+            "Atualizar a bateria a cada minuto em uso, inclusive na bandeja."), true, valor => carga = valor);
         bateria.Name = "AutoBattery";
         At(painel, bateria, 24, 247, 597, 30);
         At(painel, Rule(), 24, 294, 590, 1);
@@ -221,10 +233,7 @@ public partial class MainWindow
                 "Ajustes carregados. Funções exclusivas do mouse foram preservadas."));
             Save();
             if (automatico != null && atualizarCarga)
-            {
-                bateriaAuto.Start();
                 Dispatcher.UIThread.Post(() => _ = CargaAutomaticaAsync());
-            }
         }
         if (copia == null)
         {
@@ -255,9 +264,8 @@ public partial class MainWindow
     void PararAutomatico()
     {
         pausaEnvio.Stop();
-        bateriaAuto.Stop();
+        proximaCarga = null;
         falhasCarga = 0;
-        bateriaAuto.Interval = TimeSpan.FromMinutes(1);
         iniciouPelaPorta = false;
         atualizarCarga = false;
         proximoPerfil = null;

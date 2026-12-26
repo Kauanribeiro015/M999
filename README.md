@@ -14,7 +14,9 @@ Pressione **F8** e passe o ponteiro sobre **No mouse**, abaixo de **Aplicar no m
 
 Os caminhos de instalação e configuração da Preview 3 foram mantidos para preservar seus perfis, o vínculo e a entrada de login. A interface principal continua com as mesmas quatro abas.
 
-Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente. A consulta automática continua enquanto a janela estiver aberta.
+Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente.
+
+**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. O percentual também aparece no menu do ícone. Em 2,4 GHz, as consultas periódicas param durante o repouso. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
 
 ## Reconhecer o mouse ao entrar no KDE
 
@@ -22,7 +24,7 @@ O receptor testado não informa um número de série. O vínculo usa a porta fí
 
 Com a regra instalada, pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado**, **Minimizar para a bandeja** e **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
 
-Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, tenta ler novamente após dez segundos. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
+Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
 
 ### Vincular a porta do receptor no CachyOS
 
@@ -46,7 +48,7 @@ A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
 1. Sem o vínculo permanente, confira a porta e confirme que a conexão é do seu M999 a cada sessão. O código USB também aparece em outros produtos.
-2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria a cada minuto com a janela aberta.
+2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria durante o uso, inclusive com a janela minimizada.
 3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
 4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
 
@@ -126,7 +128,7 @@ O modo real usa o receptor ou o cabo no Linux x86-64. Para testar a interface se
 
 - O diagnóstico prioriza a interface HID 01 com uso `FF1C:0092` e relatório 04 de entrada e saída de 64 bytes. Os números em `/dev/hidrawN` são descobertos a cada conexão.
 - O diagnóstico sugere a etapa correspondente ao código USB e mantém a escolha manual para registrar a base.
-- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria pelo cabo EVISION ou pelo receptor Telink. Ambos foram testados na revisão 0104 no CachyOS. A varredura do Linux a cada segundo independe da consulta de bateria. Na sessão automática, o intervalo habitual é de um minuto com a janela aberta.
+- A tecla **F7** e o botão **Consultar** solicitam uma leitura de bateria pelo cabo EVISION ou pelo receptor Telink. Ambos foram testados na revisão 0104 no CachyOS. A varredura do Linux a cada segundo independe da consulta de bateria.
 - O diagnóstico e a bandeja diferenciam **Sem recarga** e **Carregando**, mesmo quando o percentual permanece igual. Passe o ponteiro sobre a bateria da janela principal para ver o horário da consulta.
 - Em **Botões**, pressione **F8**. A função **Testar** percorre uma cópia dos níveis de DPI. O nível ativo do perfil fica preservado inclusive após reiniciar.
 - A versão possui pasta, atalho e entrada de inicialização separados da Preview 2. Para reutilizar um perfil, exporte na versão anterior e importe na nova. O arquivo padrão fica em `~/.config/M999-Preview3/settings.json`, respeitando `XDG_CONFIG_HOME`.
@@ -258,7 +260,13 @@ Nos testes da Preview 4, o receptor informou 88% antes da desconexão. Ao recone
 
 Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem recarga** e, com o mouse na base, **88% • Carregando**. O raio azul apareceu junto do percentual. A passagem direta de zero provisório para 88% na consulta automática seguinte, sem reconexão, foi reproduzida em simulação.
 
-**F7** envia um único pedido. Se faltar uma leitura válida ou o nível ficar pendente na consulta automática, o app tenta novamente após intervalos de 5, 10 e 20 segundos, com a janela aberta. Ao obter uma leitura ou esgotar essas tentativas, retorna ao intervalo de um minuto. Essas tentativas consultam somente a bateria.
+**F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia ou um nível pendente pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
+
+O intervalo habitual é de um minuto. Pelo cabo, as consultas continuam na bandeja. Em 2,4 GHz, o programa espera sinais de uso nos últimos dez segundos. Quando a consulta já está no prazo, a próxima varredura com atividade dispara a leitura. O Linux fornece o contador de transferências USB da porta em `urbnum`. A varredura ignora os comandos do próprio M999 e variações de até quatro transferências por amostra. Esse filtro leva em conta um pequeno aumento observado no receptor parado. É um indício de uso do receptor. O programa não lê movimentos, cliques ou teclas para essa finalidade. Sem o contador, use **F7** para atualizar em 2,4 GHz.
+
+Após dois minutos, se o Linux não informar um nível atual, a bandeja pode mostrar o último percentual confirmado do receptor com horário. Esse histórico não alimenta o indicador de recarga nem os avisos de bateria baixa. Desconectar, mudar a conexão ou retirar a confirmação descarta o histórico.
+
+**Teste na bandeja do KDE em 2,4 GHz.** Com a suspensão temporariamente em 1 e 2 minutos, o M999 físico informou **100% • Sem recarga** durante o uso. A janela ficou oculta. Aos 60 segundos, o contador USB avançou quatro unidades e o programa ignorou a variação. Não houve abertura da interface de configuração durante os 132 segundos de repouso. A bandeja passou a exibir **Última leitura** com horário. Ao final, uma verificação independente confirmou que o mouse dormia. Ao mover o mouse, a bandeja voltou a mostrar a medição atual sem F7. Após restaurar 3 e 10 minutos, os 213 bytes do perfil e dos botões coincidiram com a leitura original. A atualização com a janela oculta pelo cabo foi verificada em simulação.
 
 Se a consulta falhar ou a amostra expirar, o aplicativo volta a usar a bateria do próprio mouse publicada pelo Linux, caso exista. Sem uma fonte válida, o diagnóstico indica **Não informada**. Leituras guardadas para exportação permanecem como registros históricos com horário.
 

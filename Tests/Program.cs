@@ -212,6 +212,7 @@ try
     TestesConexao.TestarDpiAposTroca(global, Check);
     TestesConexao.TestarDesempenho24(global, Check);
     TestesConexao.TestarInicioAutomatico(global, dir, Check);
+    TestesConexao.TestarBateriaBandeja(global, Check);
     TestesConexao.TestarAutomatico(global, dir, Check);
     TestesConexao.TestarPerfil(global, dir, Check);
     TestesConexao.TestarTelaPrincipal(global, dir, Check);

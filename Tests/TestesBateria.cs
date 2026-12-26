@@ -213,6 +213,10 @@ static class TestesBateria
             "aos dois minutos volta à leitura do Linux se disponível");
         monitor.Atualizar([radio]);
         check(monitor.Ativo?.Percentual == null, "sem nenhuma fonte disponível o valor é desconhecido");
+        check(monitor.UltimaCargaReceptor == carga && MonitorUsb.Carga(monitor.Ativo!) == "Não informada",
+            "bandeja • o histórico não se torna uma leitura atual no diagnóstico");
+        monitor.Atualizar([radio, cabo]);
+        check(monitor.UltimaCargaReceptor == null, "bandeja • o cabo invalida o histórico do rádio");
         monitor.Atualizar([radio with { BateriaLinux = 0, CarregandoLinux = false }]);
         monitor.Anotar(radio, Decodificar(pedido));
         check(monitor.Ativo is { Percentual: 0, Carregando: false, BateriaReceptor: null },
@@ -257,5 +261,6 @@ static class TestesBateria
         monitor.Atualizar([radio]);
         check(monitor.Ativo is { Percentual: null, Carregando: null, NivelPendente: false },
             "um sinal de recarga também expira após dois minutos");
+        check(monitor.UltimaCargaReceptor == null, "bandeja • um zero provisório nunca vira histórico");
     }
 }

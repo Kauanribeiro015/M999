@@ -42,11 +42,16 @@ public static class LeitorUsb
                     interfaces.Add(LerInterface(subpasta, cargas, acesso));
             }
 
+            // Contador agregado da porta. Não precisamos abrir dispositivos de entrada.
+            uint? transferencias = codigo == "320f:226f" && uint.TryParse(Texto(pasta, "urbnum"), out uint n) ? n : null;
             // Uma troca de dispositivo durante a leitura invalida esta amostra.
             if (!Directory.Exists(pasta) || (instancia > 0 && Texto(pasta, "devnum") != instancia.ToString()))
                 continue;
             var carga = cargas.Count == 1 ? cargas.Single() : ((int Valor, bool? Carregando)? )null;
-            resultado.Add(new DispositivoUsb(porta, codigo, fabricante, produto, Texto(pasta, "bcdDevice"), interfaces, carga?.Valor, instancia, carga?.Carregando));
+            resultado.Add(new DispositivoUsb(porta, codigo, fabricante, produto, Texto(pasta, "bcdDevice"), interfaces, carga?.Valor, instancia, carga?.Carregando)
+            {
+                Transferencias = transferencias
+            });
         }
 
         return resultado;

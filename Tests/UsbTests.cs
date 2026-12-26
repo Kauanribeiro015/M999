@@ -153,10 +153,16 @@ static class UsbTests
         check(parcial.Produto == "M999 USB" && parcial.Interfaces.Single().Mouse && !parcial.Interfaces.Single().DescritorLido && HidLinux.Preparar(parcial) == null, "sem permissão de descritor, nome limpo e protocolo de mouse");
         Directory.Delete(semMapa, true);
         var pastaReceptor = Inserir("2-2", "320f:226f", "USB Receiver", "Exemplo");
+        Texto(pastaReceptor, "urbnum", "987654");
         Funcao("2-2", 0, "02", mouse, 6);
         Funcao("2-2", 1, "00", fornecedor, 7);
         var leitura = Ler();
         var receptor = leitura.Single(d => d.Porta == "2-2");
+        check(receptor.Transferencias == 987654 && king.Transferencias == null &&
+            !JsonSerializer.Serialize(receptor).Contains("987654"), "atividade USB • contador local fora do relatório");
+        Texto(pastaReceptor, "urbnum", "-1");
+        check(Ler().Single(d => d.Porta == "2-2").Transferencias == null,
+            "atividade USB • contador inválido não fornece sinal de uso");
         monitor.Atualizar(leitura);
         check(monitor.Origem(receptor) == Vinculo.Candidato && monitor.Ativo!.Porta == "1-3.1", "receptor genérico não rouba a seleção");
         monitor.Atualizar([receptor]);

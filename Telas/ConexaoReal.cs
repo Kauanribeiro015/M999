@@ -30,9 +30,11 @@ public partial class MainWindow
             if (Usb.Ativo is { } d)
             {
                 var origem = Identificacao.Receptor(d) ? T("USB receiver", "Receptor USB") : "USB";
-                string carga = d.Percentual.HasValue || d.NivelPendente ? MonitorUsb.Carga(d, Data.Portuguese)
-                    : T("Battery unknown", "Carga indisponível");
-                return $"{origem} • {carga}";
+                if (d.Percentual.HasValue || d.NivelPendente)
+                    return $"{origem} • {MonitorUsb.Carga(d, Data.Portuguese)}";
+                if (atualizarCarga && Usb.UltimaCargaReceptor is { } ultima)
+                    return $"{origem} • {T("Last reading", "Última leitura")} • {ultima.Percentual}% • {ultima.Hora.ToLocalTime():HH:mm}";
+                return $"{origem} • {T("Battery unknown", "Carga indisponível")}";
             }
 
             return Usb.Estado switch
@@ -107,10 +109,12 @@ public partial class MainWindow
         // A regra de acesso pode ficar pronta depois da enumeração USB.
         // Confira também quando nada mudou visualmente desde o último ciclo.
         VerificarInicioAutomatico();
+        _ = CargaAutomaticaAsync();
         var d = Usb.Ativo;
         var estado = Usb.Estado;
         string chave = (d ?? UsbPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
-        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaHid?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}";
+        var historico = atualizarCarga ? Usb.UltimaCargaReceptor : null;
+        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaHid?.Hora:O}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}";
         if (ultimaLeitura == marca)
             return;
         bool antes = fullscreenStatus;
@@ -139,7 +143,7 @@ public partial class MainWindow
             Toast(T("Low battery • USB", "Bateria baixa • USB") + "   " + n + "%");
             Desktop.NotifyBattery(n, true);
         }
-        else
+        else if (historico == null || avisoCarga != chave || d?.Percentual != null)
             avisoCarga = null;
     }
 
@@ -200,6 +204,11 @@ public partial class MainWindow
         try
         {
             string resultado = await sessao.ConsultarBateriaAsync(alvo, CancellationToken.None);
+            if (atualizarCarga && Usb.Marcado(alvo))
+            {
+                falhasCarga = 0;
+                proximaCarga = Usb.Agora().AddMinutes(1);
+            }
             if (observando && Usb.Marcado(alvo) && Usb.Ativo?.BateriaHid == null)
                 Toast(resultado);
         }

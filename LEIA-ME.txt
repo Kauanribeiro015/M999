@@ -44,7 +44,7 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
 3. Confira o receptor e a porta. Marque a confirmação do seu M999.
    Para gravar as macros, marque a segunda caixa. Isso pode substituir
    eventos inativos que o aplicativo não consegue ler. A terceira caixa
-   permite consultar a bateria a cada minuto com a janela aberta.
+   permite atualizar a bateria em uso, inclusive na bandeja.
    Selecione Read and enable (Ler e ativar). O perfil local anterior
    é preservado. A ativação começa lendo o mouse, sem regravar dados.
 4. O percentual aparece no topo. Passe o ponteiro sobre o ícone para
@@ -52,12 +52,18 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    consultar novamente. Cada leitura vale por dois minutos. Se o receptor
    devolver apenas zeros, o indicador mostra um traço até obter uma leitura
    válida. O raio azul com um traço indica recarga com percentual pendente.
-   O diagnóstico USB mantém a resposta original. Com a janela aberta
-   e a atualização automática ativa, o app tenta novamente em
-   intervalos de 5, 10 e 20 segundos e depois volta ao intervalo de um minuto.
+   O diagnóstico USB mantém a resposta original. A leitura automática
+   pode repetir uma consulta incompleta após 5, 10 e 20 segundos.
 5. Para testar a recarga, coloque o mouse na base, aguarde alguns
    segundos e aperte F7. O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
+
+Com a sessão automática ativa, minimize o programa e passe o ponteiro
+sobre o ícone da bandeja. A bateria é consultada ao iniciar e a cada
+minuto de uso. Em 2,4 GHz, o programa espera atividade do receptor para
+retomar as consultas periódicas. Após dois minutos sem nova medição,
+“Última leitura” indica o percentual anterior e o horário. Ele não é
+usado para alertas. Se o Linux não informar atividade, use F7.
 
 GRAVAÇÃO AUTOMÁTICA
 
@@ -127,8 +133,8 @@ sessão automática.
 
 Para consultar a bateria pelo cabo, clique no indicador USB ou aperte F7.
 Confirme a conexão se o programa pedir. O percentual e o sinal de recarga
-também aparecem na bandeja. Com a sessão automática ativa e a janela
-aberta, a atualização ocorre a cada minuto. A consulta de bateria não
+também aparecem na bandeja. Pelo cabo, a sessão automática atualiza
+a bateria a cada minuto, mesmo minimizada. A consulta de bateria não
 grava ajustes. Ao trocar de conexão, o programa descarta a leitura anterior.
 
 REVISÃO MANUAL DE AJUSTES

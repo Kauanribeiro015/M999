@@ -26,6 +26,8 @@ public sealed class MonitorUsb
     public IReadOnlyList<MudancaUsb> Historico => eventos;
     public int VersaoLog { get; private set; }
     internal bool FaltaNivelUsb => Ativo is not { BateriaHid: not null, NivelPendente: false };
+    // Só para exibir o horário da última medição na bandeja, sem alimentar alertas.
+    internal CargaUsb? UltimaCargaReceptor { get; private set; }
 
     public DispositivoUsb? Ativo
     {
@@ -97,6 +99,7 @@ public sealed class MonitorUsb
         bool pendente = carga is { Percentual: 0, Carregando: true } &&
             atual.BateriaLinux != 0 && atual.Percentual is not (>= 0 and <= 15);
         atuais[pos] = atual.ComBateria(carga, pendente);
+        UltimaCargaReceptor = null;
         return true;
     }
 
@@ -105,8 +108,11 @@ public sealed class MonitorUsb
         var d = atuais.FirstOrDefault(item => Chave(item) == chave);
         if (d == null || !Identificacao.PodeConfirmar(d))
             return false;
-        if (Ativo is { BateriaHid: not null } anterior && (!valor || chave != escolha))
-            Anotar(anterior, null);
+        if (!valor || chave != escolha)
+        {
+            if (Ativo is { BateriaHid: not null } anterior) Anotar(anterior, null);
+            UltimaCargaReceptor = null;
+        }
         if (valor)
             escolha = chave;
         else if (escolha == chave)
@@ -125,6 +131,7 @@ public sealed class MonitorUsb
         Erro = erro;
         iniciou = false;
         escolha = null;
+        UltimaCargaReceptor = null;
         atuais = [];
     }
 
@@ -153,12 +160,19 @@ public sealed class MonitorUsb
             var antes = atuais.FirstOrDefault(Marcado);
             var depois = novos.FirstOrDefault(Marcado);
             if (antes == null || depois == null || antes.Produto != depois.Produto || antes.Fabricante != depois.Fabricante || antes.RevisaoUsb != depois.RevisaoUsb)
+            {
                 escolha = null;
-            else if (antes.BateriaHid is { } carga && HidLinux.MesmoMouse(antes, novos))
+                UltimaCargaReceptor = null;
+            }
+            else if (!HidLinux.MesmoMouse(antes, novos))
+                UltimaCargaReceptor = null;
+            else if (antes.BateriaHid is { } carga)
             {
                 var idade = Agora() - carga.Hora;
                 if (idade >= TimeSpan.Zero && idade < TimeSpan.FromMinutes(2))
                     novos[novos.IndexOf(depois)] = depois.ComBateria(carga, antes.NivelPendente && depois.BateriaLinux != 0);
+                else if (idade >= TimeSpan.FromMinutes(2) && !antes.NivelPendente)
+                    UltimaCargaReceptor = antes.BateriaReceptor;
             }
         }
 

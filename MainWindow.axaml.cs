@@ -45,7 +45,6 @@ public partial class MainWindow : Window
         sessao=origem ?? new SessaoUsb();
         InitializeComponent();
         pausaEnvio.Tick += (_, _) => _ = EnviarEdicoesAsync();
-        bateriaAuto.Tick += (_, _) => _ = CargaAutomaticaAsync();
         // O driver usa Verdana. No Linux, Inter acompanha o aplicativo.
         if (FontManager.Current.SystemFonts.Any(f => f.Name == "Verdana"))
             FontFamily = new FontFamily("Verdana");
@@ -110,7 +109,6 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             SincronizarModo();
-            if (iniciouPelaPorta && Usb.FaltaNivelUsb) _ = CargaAutomaticaAsync();
             if (Screens.ScreenFromWindow(this)is { } screen)
             {
                 double scale = Math.Min(1, Math.Min(screen.WorkingArea.Width / (1000 * screen.Scaling), screen.WorkingArea.Height / (640 * screen.Scaling)));

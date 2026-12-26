@@ -108,7 +108,7 @@ static partial class TestesConexao
 
     internal static void TestarInicioAutomatico(string temp, string fotos, Action<bool, string> check)
     {
-        var radio = TestesBateria.Receptor();
+        var radio = TestesBateria.Receptor() with { Transferencias = 100 };
         var mouse = new MouseTeste();
         var agora = DateTimeOffset.UtcNow;
         var vinculada = false;
@@ -182,9 +182,15 @@ static partial class TestesConexao
             agora = agora.AddSeconds(12);
             mouse.Online = true;
             Atualizar();
-            check(Esperar(Ativo) && !janela.IsVisible && !modal.IsVisible && consultas == 0 &&
+            check(!sessao.Ocupada && mouse.Comandos.Count == contagem && consultas == 0,
+                "login • o prazo sozinho não dispara nova consulta ao receptor em repouso");
+            radio = radio with { Transferencias = 230 };
+            aparelhos = [radio];
+            Atualizar();
+            check(Esperar(() => Ativo() && sessao.Monitor.Ativo?.Percentual == 82) &&
+                !janela.IsVisible && !modal.IsVisible && consultas == 1 && janela.EstadoBandeja.Contains("82%") &&
                 loja.Data.Selected.Rate == 1000 && loja.Data.Profiles[0].Rate == 125 && mouse.Escritas == 0,
-                "login • inicia na bandeja lendo o perfil do receptor simulado e preserva o local sem gravar");
+                "login • atividade retoma o perfil e a bateria na bandeja sem gravar nem abrir a janela");
             janela.Show();
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 82) && consultas == 1,
                 "login • primeira abertura mostra a bateria após iniciar minimizado");
@@ -233,10 +239,12 @@ static partial class TestesConexao
             check(Esperar(Ativo) && mouse.Escritas == 6, "login • nova conexão repete só a leitura");
             bool Mostra(string texto) => topo.GetVisualDescendants().OfType<TextBlock>()
                 .Any(t => t.IsEffectivelyVisible && t.Text == texto);
-            check(Esperar(() => consultas == 2) && sessao.Monitor.Ativo?.Percentual == null &&
+            check(Esperar(() => consultas == 2 && !sessao.Ocupada) && sessao.Monitor.Ativo?.Percentual == null &&
                 Mostra("—") && !Mostra("0%") && !janela.EstadoBandeja.Contains('%') &&
                 !janela.FindControl<Border>("Notice")!.IsVisible,
                 "eco de bateria • sem falso alerta de carga baixa ou 0% na janela e na bandeja");
+            agora = agora.AddSeconds(5);
+            Atualizar();
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Mostra("89%")) &&
                 janela.EstadoBandeja.Contains("89%") && consultas == 3 && Ativo() && mouse.Escritas == 6,
                 "eco de bateria • nova consulta automática recupera 89% sem gravar o perfil");
@@ -249,6 +257,8 @@ static partial class TestesConexao
                 !janela.FindControl<Border>("Notice")!.IsVisible,
                 "base • na reconexão o raio aparece sem reutilizar o percentual nem mostrar um zero duvidoso");
             Captura(janela, fotos, "M999-Recarga-Pendente");
+            agora = agora.AddSeconds(5);
+            Atualizar();
             check(Esperar(() => Mostra("88%")) && janela.EstadoBandeja.Contains("88% • Carregando") &&
                 consultas == 5 && Ativo() && mouse.Escritas == 6,
                 "base • a próxima consulta recupera o nível sem alterar o perfil");

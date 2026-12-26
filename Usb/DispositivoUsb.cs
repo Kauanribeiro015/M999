@@ -38,6 +38,7 @@ public sealed record DispositivoUsb(
         _ => null
     };
     [JsonIgnore] internal bool NivelPendente { get; init; }
+    [JsonIgnore] internal uint? Transferencias { get; init; }
     [JsonIgnore] public int? Percentual => NivelPendente ? null : BateriaHid?.Percentual ?? BateriaLinux;
     [JsonIgnore] public bool? Carregando => BateriaHid?.Carregando ?? CarregandoLinux;
 
