@@ -37,7 +37,11 @@ Com **Ativar gravação ao conectar** configurado, conecte o cabo de dados do M9
 
 Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para mudar o valor, digite o número e pressione **Enter** ou solte a barra. A bolinha habilita ou desabilita o nível. O painel **F8 → No mouse** mostra o DPI e a taxa USB da última leitura confirmada durante a gravação automática.
 
-Com a sessão iniciada pela porta vinculada, trocar ou importar um perfil mantém a gravação ativa. O app descarta a fila do perfil anterior e só envia os ajustes que você editar ou selecionar a partir daí. Abrir um perfil com outros valores de DPI não altera a sensibilidade.
+**Troca de perfil.** Com a gravação automática ativa, selecione um perfil na lista superior esquerda ou no menu da bandeja. O M999 recebe as diferenças de DPI, níveis habilitados, taxa USB, desempenho e botões compatíveis. A escolha dispensa o F8 e o botão **Aplicar no mouse**. Use **F8 → No mouse** para conferir o que o dispositivo confirmou.
+
+O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Iniciar, reconectar, criar, importar, restaurar ou excluir um perfil não envia o perfil inteiro. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
+
+A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. O F8 indica quando algum botão foi preservado.
 
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
@@ -48,7 +52,7 @@ Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e 
 
 ![Confirmação da gravação automática](Previews/M999-Ativar.png)
 
-**Pausar** conserva as próximas edições no computador, mesmo se você trocar de perfil. A sessão ativada manualmente termina ao trocar de perfil. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra qualquer sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
+**Pausar** conserva as próximas edições e escolhas de perfil no computador. A troca funciona tanto na sessão iniciada pela porta vinculada quanto na gravação automática ativada pelo F8. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra a sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
 
 ![Ferramentas do F8 com gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
 
@@ -152,6 +156,8 @@ O app exige duas leituras idênticas pelo cabo. Antes de gravar, compara os dado
 
 **Teste físico no CachyOS** — A janela do Avalonia foi executada fora da tela com um perfil temporário e comunicação real pelo cabo. Com F8 oculto, editar Dpi2 e pressionar Enter gravou 800 → 1600 → 800 DPI. O usuário percebeu o aumento de velocidade. A leitura independente confirmou mudança apenas nos bytes 25 e 26, com taxa de 1000 Hz, intervalo de 8 ms e botões preservados. Ao final, os 87 bytes do perfil e os 126 dos botões coincidiram com os originais. A gravação dos demais ajustes por cabo foi exercitada no simulador.
 
+**Teste da troca automática por cabo no CachyOS** — Na janela de teste com F8 oculto e perfis temporários, selecionar um perfil mudou o nível ativo de 800 para 1600 DPI, o intervalo do clique de 8 para 6 ms e a configuração da luz de Respiração para Fixa. O usuário percebeu o ponteiro mais rápido. A leitura pelo cabo confirmou alterações nos bytes 1, 12, 81 e 86. Selecionar o perfil anterior restaurou os 213 bytes do perfil e dos botões. O ensaio conferiu a configuração da luz na memória do mouse. O efeito visual na base não foi testado nessa etapa. A troca de perfil em 2,4 GHz foi testada em simulação.
+
 ## Revisão manual de ajustes
 
 Com o M999 em 2,4 GHz ou por cabo, pressione **F8**, use **Ler do mouse** na barra lateral e confirme a conexão da sessão. O aplicativo carrega os ajustes compatíveis, preserva o perfil local anterior e mostra a hora da consulta. **F7** consulta a bateria sem alterar o perfil.
@@ -179,7 +185,7 @@ A leitura foi verificada no M999 físico com revisão 0104 e sensor 0070. O segu
 
 **Teste de retenção de macro na revisão 0104** — Com o aplicativo da Redragon fechado, o mesmo protocolo enviou uma sequência de dois movimentos ao botão Voltar, em modo de contagem com uma repetição. O dispositivo confirmou os blocos de 24 e 6 bytes e a atribuição `71 00 01`. A pessoa que fez o teste confirmou que o ponteiro se moveu à direita e voltou tanto antes quanto depois de desligar o mouse por dez segundos e religá-lo. Nenhum aplicativo de reprodução estava aberto. Duas leituras confirmaram o vínculo depois de religar. Após restaurar Voltar, os 213 bytes conferiram com a cópia. A sequência permaneceu inativa no banco.
 
-**Gravação automática no CachyOS** — Uma janela renderizada fora da tela usou o receptor físico. No primeiro teste, a troca de 800 para 1600 DPI alterou apenas o nível ativo. No segundo, o app abriu um perfil local diferente sem alterar o mouse. Depois da troca de perfil, digitar 1600 em **Dpi2** e confirmar com **Enter** alterou somente os dois bytes desse valor. A releitura confirmou 1600 DPI a 1000 Hz. Digitar 800 de novo restaurou os 213 bytes do perfil e dos botões.
+**Gravação automática no CachyOS** — Uma janela renderizada fora da tela usou o receptor físico. No primeiro teste, a troca de 800 para 1600 DPI alterou apenas o nível ativo. Em um ensaio anterior à aplicação automática de perfis, digitar 1600 em **Dpi2** e confirmar com **Enter** alterou somente os dois bytes desse valor. A releitura confirmou 1600 DPI a 1000 Hz. Digitar 800 de novo restaurou os 213 bytes do perfil e dos botões.
 
 ### Testes da Preview 4 em 2,4 GHz
 

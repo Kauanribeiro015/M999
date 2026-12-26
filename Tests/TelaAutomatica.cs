@@ -114,6 +114,11 @@ static partial class TestesConexao
             Tocar("UseLocalBank");
             check(!modal.IsVisible && m.Escritas == 0 && consultas == 1 && loja.Data.Selected.Rate == 250 &&
                 loja.Data.Selected.Keys[4].Type == Mode.Macro, "tela auto • reabrir não reenvia macros nem ajustes locais");
+            tela.ProfileAt(0);
+            check(Esperar(() => m.Dados[11] == 0 && Pronto()) && m.Escritas == 6 &&
+                m.Botoes[9] == 0x70 && !m.Comandos.Contains(0x15),
+                "perfil • sessão ativada pelo F8 muda a taxa sem herdar autorização de macros nem apagar o vínculo");
+            m.Comandos.Clear();
             Clicar(tela, 400, 580);
             radio = radio with { Instancia = 213 };
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar) && m.Escritas == 0,

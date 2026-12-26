@@ -152,7 +152,8 @@ public partial class MainWindow : Window
             BeginMoveDrag(e);
     }
 
-    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0, Action<Profile>? ajuste = null)
+    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0, Action<Profile>? ajuste = null,
+        bool selecionarPerfil = false)
     {
         if (writing)
             return;
@@ -160,7 +161,7 @@ public partial class MainWindow : Window
         try
         {
             store.Save();
-            Agendar(partes, botoes, ajuste);
+            Agendar(partes, botoes, ajuste, selecionarPerfil);
             AtualizarEstadoPerfil();
             StateSaved?.Invoke();
         }
@@ -220,15 +221,24 @@ public partial class MainWindow : Window
 
     internal void ProfileAt(int index)
     {
-        if (ocupadoPerfil || index < 0 || index >= Data.Profiles.Count)
+        if (index < 0 || index >= Data.Profiles.Count)
             return;
+        if (ocupadoPerfil)
+        {
+            // Conclua a escrita em curso antes de usar a última escolha.
+            if (enviandoAuto && automatico != null) proximoPerfil = Data.Profiles[index];
+            else Toast(T("Wait for the mouse reading to finish.", "Aguarde a leitura do mouse terminar."));
+            Sidebar.Children.Clear();
+            DrawSidebar();
+            return;
+        }
         StopInteractions();
         EndDialog();
         Data.Current = index;
         SelectedKey = null;
         macroIndex = rowIndex = -1;
         Draw();
-        Save();
+        Save(selecionarPerfil: true);
     }
 
     void DrawTop()

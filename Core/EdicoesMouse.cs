@@ -3,8 +3,8 @@ namespace M999;
 internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
     int? Botoes = null, bool ConfirmarBanco = false, BancoEnviado? BancoAnterior = null);
 
-// A sessão começa com uma leitura. Somente controles editados a partir
-// daquele momento participam do envio, nunca a mera abertura de um perfil.
+// Iniciar a sessão apenas lê o mouse. A seleção explícita usa o perfil
+// inteiro. Depois disso, cada edição volta a enviar só o controle alterado.
 internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool incluirMacros, BancoEnviado? banco)
 {
     internal Profile Perfil { get; } = perfil;
@@ -12,11 +12,21 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     internal BancoEnviado? Banco { get; private set; } = banco;
     internal bool Macros { get; } = incluirMacros;
     internal bool Pendente => destino != null;
+    internal bool PerfilCompleto { get; private set; }
     internal int Locais { get; private set; }
     Profile? destino;
     Action<Profile>? ajustes;
     Parte grupos;
     int botoes;
+
+    internal void SelecionarPerfil()
+    {
+        PerfilCompleto = true;
+        grupos = Parte.Dpi | Parte.Taxa | Parte.Desempenho | Parte.Botoes;
+        botoes = PerfilMouse.TodosBotoes;
+        ajustes = null;
+        destino = Store.Copy(Perfil);
+    }
 
     internal void Editar(Parte partes, int selecao = 0, Action<Profile>? ajuste = null)
     {
@@ -26,7 +36,8 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
             throw new ArgumentException("Informe o controle alterado.", nameof(ajuste));
         grupos |= partes;
         botoes |= selecao;
-        ajustes += ajuste;
+        // Uma edição dentro dos 650 ms já está na nova cópia completa.
+        if (!PerfilCompleto) ajustes += ajuste;
         destino = Store.Copy(Perfil);
     }
 
@@ -38,6 +49,7 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
         var aplicar = ajustes;
         int selecao = botoes;
         destino = null;
+        PerfilCompleto = false;
         ajustes = null;
         grupos = Parte.Nenhuma;
         botoes = 0;

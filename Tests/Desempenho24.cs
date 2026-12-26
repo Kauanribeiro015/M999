@@ -59,7 +59,14 @@ static partial class TestesConexao
             Clicar(janela, 115, 245);
             check(Detalhes24(janela).Contains("8 ms") && Detalhes24(janela).Contains("Respiração") &&
                 Detalhes24(janela).Contains("Voltar → Voltar") && mouse.Escritas == 0,
-                "2,4 GHz • F8 usa a leitura do mouse ao trocar para um perfil diferente");
+                "2,4 GHz • enquanto aguarda o envio, F8 conserva a última leitura confirmada");
+            esperado[77] = 15;
+            esperado[81] = 0;
+            esperado[1] = esperado[86] = 4;
+            Conferir("Desligada");
+            janela.ProfileAt(1);
+            esperado = antes.Dados.ToArray();
+            Conferir("Respiração");
             foreach (var (x, hz, codigo) in new[] { (650,125,0), (530,250,1), (410,500,2), (300,1000,3) })
             {
                 Clicar(janela, x, 580);
@@ -88,7 +95,7 @@ static partial class TestesConexao
                 Conferir(nome);
             }
             check(antes.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)) &&
-                loja.Data.Selected.Sleep[0] == 15, "2,4 GHz • restaurados 213 bytes, preservada a preferência local de Bluetooth");
+                loja.Data.Profiles[0].Sleep[0] == 15, "2,4 GHz • restaurados 213 bytes, preservada a preferência local de Bluetooth");
             sessao.Confirmar(MonitorUsb.Chave(radio), false);
             check(Detalhes24(janela) == "", "2,4 GHz • revogar a confirmação remove a leitura anterior");
         }

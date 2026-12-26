@@ -8,6 +8,7 @@ namespace M999;
 public partial class MainWindow
 {
     EdicoesMouse? automatico;
+    Profile? proximoPerfil;
     Button? chaveAutomatica;
     TextBlock? statusAutomatico;
     readonly DispatcherTimer pausaEnvio = new() { Interval = TimeSpan.FromMilliseconds(650) };
@@ -159,10 +160,10 @@ public partial class MainWindow
         bool receptor = HidLinux.ReceptorApto(alvo);
         string modo = receptor ? "2.4 GHz" : T("USB cable", "Cabo USB");
         Put(painel, $"M999 Ultra    •    {modo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
-        Put(painel, T("First we read the mouse. Only subsequent edits to this profile are sent.",
-            "Primeiro vamos ler o mouse. Só as próximas edições deste perfil serão enviadas."), 24, 86, 593, 24);
-        Put(painel, T("Switching profiles or unplugging the device stops this session.",
-            "Trocar o perfil ou desconectar o USB interrompe esta sessão."), 24, 110, 593, 24);
+        Put(painel, T("After the initial read, editing or selecting a profile updates the mouse.",
+            "Após a leitura inicial, editar ou selecionar um perfil atualiza o mouse."), 24, 86, 593, 24);
+        Put(painel, T("Macro permission ends when you switch profiles or disconnect.",
+            "A autorização de macros termina ao trocar de perfil ou desconectar."), 24, 110, 593, 24);
         bool incluir = false, carga = true;
         var ativar = Btn(T("Read and enable", "Ler e ativar"), () =>
         {
@@ -259,12 +260,13 @@ public partial class MainWindow
         bateriaAuto.Interval = TimeSpan.FromMinutes(1);
         iniciouPelaPorta = false;
         atualizarCarga = false;
+        proximoPerfil = null;
         automatico = null;
         AtualizarAutomatico();
         AtualizarEstadoPerfil();
     }
 
-    void Agendar(Parte partes, int botoes, Action<Profile>? ajuste)
+    void Agendar(Parte partes, int botoes, Action<Profile>? ajuste, bool selecionarPerfil)
     {
         if (automatico == null) return;
         if (!Data.Real || !observando)
@@ -274,22 +276,23 @@ public partial class MainWindow
         }
         if (P != automatico.Perfil)
         {
-            // A autorização permanente pertence à conexão vinculada. A sessão manual
-            // e a permissão de macros continuam limitadas ao perfil original.
-            if (!iniciouPelaPorta || !Data.AutoConnect || enviandoAuto ||
-                perfilLido is not { } leitura || !Usb.Marcado(leitura.Alvo) || !sessao.Reconhece(leitura.Alvo))
+            if (enviandoAuto || perfilLido is not { } leitura || !Usb.Marcado(leitura.Alvo) ||
+                !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis) ||
+                (iniciouPelaPorta && (!Data.AutoConnect || !sessao.Reconhece(leitura.Alvo))))
             {
                 PararAutomatico();
                 return;
             }
-            // Trocar, excluir ou importar um perfil não aplica seus valores.
-            // Descartar também a fila anterior para não misturar duas edições.
+            // A fila e a autorização do banco de macros pertencem ao perfil anterior.
             pausaEnvio.Stop();
             automatico = new(P, leitura.Perfil, false, null);
             AtualizarAutomatico();
-            return;
+            if (!selecionarPerfil) return;
         }
-        automatico.Editar(partes, botoes, ajuste);
+        // Só o seletor e a bandeja geram esse pedido. Criar, importar, excluir
+        // ou carregar um perfil na inicialização continuam sem gravação.
+        if (selecionarPerfil) automatico.SelecionarPerfil();
+        else automatico.Editar(partes, botoes, ajuste);
         if (!automatico.Pendente) return;
         pausaEnvio.Stop();
         pausaEnvio.Start();
@@ -319,7 +322,10 @@ public partial class MainWindow
         bool iniciou = false;
         try
         {
+            bool selecao = fila.PerfilCompleto;
             var pedido = fila.Preparar(store.DirectoryPath);
+            if (selecao && fila.Locais != 0)
+                Toast(T("Some buttons were kept unchanged. See F8.", "Alguns botões foram preservados. Confira em F8."));
             if (pedido == null) return;
             iniciou = enviandoAuto = ocupadoPerfil = true;
             AtualizarAutomatico();
@@ -343,6 +349,10 @@ public partial class MainWindow
             enviandoAuto = ocupadoPerfil = false;
             AtualizarAutomatico();
             AtualizarEstadoPerfil();
+            var proximo = proximoPerfil;
+            proximoPerfil = null;
+            if (proximo != null && automatico == fila)
+                ProfileAt(Data.Profiles.IndexOf(proximo));
         }
     }
 }

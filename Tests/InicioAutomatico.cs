@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using M999;
 
@@ -12,38 +13,47 @@ static partial class TestesConexao
         var radio = TestesBateria.Receptor();
         var alvo = cabo ? TestesBateria.Cabo(radio) : radio;
         var mouse = new MouseTeste { Online = !cabo };
+        Action? duranteEnvio = null;
         int consultas = 0;
         var original = new PerfilMouse(mouse.Dados, mouse.Botoes);
         var sessao = new SessaoUsb(() => [alvo])
         {
             PortaVinculada = canal => canal.VidPid == alvo.VidPid,
-            TesteDePerfil = mouse.Trocar,
+            TesteDePerfil = pacote =>
+            {
+                if (pacote[3] == 6 && Interlocked.Exchange(ref duranteEnvio, null) is { } escolher)
+                    Dispatcher.UIThread.Invoke(escolher);
+                return mouse.Trocar(pacote);
+            },
             TransporteDeTeste = (_, _) => { Interlocked.Increment(ref consultas); return new CargaUsb(89, false, DateTimeOffset.Now); }
         };
         var loja = new Store(Path.Combine(temp, cabo ? "troca-dpi-cabo" : "troca-dpi"));
         loja.Data.Portuguese = loja.Data.AutoConnect = true;
         var local = loja.Data.Selected;
-        local.Dpi[2] = 45000;
+        local.Dpi[4] = 45000;
         local.Active = 2;
         local.Rate = 125;
         local.Sleep[0] = 10;
         loja.Save();
         var janela = new MainWindow(loja, sessao);
-        bool Confere(int dpi) => janela.FindControl<Canvas>("ProfileUsb")!.GetVisualDescendants()
-            .OfType<TextBlock>().Any(t => t.Text == $"No mouse\n{dpi} DPI  •  1000 Hz");
+        bool Confere(int dpi, int taxa = 1000) => janela.FindControl<Canvas>("ProfileUsb")!.GetVisualDescendants()
+            .OfType<TextBlock>().Any(t => t.Text == $"No mouse\n{dpi} DPI  •  {taxa} Hz");
+        bool EmRepouso() => janela.FindControl<Canvas>("Top")!.GetVisualDescendants()
+            .OfType<TextBlock>().Any(t => t.Text == "Ajustes • Sem envio de macros");
         janela.Show();
         try
         {
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Confere(800)) &&
-                loja.Data.Current == 1, "DPI • abre com os valores reais e preserva o perfil local");
+                loja.Data.Current == 1 && mouse.Escritas == 0, "DPI • abre com os valores reais sem gravar o perfil local");
             Clicar(janela, 115, 261);
-            janela.ProfileAt(0);
-            Flush();
-            check(loja.Data.Selected == local && Confere(800) && mouse.Escritas == 0,
-                "DPI • selecionar Profile1 mantém a sessão e não envia os 45000 DPI locais");
+            EscolherAjuste(janela, 156, 109, 0);
+            var escolhido = original.Alterar(local, Parte.Dpi | Parte.Taxa | Parte.Desempenho);
+            check(loja.Data.Selected == local && Esperar(() => Confere(1600, 125)) && mouse.Escritas == 6 &&
+                escolhido.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)) && !janela.LinuxTools,
+                "perfil • escolher na lista grava DPI, nível, taxa e suspensão com F8 oculto");
             Clicar(janela, 362, 321);
-            check(Esperar(() => Confere(2400)) && mouse.Escritas == 6 && mouse.Dados[12] == 3 &&
-                mouse.Dados[13..].SequenceEqual(original.Dados[13..].ToArray()),
+            check(Esperar(() => Confere(2400, 125)) && mouse.Escritas == 12 && mouse.Dados[12] == 3 &&
+                mouse.Dados[13..].SequenceEqual(escolhido.Dados[13..].ToArray()),
                 "DPI • clicar em Dpi4 muda apenas o índice ativo com o F8 oculto");
             Clicar(janela, 362, 230);
             Clicar(janela, 760, 228);
@@ -53,31 +63,41 @@ static partial class TestesConexao
             janela.KeyTextInput("1600");
             janela.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
             janela.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-            var esperado = original.Dados.ToArray();
+            var esperado = escolhido.Dados.ToArray();
+            esperado[12] = 1;
             System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(esperado.AsSpan(25), 1590);
-            check(Esperar(() => Confere(1600)) && mouse.Escritas == 12 && mouse.Dados.SequenceEqual(esperado)
-                && original.Teclas.SequenceEqual(mouse.Botoes) && local.Dpi[2] == 45000,
+            check(Esperar(() => Confere(1600, 125)) && mouse.Escritas == 18 && mouse.Dados.SequenceEqual(esperado)
+                && original.Teclas.SequenceEqual(mouse.Botoes) && local.Dpi[4] == 45000,
                 "DPI • Enter altera só o nível editado e preserva os demais valores, taxa, suspensão e botões");
             Clicar(janela, 362, 275);
             janela.ProfileAt(1);
-            Clicar(janela, 362, 230);
-            check(Esperar(() => Confere(800)) && mouse.Escritas == 18 &&
+            check(Esperar(() => Confere(800)) && mouse.Escritas == 24 &&
                 original.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)),
-                "DPI • troca descarta a fila antiga e restaura os 213 bytes originais");
+                "perfil • seleção pela bandeja descarta a fila antiga e restaura os 213 bytes");
             janela.ProfileAt(0);
-            Clicar(janela, 760, 275);
-            Clicar(janela, 760, 230);
-            check(Confere(800) && mouse.Escritas == 18, "DPI • sair do campo sem editar não aplica o perfil");
-            Clicar(janela, 760, 275);
-            janela.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-            janela.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-            check(Esperar(() => Confere(45000)) && mouse.Escritas == 24 && mouse.Dados[12] == 2 &&
-                mouse.Dados[25..27].SequenceEqual(original.Dados[25..27].ToArray()),
-                "DPI • Enter confirma o valor local da linha mesmo sem redigitar no simulador");
+            janela.ProfileAt(1);
+            check(Esperar(EmRepouso) && Confere(800) && mouse.Escritas == 24,
+                "perfil • duas escolhas rápidas que terminam no perfil original não gravam");
+            loja.Add(Store.Copy(local), "Importado");
+            janela.Save();
+            check(EmRepouso() && Confere(800) && mouse.Escritas == 24, "perfil • importar não aplica ajustes");
+            janela.ProfileAt(2);
+            Clicar(janela, 362, 321);
+            check(Esperar(() => Confere(2400, 125)) && mouse.Escritas == 30 && mouse.Dados[77] == 10,
+                "perfil • selecionar o importado e editar logo em seguida preserva todos os ajustes");
+            duranteEnvio = () =>
+            {
+                janela.ProfileAt(0);
+                janela.ProfileAt(1);
+            };
+            Clicar(janela, 362, 230);
+            check(Esperar(() => Confere(800) && EmRepouso()) && loja.Data.Current == 1 && mouse.Escritas == 42 &&
+                original.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)),
+                "perfil • durante uma escrita a última escolha aguarda a releitura e prevalece");
             F8(janela);
             Clicar(janela, 300, 86);
-            janela.ProfileAt(1);
-            check(!Confere(45000) && !Confere(800) && mouse.Escritas == 24,
+            janela.ProfileAt(0);
+            check(!Confere(1600, 125) && !Confere(800) && mouse.Escritas == 42,
                 "DPI • trocar perfil respeita uma pausa explícita");
             if (cabo) check(consultas == 1 && sessao.Monitor.Ativo?.BateriaCabo != null &&
                 !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),

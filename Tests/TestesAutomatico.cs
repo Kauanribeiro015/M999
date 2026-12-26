@@ -200,5 +200,30 @@ static class TestesAutomatico
         Recusar(() => falha.Aplicar(interrompido), "auto • um bloco recusado interrompe a troca do banco");
         check(!protocolo.Ler().TemMacros && !m.Aberto && antes.Teclas.SequenceEqual(m.Botoes),
             "auto • sem vínculo para um banco parcialmente enviado");
+
+        var dispositivo = new MouseTeste();
+        var canal = new ProtocoloPerfil(dispositivo.Trocar);
+        var inicial = canal.Ler();
+        var escolhido = inicial.Carregar(new Profile());
+        escolhido.Active = 2;
+        escolhido.Rate = 500;
+        escolhido.Enabled[4] = false;
+        escolhido.Debounce = 6;
+        escolhido.Led = "Steady";
+        escolhido.Keys[3] = new Binding(Mode.Keyboard, "F8");
+        escolhido.Macros.Add(seq);
+        escolhido.Keys[4] = new Binding(Mode.Macro, seq.Name) { Release = ReleaseMode.Counted, Count = 1 };
+        var troca = new EdicoesMouse(escolhido, inicial, false, null);
+        troca.SelecionarPerfil();
+        var enviar = troca.Preparar(pasta)!;
+        check(enviar.Partes == (Parte.Dpi | Parte.Taxa | Parte.Desempenho | Parte.Botoes) &&
+            enviar.Botoes == 8 && !enviar.ConfirmarBanco && troca.Locais == 16,
+            "perfil • seleciona os ajustes e o botão compatível sem autorizar a macro");
+        troca.Concluir(enviar, canal.Aplicar(enviar));
+        check(troca.Leitura.Igual(inicial.Alterar(escolhido, enviar.Partes, 8)) &&
+            !dispositivo.Comandos.Contains(0x15) && troca.Leitura.Botao(4) == inicial.Botao(4),
+            "perfil • releitura confirma os grupos e preserva o botão protegido");
+        troca.SelecionarPerfil();
+        check(troca.Preparar(pasta) == null, "perfil • selecionar os mesmos valores evita outra escrita");
     }
 }

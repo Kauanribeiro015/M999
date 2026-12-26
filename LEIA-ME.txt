@@ -26,7 +26,8 @@ para a bandeja e Ativar gravação ao conectar. Confirme em OK. Ligue o cabo
 ou o receptor na porta configurada para ele. Cada modo tem sua própria regra.
 
 Ao reconhecer a porta e validar a conexão, o app lê o perfil do mouse.
-Só as edições seguintes são gravadas. O envio de macros continua desligado.
+O app grava as edições e o perfil que você escolher depois da leitura.
+O envio de macros continua desligado.
 Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
 O README.md do projeto explica como instalar e retirar a regra do udev.
@@ -73,12 +74,14 @@ para a bandeja durante a gravação. Para conferir o andamento, use F8.
 Antes de desconectar, aguarde o fim de Gravando e conferindo…
 Para interromper o envio, clique em Pausar.
 
-Na sessão iniciada pela porta vinculada, trocar ou importar um perfil
-mantém a gravação ativa. O app descarta a fila anterior e envia apenas
-os ajustes que você editar ou selecionar depois da troca. Se você
-clicar em Pausar, trocar de perfil mantém a pausa.
+Com a gravação automática ativa, escolha um perfil na lista do canto
+superior esquerdo ou pelo menu da bandeja. Após uma pausa de 650 ms,
+o app aplica o DPI, a taxa USB, o desempenho e os botões compatíveis.
+F8 mostra os valores confirmados em No mouse. Criar ou importar um
+perfil não envia seus dados. Para aplicar, selecione-o na lista.
 
-Trocar de perfil encerra a sessão ativada manualmente. Mudar de conexão,
+Trocar de perfil encerra a autorização de macros e preserva os vínculos
+protegidos. Se você clicar em Pausar, a troca fica local. Mudar de conexão,
 fechar o app ou iniciar uma leitura manual encerra qualquer sessão. Se outra
 ferramenta alterar o mouse ou a gravação falhar, o automático para.
 Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
