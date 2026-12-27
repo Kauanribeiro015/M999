@@ -67,7 +67,7 @@ static class TestesAutomatico
         Aplicar();
         check(antesAtalhos.Igual(fila.Leitura), "2,4 GHz • restaurar Avançar e Voltar recompõe os 213 bytes");
 
-        // Mesmos 30 bytes do ensaio físico no receptor 0104 e nenhuma tecla ou clique.
+        // A volta deve acontecer 480 ms após a ida. A repetição começa 100 ms depois.
         var seq = new Sequence { Name = "Movimento", Steps =
             [new("80", Stroke.MoveRight, 100), new("80", Stroke.MoveLeft, 480)] };
         p.Macros.Add(seq);
@@ -119,10 +119,10 @@ static class TestesAutomatico
         m.Comandos.Clear();
         fila.Editar(Parte.Botoes, 16);
         Aplicar();
-        var esperado = Convert.FromHexString("AA551E0001000000000000000000000012000200000064000450E0018450");
+        var esperado = Convert.FromHexString("AA551E00010000000000000000000000120002000000E001045064008450");
         check(m.Banco[..30].SequenceEqual(esperado) && m.Botoes[9..12].SequenceEqual(Convert.FromHexString("710001")) &&
             m.Comandos.Count(n => n == 0x15) == 2 && m.Comandos.LastIndexOf(0x15) < m.Comandos.IndexOf(9),
-            "auto • dois movimentos e um ciclo como no teste do botão Voltar");
+            "auto • Voltar aguarda 480 ms entre movimentos e 100 ms entre ciclos");
         m.Comandos.Clear();
         fila.Editar(Parte.Botoes, 16);
         check(fila.Preparar(pasta) == null && m.Escritas == 0, "auto • a mesma macro não é reenviada");
@@ -139,7 +139,23 @@ static class TestesAutomatico
         }
         var leitura = protocolo.Ler();
         var copia = BancoEnviado.Buscar(pasta, leitura);
-        check(copia != null && copia.MesmosVinculos(leitura), "auto • a cópia importável reencontra os vínculos");
+        check(copia != null && copia.MesmosVinculos(leitura) && copia.MesmoConteudo(esperado),
+            "auto • a cópia atual reencontra os vínculos e não reenvia as pausas corrigidas");
+        using (var arquivo = File.OpenRead(Path.Combine(pasta, "macros-enviadas.json")))
+            check(Store.Import<Profile>(arquivo).Macros.Single().Steps.SequenceEqual(seq.Steps),
+                "auto • a cópia do banco continua importável com os tempos do editor");
+        var pastaAntiga = Directory.CreateDirectory(Path.Combine(temp, "banco-antigo")).FullName;
+        File.WriteAllBytes(Path.Combine(pastaAntiga, "macros-enviadas.json"), Store.Export(p));
+        var antiga = BancoEnviado.Buscar(pastaAntiga, leitura);
+        check(antiga != null && antiga.MesmosVinculos(leitura) && !antiga.MesmoConteudo(esperado),
+            "auto • o vínculo antigo não comprova que os intervalos já foram corrigidos");
+        var migracao = new EdicoesMouse(antiga!.Associar(new Profile()), leitura, true, antiga);
+        check(migracao.Preparar(pastaAntiga) == null, "auto • abrir uma cópia antiga não grava");
+        migracao.Editar(Parte.Botoes, 16);
+        var reenvio = migracao.Preparar(pastaAntiga);
+        check(reenvio is { ConfirmarBanco: true } &&
+            leitura.Planejar(reenvio.Destino, reenvio.Partes, reenvio.Botoes, reenvio.BancoAnterior)
+                .Banco!.SequenceEqual(esperado), "auto • salvar o vínculo antigo autoriza a correção dos intervalos");
         var protegido = new EdicoesMouse(p, leitura, true, null);
         protegido.Editar(Parte.Botoes, 16);
         check(protegido.Preparar(pasta) == null && protegido.Locais == 16,
@@ -154,7 +170,8 @@ static class TestesAutomatico
         p.Macros[1].Steps[1] = new("80", Stroke.MoveLeft, 510);
         fila.Editar(Parte.Botoes, 16);
         Aplicar();
-        check(m.Banco[26] == 254 && m.Banco[27] == 1 && m.Botoes[9..12].SequenceEqual(Convert.FromHexString("710001"))
+        check(m.Banco[22..30].SequenceEqual(Convert.FromHexString("FE01045064008450")) &&
+            m.Botoes[9..12].SequenceEqual(Convert.FromHexString("710001"))
             && m.Comandos.IndexOf(9) < m.Comandos.IndexOf(0x15) && m.Comandos.LastIndexOf(9) > m.Comandos.LastIndexOf(0x15),
             "auto • atualiza só os eventos mesmo quando o vínculo não muda");
         using (var arquivo = File.OpenRead(Directory.GetFiles(historico).Except(anteriores).Single()))

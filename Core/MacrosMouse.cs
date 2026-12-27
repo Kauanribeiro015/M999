@@ -47,7 +47,15 @@ internal sealed class MacrosMouse
             Numero(16 + i * 2, inicio);
             byte[] eventos = itens[i].Eventos;
             Numero(inicio, eventos.Length / 4);
-            eventos.CopyTo(banco, inicio + 4);
+            // O editor e o .mac esperam antes da ação. O M999 0104 espera depois.
+            // A ação atual recebe a espera da próxima, inclusive entre repetições.
+            var destino = banco.AsSpan(inicio + 4, eventos.Length);
+            eventos.CopyTo(destino);
+            for (int pos = 0; pos < eventos.Length; pos += 4)
+            {
+                int proxima = (pos + 4) % eventos.Length;
+                eventos.AsSpan(proxima, 2).CopyTo(destino[pos..]);
+            }
             inicio += 4 + eventos.Length;
         }
         return banco;

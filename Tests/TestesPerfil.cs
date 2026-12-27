@@ -238,8 +238,8 @@ static class TestesPerfil
             new("LeftCtrl", Stroke.Down, 0), new("K", Stroke.Click, 300), new("LeftCtrl", Stroke.Up, 1),
             new("LB", Stroke.Click, 20), new("-", Stroke.Wait, 5), new("6", Stroke.MoveLeft, 10),
             new("1", Stroke.MoveDown, 0)] };
-        byte[] eventosUsb = Convert.FromHexString("000089012C018A0E00000A0E0100090114008101000001010F00840600000501");
-        check(MacrosMouse.CodificarEventos(seq).SequenceEqual(eventosUsb), "macro • teclas, clique, espera, movimento e ordem dos bytes");
+        byte[] eventosEditor = Convert.FromHexString("000089012C018A0E00000A0E0100090114008101000001010F00840600000501");
+        check(MacrosMouse.CodificarEventos(seq).SequenceEqual(eventosEditor), "macro • teclas, clique, espera, movimento e ordem dos bytes");
         foreach (Stroke direcao in new[] {Stroke.MoveLeft, Stroke.MoveRight, Stroke.MoveUp, Stroke.MoveDown})
         {
             byte[] tipos = [0x84, 4, 0x85, 5];
@@ -271,9 +271,20 @@ static class TestesPerfil
         Recusa(() => posicaoExtra.Planejar(perfilMacro, Parte.Botoes, 28), "macro na última posição protege todo o banco");
         var plano = lido.Planejar(perfilMacro, Parte.Botoes, 28);
         var banco = plano.Banco!;
+        byte[] eventosUsb = Convert.FromHexString("2C01890100008A0E01000A0E14000901000081010F0001010000840600000501");
         check(banco.Length == 64 && banco[..24].SequenceEqual(Convert.FromHexString("AA5540000200000000000000000000001400380008000000")) &&
             banco[24..56].SequenceEqual(eventosUsb) && banco[56..].SequenceEqual(Convert.FromHexString("0100000014008501")),
-            "banco • duas sequências, índices compactos e deslocamentos");
+            "banco • pausas independentes por sequência, inclusive após cliques e esperas somadas");
+        var macroLimite = new Sequence { Name = "Limite", Steps = [
+            new("3", Stroke.MoveUp, 37), new("-", Stroke.Wait, 60000), new("2", Stroke.MoveRight, 5535),
+            new("1", Stroke.MoveLeft, 258)] };
+        var repetido = new MacrosMouse();
+        repetido.Vincular(new Profile { Macros = [macroLimite] }, new Binding(Mode.Macro, macroLimite.Name));
+        var eventosLimite = Convert.FromHexString("FFFF85030201040225008401");
+        check(repetido.Montar()![22..].SequenceEqual(eventosLimite) &&
+            repetido.Montar()![22..].SequenceEqual(eventosLimite) &&
+            MacrosMouse.CodificarEventos(macroLimite).SequenceEqual(Convert.FromHexString("25008503FFFF040202018401")),
+            "banco • montar duas vezes preserva as ações, as esperas originais e os 16 bits de cada pausa");
         check(plano.Depois.Teclas.Slice(3, 3).SequenceEqual(Convert.FromHexString("700000")) &&
             plano.Depois.Teclas.Slice(9, 6).SequenceEqual(Convert.FromHexString("700101710004")),
             "dois botões usam a mesma sequência com modos independentes");

@@ -30,7 +30,7 @@ O app grava as edições e o perfil que você escolher depois da leitura.
 O envio de macros continua desligado.
 Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
-O README.md do projeto explica como instalar e retirar a regra do udev.
+O GUIA.md do projeto explica como instalar e retirar a regra do udev.
 
 TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
 
@@ -200,6 +200,13 @@ MACROS
 Para repetir o exemplo validado, importe Exemplos/Movimento-M999.json
 na aba Macros e selecione o modo de contagem com 1 repetição. A sequência
 move o ponteiro para a direita e de volta, sem teclas ou cliques.
+O intervalo entre a ida e a volta é de 480 ms. Ao repetir no mouse,
+a primeira espera do exemplo, de 100 ms, separa os ciclos. Na prévia
+local, essa espera também vem antes do primeiro movimento.
+
+Se enviou uma macro antes da correção dos intervalos, ative o envio de
+macros, confirme a cópia local se a reconhecer e salve a atribuição
+de novo no disquete. Abrir o aplicativo não regrava as macros.
 
 Em Macros, pressione F8 para ver Executar no Linux. Use Iniciar uma vez
 só depois de conferir a sequência. Troque para a janela de destino em

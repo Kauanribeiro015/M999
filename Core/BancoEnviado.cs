@@ -8,11 +8,11 @@ internal sealed class BancoEnviado
 {
     readonly PerfilMouse leitura;
     readonly Profile fonte;
-    readonly byte[] eventos;
+    readonly byte[]? eventos;
     internal string Nomes => string.Join(", ", fonte.Macros.Select(m => m.Name));
-    internal bool MesmoConteudo(byte[]? banco) => banco != null && eventos.AsSpan().SequenceEqual(banco);
+    internal bool MesmoConteudo(byte[]? banco) => eventos != null && banco != null && eventos.AsSpan().SequenceEqual(banco);
 
-    BancoEnviado(PerfilMouse mouse, Profile perfil, byte[] banco)
+    BancoEnviado(PerfilMouse mouse, Profile perfil, byte[]? banco)
     {
         leitura = mouse;
         fonte = perfil;
@@ -29,7 +29,7 @@ internal sealed class BancoEnviado
         return true;
     }
 
-    internal static BancoEnviado Criar(PerfilMouse mouse, Profile origem)
+    internal static BancoEnviado Criar(PerfilMouse mouse, Profile origem, bool formatoAtual = true)
     {
         int ativos = mouse.BotoesComMacro;
         if (ativos == 0) throw new InvalidDataException("Não há macros atribuídas aos cinco botões.");
@@ -48,7 +48,9 @@ internal sealed class BancoEnviado
         var plano = limpo.Planejar(copia, Parte.Botoes, ativos);
         if (plano.Banco == null || !plano.Depois.Igual(mouse))
             throw new InvalidDataException("Os vínculos de macro não correspondem à cópia local.");
-        return new(mouse, copia, plano.Banco);
+        // A cópia antiga identifica os vínculos, mas foi enviada com a outra ordem
+        // de pausas. Não pule o próximo envio autorizado por igualdade aparente.
+        return new(mouse, copia, formatoAtual ? plano.Banco : null);
     }
 
     internal static BancoEnviado? Buscar(string pasta, PerfilMouse mouse)
@@ -58,10 +60,10 @@ internal sealed class BancoEnviado
         try
         {
             using var stream = File.OpenRead(arquivo);
-            var perfil = Store.Import<Profile>(stream);
+            var perfil = Store.ImportarBanco(stream, out bool formatoAtual);
             for (int i = 0; i < 5; i++)
                 if (mouse.VinculoMacro(i) != (perfil.Keys[i].Type == Mode.Macro)) return null;
-            return Criar(mouse, perfil);
+            return Criar(mouse, perfil, formatoAtual);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -74,7 +76,8 @@ internal sealed class BancoEnviado
         string arquivo = historico
             ? Path.Combine(pasta, "antes-de-aplicar", "macros", $"M999-{DateTime.Now:yyyyMMdd-HHmmss-fffffff}.json")
             : Path.Combine(pasta, "macros-enviadas.json");
-        Store.AtomicText(arquivo, Encoding.UTF8.GetString(Store.Export(fonte)));
+        var bytes = historico || eventos == null ? Store.Export(fonte) : Store.ExportarBanco(fonte);
+        Store.AtomicText(arquivo, Encoding.UTF8.GetString(bytes));
     }
 
     internal Profile Associar(Profile local)

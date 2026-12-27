@@ -142,10 +142,16 @@ public sealed class Store
 
     public static Profile Copy(Profile p) => JsonSerializer.Deserialize<Profile>(JsonSerializer.Serialize(p, Options), Options)!;
     record Package<T>(string Format, T Data);
+    const string FormatoBanco = "M999-bank-0104-post-delay-1";
+
     public static byte[] Export<T>(T item)
+        where T : class => Empacotar(item, item is Profile ? "M999-profile-2.3" : "M999-macro-2.3");
+
+    internal static byte[] ExportarBanco(Profile perfil) => Empacotar(perfil, FormatoBanco);
+
+    static byte[] Empacotar<T>(T item, string fmt)
         where T : class
     {
-        string fmt = item is Profile ? "M999-profile-2.3" : "M999-macro-2.3";
         var bytes = JsonSerializer.SerializeToUtf8Bytes(new Package<T>(fmt, item), Options);
         Valid(bytes.Length <= Limit);
         return bytes;
@@ -155,6 +161,13 @@ public sealed class Store
         where T : class
     {
         return ImportarPacote<T>(Read<Package<T>>(input, Limit));
+    }
+
+    internal static Profile ImportarBanco(Stream input, out bool formatoAtual)
+    {
+        var pacote = Read<Package<Profile>>(input, Limit);
+        formatoAtual = pacote.Format == FormatoBanco;
+        return ImportarPacote(pacote);
     }
 
     // Apenas o seletor de arquivos aceita formatos externos. Cópias automáticas
@@ -173,7 +186,7 @@ public sealed class Store
 
     static T ImportarPacote<T>(Package<T> pkg) where T : class
     {
-        if (pkg.Data is Profile profile && pkg.Format == "M999-profile-2.3")
+        if (pkg.Data is Profile profile && pkg.Format is "M999-profile-2.3" or FormatoBanco)
             Validate(profile);
         else if (pkg.Data is Sequence macro && pkg.Format == "M999-macro-2.3")
             Validate(macro);
