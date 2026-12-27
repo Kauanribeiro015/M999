@@ -82,12 +82,27 @@ static class TestesBateria
 
         check(!HidLinux.ReceptorApto(radio with { Interfaces =
             [radio.Interfaces[0], i with { Usos = ["ff1c:0092"] }] }), "exige mapa completo da revisão testada");
-        var pedido = HidLinux.PedidoBateria(0x5234);
-        check(pedido.Length == 64 && pedido.Take(5).SequenceEqual(new byte[] { 4, 0x34, 0x52, 0x1a, 2 }) &&
-            pedido.Skip(5).All(b => b == 0), "relatório de saída com número em little endian e preenchimento");
-        byte[] resposta = [4, 0x34, 0x52, 0x1a, 2, 0, 0, 0, 97, 0];
-        CargaUsb? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, 0x5234);
-        check(Decodificar(resposta) is { Percentual: 97, Carregando: false }, "resposta curta e válida");
+        var pedido = HidLinux.PedidoBateria(cabo: false);
+        var pedidoCabo = HidLinux.PedidoBateria(cabo: true);
+        check(pedido.Length == 64 && pedido.AsSpan(0, 5).SequenceEqual(new byte[] { 4, 0x20, 0, 0x1a, 6 }) &&
+            pedido.Skip(5).All(b => b == 0), "receptor • estado completo com soma 0x20 e deslocamento zero");
+        check(pedidoCabo.Length == 64 && pedidoCabo.AsSpan(0, 5).SequenceEqual(new byte[] { 4, 0x1c, 0, 0x1a, 2 }) &&
+            pedidoCabo.Skip(5).All(b => b == 0), "cabo • consulta de dois bytes com soma 0x1c");
+        byte[] resposta = [4, 0x20, 0, 0x1a, 6, 0, 0, 0, 97, 0, 0, 1, 2, 0];
+        byte[] respostaCabo = [4, 0x1c, 0, 0x1a, 2, 0, 0, 0, 93, 1];
+        CargaUsb? Decodificar(byte[] r) => HidLinux.InterpretarBateria(r, cabo: false);
+        check(Decodificar(resposta) is { Percentual: 97, Carregando: false } &&
+            HidLinux.InterpretarBateria(respostaCabo, cabo: true) is { Percentual: 93, Carregando: true },
+            "bateria • cada conexão aceita seu próprio bloco completo");
+        check(Decodificar(respostaCabo) == null && HidLinux.InterpretarBateria(resposta, cabo: true) == null &&
+            !HidLinux.RespostaEsperada(pedido, respostaCabo) && !HidLinux.RespostaEsperada(pedidoCabo, resposta),
+            "bateria • a resposta tardia do modo anterior não vale após a troca");
+        check(Decodificar(resposta[..13]) == null && !HidLinux.RespostaEsperada(pedido, resposta[..13]) &&
+            !HidLinux.RespostaEsperada(pedidoCabo, pedidoCabo), "bateria • recusa estado incompleto e eco do cabo");
+        byte[] semNivel = [..resposta];
+        semNivel[8] = 0;
+        check(Decodificar(semNivel) == null && !HidLinux.RespostaEsperada(pedido, semNivel),
+            "bateria • dados extras do receptor não confirmam um nível com os dois campos zerados");
         check(Decodificar(pedido) == null && Decodificar(pedido[..10]) == null &&
               !HidLinux.RespostaEsperada(pedido, pedido),
             "receptor 0104 • cópia do pedido com 00 00 não confirma 0% de bateria");

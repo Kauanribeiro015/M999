@@ -13,7 +13,6 @@ public static partial class HidLinux
 {
     // Bateria e perfil usam a mesma validação do canal USB e o mesmo bloqueio.
     private const uint HidDesc = 0x90044802;
-    private static int sequencia = Random.Shared.Next(65535);
     private static readonly SemaphoreSlim consulta = new(1, 1);
 
     [DllImport("libc", EntryPoint = "ioctl", SetLastError = true)]
@@ -46,16 +45,17 @@ public static partial class HidLinux
 
     internal static bool MouseApto(DispositivoUsb d) => ReceptorApto(d) || CaboApto(d);
 
-    // O pedido tem ID 04 e um número para identificar a resposta desta vez.
-    // O restante do relatório de saída de 64 bytes fica preenchido com zero.
-    internal static byte[] PedidoBateria(ushort numero)
+    // O M999 usa a soma dos bytes 3..63, como em ProtocoloPerfil. No receptor,
+    // peça o estado completo (1A 06) usado pelo aplicativo original ao conectar.
+    // No cabo basta o par percentual/recarga (1A 02). O deslocamento é zero.
+    private static ReadOnlySpan<byte> CabecalhoBateria(bool cabo) => cabo
+        ? [4, 0x1c, 0, 0x1a, 2, 0, 0]
+        : [4, 0x20, 0, 0x1a, 6, 0, 0];
+
+    internal static byte[] PedidoBateria(bool cabo)
     {
-        if (numero == 0) throw new ArgumentOutOfRangeException(nameof(numero));
         byte[] pedido = new byte[64];
-        pedido[0] = 4;
-        BinaryPrimitives.WriteUInt16LittleEndian(pedido.AsSpan(1), numero);
-        pedido[3] = 0x1a;
-        pedido[4] = 2;
+        CabecalhoBateria(cabo).CopyTo(pedido);
         return pedido;
     }
 
@@ -63,14 +63,12 @@ public static partial class HidLinux
     // Nesse caso, 00 00 não distingue bateria vazia de ausência de medição.
     // Com indicação de recarga, até 0% é uma leitura utilizável.
     private static bool TemLeitura(ReadOnlySpan<byte> dados) =>
-        dados.Length is >= 10 and <= 64 && dados[7] == 0 &&
+        dados.Length is >= 10 and <= 64 && dados[4] is 2 or 6 && dados.Length >= 8 + dados[4] && dados[7] == 0 &&
         dados[8] <= 100 && dados[9] <= 2 && (dados[8] != 0 || dados[9] != 0);
 
-    internal static CargaUsb? InterpretarBateria(ReadOnlySpan<byte> dados, ushort numero)
+    internal static CargaUsb? InterpretarBateria(ReadOnlySpan<byte> dados, bool cabo)
     {
-        if (numero == 0 || !TemLeitura(dados) || dados[0] != 4 ||
-            BinaryPrimitives.ReadUInt16LittleEndian(dados[1..]) != numero ||
-            dados[3] != 0x1a || dados[4] != 2 || dados[5] != 0 || dados[6] != 0)
+        if (!dados.StartsWith(CabecalhoBateria(cabo)) || !TemLeitura(dados))
             return null;
         return new(dados[8], dados[9] is 1 or 2, DateTimeOffset.Now);
     }
@@ -176,11 +174,10 @@ public static partial class HidLinux
         CancellationToken cancelar)
     {
         using var arquivo = AbrirCanalValidado(alvo, () => MesmoMouse(alvo, listar()));
-        sequencia = sequencia % 65535 + 1;
-        ushort numero = (ushort)sequencia;
-        var pedido = PedidoBateria(numero);
+        bool cabo = CaboApto(alvo);
+        var pedido = PedidoBateria(cabo);
         var resposta = Trocar(arquivo, pedido, cancelar);
-        return resposta == null ? null : InterpretarBateria(resposta, numero);
+        return resposta == null ? null : InterpretarBateria(resposta, cabo);
     }
 
     // Uma resposta vazia de bateria não encerra o prazo da consulta. Os comandos

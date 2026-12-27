@@ -98,13 +98,58 @@ static partial class TestesConexao
             radio = TestesBateria.Receptor() with { Instancia = 22 };
             semNivel = true;
             Avancar(1, 300);
-            check(Esperar(() => consultas == 11 && !sessao.Ocupada), "bandeja • nova conexão inicia sem nível");
+            check(Esperar(() => consultas == 11 && !sessao.Ocupada) &&
+                !janela.EstadoBandeja.Contains('%') && sessao.Monitor.Ativo?.BateriaCabo == null,
+                "bandeja • ao voltar do cabo o eco não conserva o percentual anterior");
             Avancar(600, 302);
             check(consultas == 11, "bandeja • ao retomar o PC, uma tentativa vencida aguarda atividade");
             semNivel = false;
             Avancar(1, 380);
             check(consultas == 12 && janela.EstadoBandeja.Contains("78%") && mouse.Escritas == 0,
                 "bandeja • retoma a medição após a pausa sem gravar no receptor");
+            radio = TestesBateria.Cabo(radio) with { Instancia = 23 };
+            Avancar(1, null);
+            check(Esperar(() => sessao.Monitor.Ativo?.BateriaCabo?.Percentual == 77),
+                "bandeja • novo cabo reconhecido");
+            semNivel = true;
+            radio = TestesBateria.Receptor() with { Instancia = 24 };
+            Avancar(1, 400);
+            check(Esperar(() => consultas == 14 && !sessao.Ocupada), "bandeja • receptor voltou sem medição");
+            int comandosAposTroca = mouse.Comandos.Count;
+            Avancar(5, 402);
+            Avancar(10, 404);
+            Avancar(20, 406);
+            Avancar(1, 408);
+            Avancar(19, 408);
+            check(consultas == 17 && !janela.EstadoBandeja.Contains('%'),
+                "bandeja • após três tentativas o rádio parado continua em repouso");
+            semNivel = false;
+            Avancar(1, 450);
+            check(consultas == 18 && sessao.Monitor.Ativo?.BateriaReceptor?.Percentual == 72 &&
+                janela.EstadoBandeja.Contains("72%") && !janela.IsVisible &&
+                mouse.Comandos.Count == comandosAposTroca && mouse.Escritas == 0,
+                "bandeja • recupera ao detectar uso sem reler perfil, gravar ou reiniciar");
+            Avancar(1, 452);
+            Avancar(20, 480);
+            check(consultas == 18, "bandeja • o primeiro nível válido encerra a recuperação");
+            semNivel = true;
+            Avancar(39, 500);
+            Avancar(5, 502);
+            Avancar(10, 504);
+            Avancar(20, 506);
+            uint transferencias = 508;
+            for (int i = 0; i < 15; i++)
+            {
+                Avancar(1, transferencias);
+                Avancar(19, transferencias += 30);
+            }
+            check(consultas == 22 + 15, "bandeja • até quinze novas tentativas durante o uso");
+            Avancar(1, transferencias);
+            Avancar(19, transferencias += 30);
+            check(consultas == 37, "bandeja • encerra o intervalo reduzido mesmo com atividade contínua");
+            Avancar(40, transferencias + 30);
+            check(consultas == 38 && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
+                "bandeja • se o nível continuar ausente, consulta por minuto sem repetir o perfil");
         }
         finally { janela.Close(); }
     }

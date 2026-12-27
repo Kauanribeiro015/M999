@@ -112,10 +112,17 @@ public partial class MainWindow
 
             // Só o monitor automático repete a consulta. Uma leitura manual
             // continua fazendo um único pedido. Nunca repetir um envio de perfil.
-            falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, 4) : 0;
+            // Ao voltar do cabo o perfil pode estar pronto antes da bateria.
+            // Após as três tentativas iniciais, exija atividade do rádio.
+            // Dê até 15 oportunidades a cada 20 s de uso, sem prolongar o
+            // intervalo reduzido se o receptor continuar sem informar o nível.
+            const int limiteRecuperacao = 3 + 15;
+            falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, limiteRecuperacao + 1) : 0;
             proximaCarga = Usb.Agora().AddSeconds(falhasCarga switch
             {
-                1 => 5, 2 => 10, 3 => 20, _ => 60
+                1 => 5, 2 => 10, 3 => 20,
+                >= 4 and <= limiteRecuperacao when HidLinux.ReceptorApto(leitura.Alvo) => 20,
+                _ => 60
             });
         }
         catch (Exception e) { Toast(e.Message); }

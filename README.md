@@ -244,7 +244,7 @@ O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Event
 
 A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 2,4 GHz, o receptor informou **88% • Sem recarga** fora da base, **88% • Carregando** na base e **89% • Carregando** em uma nova consulta. O Linux não publicou um percentual para esse mouse naquela sessão.
 
-**Teste físico pelo cabo USB** — O M999 EVISION 0104 informou **100% • Carregando** ao abrir a janela da Preview 4, ao consultar com F7 e na atualização automática um minuto depois. O indicador USB e a bandeja mostraram o mesmo percentual. O Linux não forneceu uma medição própria. O raio reflete o sinal enviado pelo mouse. A troca de conexão e o zero provisório pelo cabo foram testados em simulação. Veja o [exemplo simulado do diagnóstico por cabo](Previews/USB-F7-Cabo.png).
+**Teste físico pelo cabo USB** — O M999 EVISION 0104 informou **100% • Carregando** ao abrir a janela da Preview 4, ao consultar com F7 e na atualização automática um minuto depois. O indicador USB e a bandeja mostraram o mesmo percentual. O Linux não forneceu uma medição própria. O raio reflete o sinal enviado pelo mouse. O zero provisório pelo cabo foi testado em simulação. Veja o [exemplo simulado do diagnóstico por cabo](Previews/USB-F7-Cabo.png).
 
 1. Para usar o cabo, retire o receptor e ligue o cabo de dados diretamente ao M999. Para usar 2,4 GHz, solte o cabo do mouse e conecte o receptor na base ou no PC. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme a conexão e clique em **Consultar**.
 2. Para ver os detalhes, abra **F8 → Engrenagem → Diagnóstico USB**. Se necessário, confirme o M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
@@ -261,6 +261,10 @@ Nos testes da Preview 4, o receptor informou 88% antes da desconexão. Ao recone
 Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem recarga** e, com o mouse na base, **88% • Carregando**. O raio azul apareceu junto do percentual. A passagem direta de zero provisório para 88% na consulta automática seguinte, sem reconexão, foi reproduzida em simulação.
 
 **F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia ou um nível pendente pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
+
+**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor para consultar novamente, com pelo menos 20 segundos entre consultas. O intervalo volta a um minuto assim que chega um nível válido ou após 15 dessas tentativas adicionais.
+
+**Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 
 O intervalo habitual é de um minuto. Pelo cabo, as consultas continuam na bandeja. Em 2,4 GHz, o programa espera sinais de uso nos últimos dez segundos. Quando a consulta já está no prazo, a próxima varredura com atividade dispara a leitura. O Linux fornece o contador de transferências USB da porta em `urbnum`. A varredura ignora os comandos do próprio M999 e variações de até quatro transferências por amostra. Esse filtro leva em conta um pequeno aumento observado no receptor parado. É um indício de uso do receptor. O programa não lê movimentos, cliques ou teclas para essa finalidade. Sem o contador, use **F7** para atualizar em 2,4 GHz.
 
@@ -282,7 +286,9 @@ Se necessário, leia [Linux/permitir-receptor.sh](Linux/permitir-receptor.sh) e 
 
 ## Referências técnicas
 
-O protocolo experimental usa as observações do projeto independente [Wireless Device Battery Monitor, de krisgfx9](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/redragon_evision.cpp) e o comportamento do [transporte para Linux](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/linux/hid_linux.cpp). A consulta de bateria usa o relatório 04, operação 1A 02, preenchendo o tamanho de 64 bytes anunciado pelo cabo e pelo receptor. A documentação [hidraw do Linux](https://docs.kernel.org/hid/hidraw.html) explica o acesso aos relatórios.
+O protocolo experimental usa as observações do projeto independente [Wireless Device Battery Monitor, de krisgfx9](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/drivers/redragon_evision.cpp) e o comportamento do [transporte para Linux](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor/blob/2c90c5c0b35dce82df7c3b0258453d1f63767e13/src/linux/hid_linux.cpp). A documentação [hidraw do Linux](https://docs.kernel.org/hid/hidraw.html) explica o acesso aos relatórios.
+
+O programa original do M999 usa duas consultas de estado. Na interface 01, o relatório de saída 04 tem 64 bytes. Os bytes 1 e 2 contêm a soma dos bytes 3 a 63 em ordem de byte menos significativo primeiro. O Linux usa `04 20 00 1A 06 00 00` para o bloco de seis bytes do receptor e `04 1C 00 1A 02 00 00` para os dois bytes do cabo. O restante do pedido é zero. A resposta precisa repetir o cabeçalho do modo atual, indicar sucesso no byte 7 e trazer todo o bloco solicitado. Os bytes 8 e 9 indicam percentual e recarga.
 
 ## Arquivos principais
 

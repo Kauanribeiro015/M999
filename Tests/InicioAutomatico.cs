@@ -126,9 +126,9 @@ static partial class TestesConexao
                     return new CargaUsb(vez == 4 ? 0 : 88, true, agora);
                 if (radio.Instancia == 15)
                 {
-                    var resposta = HidLinux.PedidoBateria(28);
+                    var resposta = HidLinux.PedidoBateria(cabo: false);
                     if (vez > 2) resposta[8] = 89;
-                    return HidLinux.InterpretarBateria(resposta, 28) is { } carga
+                    return HidLinux.InterpretarBateria(resposta, cabo: false) is { } carga
                         ? carga with { Hora = agora } : null;
                 }
                 return new CargaUsb(82, false, agora);

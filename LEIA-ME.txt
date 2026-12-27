@@ -54,6 +54,11 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    válida. O raio azul com um traço indica recarga com percentual pendente.
    O diagnóstico USB mantém a resposta original. A leitura automática
    pode repetir uma consulta incompleta após 5, 10 e 20 segundos.
+   Ao voltar do cabo para a base com o receptor, deixe o mouse ligado
+   em 2,4 GHz e mova o ponteiro. O programa descarta a carga do cabo e
+   pede uma nova medição ao receptor. Se ainda faltar o percentual,
+   tenta de novo a cada 20 segundos enquanto houver uso, por até 15
+   tentativas. Ao receber o nível, volta ao intervalo de um minuto.
 5. Para testar a recarga, coloque o mouse na base, aguarde alguns
    segundos e aperte F7. O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
