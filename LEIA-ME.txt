@@ -59,14 +59,18 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    pede uma nova medição ao receptor. Se ainda faltar o percentual,
    tenta de novo a cada 20 segundos enquanto houver uso, por até 15
    tentativas. Ao receber o nível, volta ao intervalo de um minuto.
-5. Para testar a recarga, coloque o mouse na base, aguarde alguns
-   segundos e aperte F7. O estado pode mudar antes de o percentual subir.
+5. Para testar a recarga automática, mova o mouse na mesa e coloque-o
+   na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
+   O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
 
 Com a sessão automática ativa, minimize o programa e passe o ponteiro
 sobre o ícone da bandeja. A bateria é consultada ao iniciar e a cada
-minuto de uso. Em 2,4 GHz, o programa espera atividade do receptor para
-retomar as consultas periódicas. Após dois minutos sem nova medição,
+minuto de uso. Em 2,4 GHz, cerca de sete segundos depois de detectar
+uma pausa no uso, o aplicativo verifica se o mouse entrou ou saiu da
+base. Com recarga confirmada, verifica a cada minuto mesmo sem movimento.
+Fora da base, as consultas periódicas param em repouso.
+Após dois minutos sem nova medição,
 “Última leitura” indica o percentual anterior e o horário. Ele não é
 usado para alertas. Se o Linux não informar atividade, use F7.
 

@@ -27,12 +27,15 @@ public sealed class SessaoUsb
 
     // O receptor pode continuar conectado com o mouse dormindo. Só o aumento
     // entre duas amostras passivas da mesma conexão sugere uso recente.
-    internal bool PodeConsultarNovamente(DispositivoUsb alvo)
+    internal bool PodeConsultarNovamente(DispositivoUsb alvo, bool aposPausa = false)
     {
-        if (HidLinux.CaboApto(alvo)) return true;
+        if (HidLinux.CaboApto(alvo)) return !aposPausa;
         if (atividade is not { } hora) return false;
         var idade = Monitor.Agora() - hora;
-        return idade >= TimeSpan.Zero && idade < TimeSpan.FromSeconds(10) &&
+        // A última consulta em movimento pode preceder o encaixe na base.
+        // Use uma vez o fim da mesma janela de atividade. EncerrarPedido
+        // descarta o sinal, inclusive se a consulta não receber resposta.
+        return idade >= TimeSpan.FromSeconds(aposPausa ? 7 : 0) && idade < TimeSpan.FromSeconds(10) &&
             HidLinux.MesmoReceptor(alvo, Monitor.Visiveis);
     }
 

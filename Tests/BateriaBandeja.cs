@@ -4,6 +4,7 @@ static partial class TestesConexao
 {
     internal static void TestarBateriaBandeja(string temp, Action<bool, string> check)
     {
+        TestarBaseNaBandeja(temp, check);
         var agora = DateTimeOffset.Now;
         var radio = TestesBateria.Receptor();
         var mouse = new MouseTeste();
@@ -150,6 +151,92 @@ static partial class TestesConexao
             Avancar(40, transferencias + 30);
             check(consultas == 38 && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
                 "bandeja • se o nível continuar ausente, consulta por minuto sem repetir o perfil");
+        }
+        finally { janela.Close(); }
+    }
+
+    static void TestarBaseNaBandeja(string temp, Action<bool, string> check)
+    {
+        var agora = DateTimeOffset.Now;
+        var radio = TestesBateria.Receptor() with { Transferencias = 100 };
+        var mouse = new MouseTeste();
+        int consultas = 0;
+        int nivel = 95;
+        bool carregando = false;
+        var sessao = new SessaoUsb(() => [radio])
+        {
+            Monitor = new MonitorUsb { Agora = () => agora },
+            PortaVinculada = _ => true,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (_, _) =>
+            {
+                Interlocked.Increment(ref consultas);
+                return new CargaUsb(nivel, carregando, agora);
+            }
+        };
+        var loja = new Store(Path.Combine(temp, "base-bandeja"));
+        loja.Data.AutoConnect = loja.Data.Portuguese = true;
+        var janela = new MainWindow(loja, sessao);
+        void Avancar(int segundos, uint contador)
+        {
+            agora = agora.AddSeconds(segundos);
+            radio = radio with { Transferencias = contador };
+            var tarefa = sessao.AtualizarAsync();
+            if (!Esperar(() => tarefa.IsCompleted && !sessao.Ocupada)) throw new TimeoutException();
+            tarefa.GetAwaiter().GetResult();
+            Flush();
+        }
+        janela.Show();
+        janela.Hide();
+        try
+        {
+            check(Esperar(() => consultas == 1 && !sessao.Ocupada && janela.EstadoBandeja.Contains("95%")),
+                "base • primeira leitura fora da base");
+            int comandos = mouse.Comandos.Count;
+            Avancar(1, 130);
+            Avancar(10, 280);
+            Avancar(6, 380);
+            carregando = true;
+            Avancar(6, 380);
+            check(consultas == 1, "base • o movimento adia a verificação de encaixe");
+            Avancar(1, 380);
+            check(consultas == 2 && janela.EstadoBandeja.Contains("95% • Carregando"),
+                "base • detecta o encaixe após a pausa, antes do próximo minuto");
+            Avancar(1, 382);
+            nivel = 96;
+            Avancar(58, 382);
+            check(consultas == 2, "base • sem consultas repetidas no intervalo");
+            Avancar(1, 382);
+            check(consultas == 3 && janela.EstadoBandeja.Contains("96% • Carregando"),
+                "base • o nível aumenta com o receptor imóvel");
+            Avancar(1, 384);
+            nivel = 97;
+            Avancar(59, 384);
+            check(consultas == 4 && janela.EstadoBandeja.Contains("97% • Carregando"),
+                "base • segunda atualização automática sem movimento");
+            carregando = false;
+            Avancar(1, 386);
+            Avancar(1, 500);
+            Avancar(7, 500);
+            check(consultas == 5 && janela.EstadoBandeja.Contains("97% • Sem recarga"),
+                "base • a retirada encerra a leitura periódica em carga");
+            Avancar(1, 502);
+            Avancar(59, 506);
+            Avancar(60, 506);
+            Avancar(120, 506);
+            check(consultas == 5 && janela.EstadoBandeja.Contains("Última leitura") && !janela.IsVisible,
+                "base • nem a transição de repouso nem o histórico renovam consultas");
+            carregando = true;
+            Avancar(1, 640);
+            Avancar(1, 642);
+            Avancar(300, 642);
+            check(consultas == 6 && janela.EstadoBandeja.Contains("Última leitura") &&
+                !janela.EstadoBandeja.Contains("Carregando"), "base • leitura expirada após suspensão não autoriza consulta");
+            Avancar(1, 780);
+            sessao.Confirmar(MonitorUsb.Chave(radio), false);
+            Avancar(60, 900);
+            check(consultas == 7 && !janela.EstadoBandeja.Contains('%') && mouse.Comandos.Count == comandos &&
+                mouse.Escritas == 0, "base • revogação interrompe consultas e nenhuma edição é enviada");
         }
         finally { janela.Close(); }
     }

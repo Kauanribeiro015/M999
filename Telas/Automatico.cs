@@ -93,15 +93,21 @@ public partial class MainWindow
             perfilLido is not { } leitura || ocupadoPerfil || consultandoBateria || Modal.IsVisible ||
             diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
             !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis)) return;
-        // A primeira leitura e a recuperação curta de respostas incompletas
-        // não dependem da janela. Depois, o rádio só é consultado se houver uso.
+        // A primeira leitura e a recuperação curta independem da janela.
         if (proximaCarga is { } prazo)
         {
             var agora = Usb.Agora();
-            if (agora < prazo) return;
+            // A base não tem um endereço USB separado. Confira uma vez após
+            // parar e mantenha o minuto sem movimento só com recarga confirmada
+            // pela leitura vigente deste receptor. O histórico não autoriza HID.
+            var carga = Usb.Ativo?.BateriaReceptor;
+            bool conferirBase = falhasCarga == 0 && carga != null &&
+                sessao.PodeConsultarNovamente(leitura.Alvo, aposPausa: true);
+            if (agora < prazo && !conferirBase) return;
             // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
             bool recuperando = falhasCarga is >= 1 and <= 3 && agora - prazo < TimeSpan.FromSeconds(5);
-            if (!recuperando && !sessao.PodeConsultarNovamente(leitura.Alvo)) return;
+            bool naBase = carga is { Carregando: true } && !Usb.FaltaNivelUsb;
+            if (!recuperando && !naBase && !sessao.PodeConsultarNovamente(leitura.Alvo)) return;
         }
         consultandoBateria = true;
         proximaCarga = Usb.Agora().AddMinutes(1);
