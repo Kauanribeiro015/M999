@@ -69,6 +69,7 @@ static class TestesPerfil
     {
         TestesAutomatico.Executar(temp, check);
         TestesCabo.Executar(temp, check);
+        CompatibilidadeWindows.Testar(check);
         var radio = TestesBateria.Receptor();
         var m = new MouseTeste();
         string pasta = Path.Combine(temp, "perfis");

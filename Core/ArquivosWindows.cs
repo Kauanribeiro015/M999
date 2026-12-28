@@ -5,9 +5,12 @@ namespace M999;
 
 // Arquivos JSON em texto do aplicativo M999. Não seguimos caminhos, vínculos
 // com programas ou referências a outros arquivos presentes no perfil.
-internal static class ArquivosWindows
+internal static partial class ArquivosWindows
 {
     static InvalidDataException Erro() => new("Formato de perfil ou macro do M999 incompatível.");
+
+    static string Nome(JsonElement valor) =>
+        valor.ValueKind == JsonValueKind.String ? Store.Title(valor.GetString(), []) : throw Erro();
 
     static JsonElement Campo(JsonElement objeto, string campo) =>
         objeto.ValueKind == JsonValueKind.Object && objeto.TryGetProperty(campo, out var valor) ? valor : throw Erro();
@@ -27,7 +30,7 @@ internal static class ArquivosWindows
         if (devices.ValueKind != JsonValueKind.Array || devices.GetArrayLength() != 1) throw Erro();
         var d = devices[0];
         var info = Campo(d, "DeviceBasicInfo");
-        if (Campo(info, "DeviceType").ToString() != "mouse" || Campo(info, "DevciesChipmodel").ToString() != "VS11M17A")
+        if (Campo(info, "DeviceType").ToString() != "mouse" || Campo(info, "DevciesChipmodel").ToString() != Chip)
             throw Erro();
         var dpi = Campo(d, "DPIStages");
         var niveis = Campo(dpi, "StageDPIs");
@@ -37,9 +40,9 @@ internal static class ArquivosWindows
             teclas.ValueKind != JsonValueKind.Array || teclas.GetArrayLength() < 5) throw Erro();
         var p = new Profile
         {
-            Name = Store.Title(Campo(raiz, "profilename").GetString(), []),
+            Name = Nome(Campo(raiz, "profilename")),
             Active = Numero(dpi, "StageActive", 4),
-            Rate = 125 << Numero(taxa, "StageActive", 3),
+            Rate = Taxas[Numero(taxa, "StageActive", Taxas.Length - 1)],
             Debounce = Profile.DebounceOptions[Numero(taxa, "key_debounce_time", 2)],
             Sleep = [Numero(taxa, "ble_sleep1", 15), Numero(taxa, "ble_sleep2", 30),
                 Numero(taxa, "device_sleep1", 15), Numero(taxa, "device_sleep2", 30)],
@@ -48,10 +51,9 @@ internal static class ArquivosWindows
                 0 => "Steady", 1 => "Breath", 2 or 4 => "Off", _ => throw Erro()
             }
         };
-        int[] padroes = [0x100100, 0x100200, 0x100400, 0x101000, 0x100800];
         for (int i = 0; i < 5; i++)
         {
-            if (Numero(niveis[i], "StageXY", 1) != 0 || Numero(teclas[i], "DefaultAssignment", 0xffffff) != padroes[i])
+            if (Numero(niveis[i], "StageXY", 1) != 0 || Numero(teclas[i], "DefaultAssignment", 0xffffff) != Padroes[i])
                 throw Erro();
             p.Enabled[i] = Numero(niveis[i], "StageActive", 1) == 1;
             p.Dpi[i] = Profile.DpiEfetivo(Numero(niveis[i], "StageDPIX", Profile.MaxDpi - 10) + 10);
@@ -68,8 +70,8 @@ internal static class ArquivosWindows
     {
         var lista = Campo(raiz, "Events");
         if (lista.ValueKind != JsonValueKind.Array || lista.GetArrayLength() is < 1 or > Store.MaxSteps) throw Erro();
-        string? nome = raiz.TryGetProperty("MacroName", out var n) ? n.GetString() : Path.GetFileNameWithoutExtension(arquivo);
-        var m = new Sequence { Name = Store.Title(nome, []) };
+        var nome = raiz.TryGetProperty("MacroName", out var n) ? Nome(n) : Store.Title(Path.GetFileNameWithoutExtension(arquivo), []);
+        var m = new Sequence { Name = nome };
         foreach (var item in lista.EnumerateArray())
         {
             int tipo = Numero(item, "Type", 127), valor = Numero(item, "Button", 255);
@@ -84,7 +86,7 @@ internal static class ArquivosWindows
             {
                 var caminho = tipo == 4 ? down ? Stroke.MoveLeft : Stroke.MoveRight
                     : down ? Stroke.MoveUp : Stroke.MoveDown;
-                m.Steps.Add(new Step(valor.ToString(), caminho, espera));
+                m.Steps.Add(new Step(valor.ToString(CultureInfo.InvariantCulture), caminho, espera));
             }
             else
                 m.Steps.Add(new Step(MacrosMouse.NomeBotao(tipo, valor), down ? Stroke.Down : Stroke.Up, espera));
@@ -105,7 +107,10 @@ internal static class ArquivosWindows
                 Delay = (bytes[pos] + 256 * bytes[pos + 1]).ToString(CultureInfo.InvariantCulture),
                 Type = bytes[pos + 2] & 0x7f
             });
-        return JsonSerializer.SerializeToUtf8Bytes(new { MacroName = macro.Name, Events = eventos },
-            new JsonSerializerOptions { WriteIndented = true });
+        // O arquivo guarda a espera anterior à ação. Só o banco USB desloca as esperas.
+        return JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Events = eventos, Guid = Guid.NewGuid().ToString("D"), MacroName = macro.Name, Version = 64
+        }, Opcoes);
     }
 }

@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using M999.Telas;
 
@@ -361,7 +360,7 @@ public partial class MainWindow : Window
             At(Sidebar, IconButton(hint, "common/profile_" + key + "_normal", action), 1 + n * 39, 527, 30, 30);
         }
 
-        Tool(0, "import", T("Import profile", "Importar perfil"), () => _ = FileAction(true, true));
+        Tool(0, "import", T("Import profile", "Importar perfil"), () => _ = ImportarArquivo(perfil: true));
         Tool(1, "copy", T("Duplicate profile", "Duplicar perfil"), () => Prompt(T("Duplicate profile", "Duplicar perfil"), Store.Unique(P.Name, Data.Profiles.Select(p => p.Name)), name =>
         {
             StopInteractions();
@@ -383,77 +382,6 @@ public partial class MainWindow : Window
             store.Delete();
             macroIndex = rowIndex = -1;
         }));
-        Tool(4, "export", T("Export profile", "Exportar perfil"), () => _ = FileAction(false, true));
-    }
-
-    static readonly FilePickerFileType JsonKind = new("M999 • JSON")
-    {
-        Patterns = ["*.json", "*.Json", "*.JSON"],
-        MimeTypes = ["application/json"]
-    };
-    static readonly FilePickerFileType MacroWindows = new("M999 • Windows (.mac)")
-    {
-        Patterns = ["*.mac", "*.MAC"]
-    };
-    async Task FileAction(bool import, bool profile)
-    {
-        StopInteractions();
-        string what = profile ? T("profile", "perfil") : "macro";
-        try
-        {
-            if (import)
-            {
-                var selected = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = T("Import ", "Importar ") + what, FileTypeFilter = profile ? [JsonKind] : [JsonKind, MacroWindows], AllowMultiple = false });
-                if (selected.Count == 0)
-                    return;
-                using var item = selected[0];
-                await using var input = await item.OpenReadAsync();
-                if (profile)
-                {
-                    var p = Store.ImportarArquivo<Profile>(input, item.Name);
-                    store.Add(p, Store.Unique(p.Name, Data.Profiles.Select(x => x.Name)));
-                    macroIndex = rowIndex = -1;
-                }
-                else
-                {
-                    var m = Store.ImportarArquivo<Sequence>(input, item.Name);
-                    m.Name = Store.Unique(m.Name, P.Macros.Select(x => x.Name));
-                    AddMacro(m);
-                }
-
-                Draw();
-                Save();
-            }
-            else
-            {
-                if (!profile && CurrentMacro == null)
-                {
-                    Toast(T("Select a macro.", "Selecione uma macro."));
-                    return;
-                }
-
-                var bytes = profile ? Store.Export(P) : Store.Export(CurrentMacro!);
-                var macro = profile ? null : new Sequence { Name = CurrentMacro!.Name, Steps = [..CurrentMacro.Steps] };
-                using var output = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = T("Export ", "Exportar ") + what, DefaultExtension = "json", ShowOverwritePrompt = true, SuggestedFileName = (profile ? P.Name : CurrentMacro!.Name) + ".json", FileTypeChoices = profile ? [JsonKind] : [JsonKind, MacroWindows] });
-                if (output == null)
-                    return;
-                if (macro != null && output.Name.EndsWith(".mac", StringComparison.OrdinalIgnoreCase))
-                    bytes = ArquivosWindows.ExportarMacro(macro);
-                await using var stream = await output.OpenWriteAsync();
-                if (stream.CanSeek)
-                    stream.SetLength(0);
-                await stream.WriteAsync(bytes);
-                await stream.FlushAsync();
-            }
-
-            if (import && profile && P.Keys.Any(b => b.Type == Mode.Preserved))
-                Toast(T("Imported. Unknown assignments and macro indices are protected.",
-                    "Perfil importado. Atribuições desconhecidas e índices de macro ficaram protegidos."));
-            else Toast(import ? T("Imported.", "Importação concluída.") : T("Exported.", "Exportação concluída."));
-        }
-        catch (Exception e)
-        {
-            Toast(T("File error. ", "Erro no arquivo. ") + e.Message);
-        }
+        Tool(4, "export", T("Export profile", "Exportar perfil"), () => EscolherExportacao(perfil: true));
     }
 }

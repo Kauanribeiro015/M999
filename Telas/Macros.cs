@@ -130,7 +130,7 @@ public partial class MainWindow
         void Tool(int n, string name, string title, Action click) =>
             At(panel, IconButton(title, "common/profile_" + name, click), 15 + n * 35, 440, 30, 30)
                 .IsEnabled = n is 0 or 2 || macro != null;
-        Tool(0, "import_normal", T("Import macro", "Importar macro"), () => _ = FileAction(true, false));
+        Tool(0, "import_normal", T("Import macro", "Importar macro"), () => _ = ImportarArquivo(perfil: false));
         Tool(1, "sub_normal", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Delete macro? ", "Excluir macro? ") + m.Name, null, _ =>
         {
             p.RemoveMacro(m);
@@ -139,7 +139,7 @@ public partial class MainWindow
         }, Vinculos(m))));
         Tool(2, "add1_hot", T("Create macro", "Criar macro"), NewMacro);
         Tool(3, "editname1_normal", T("Rename macro", "Renomear macro"), () => Need(m => Prompt(T("Rename macro", "Renomear macro"), m.Name, s => p.RenameMacro(m, s))));
-        Tool(4, "export_normal", T("Export macro", "Exportar macro"), () => _ = FileAction(false, false));
+        Tool(4, "export_normal", T("Export macro", "Exportar macro"), () => EscolherExportacao(perfil: false));
         Grid Line(string a, string b, string c, bool head)
         {
             var grid = new Grid

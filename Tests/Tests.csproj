@@ -8,5 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../M999.csproj" />
     <PackageReference Include="Avalonia.Headless" Version="11.3.24" />
+    <None Include="../Exemplos/Movimento-M999.json;../Exemplos/Movimento.mac;../Exemplos/TesteM999.windows.json"
+          Link="Exemplos/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,8 +1,11 @@
-# King Ultra M999 • 3.0 Preview 4
+# King Ultra M999 • 3.0 Preview 5
 
 Este é um projeto independente em C# com Avalonia e .NET 10. O usuário está começando em C#. Converse em português do Brasil e explique as mudanças em etapas curtas. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
 
 ## Ponto em que paramos
+
+- A Preview 5 começa pela troca de arquivos com o M999 da Redragon. Veja `Core/ArquivosWindows.cs`, `Core/PerfilWindows.cs` e `Telas/Arquivos.cs`. O backup Linux preserva os vínculos. No JSON para Windows, só use a função padrão em um botão sem equivalente após confirmação explícita. Mantenha as macros em arquivos `.mac` separados. Importar ou exportar não autoriza enviar comandos ao mouse.
+- `Tests/CompatibilidadeWindows.cs` compara os exemplos e aceita arquivos de referência opcionais. `Tests/SeletorArquivos.cs` exercita a janela com seletores simulados. O teste do perfil no Wine usou a criação do primeiro perfil. A importação pelo menu do programa original no Windows ainda precisa ser validada.
 
 - A Preview 4 mantém os caminhos de dados, instalação e inicialização da Preview 3. O painel F8 exibe uma dica sobre “No mouse” com os valores da última leitura confirmada. Veja os testes de desempenho em `Tests/Desempenho24.cs` e os resultados com o receptor físico no GUIA.md.
 - No CachyOS, foram testadas as quatro taxas, três intervalos de clique, suspensão do mouse, três opções de iluminação, dois atalhos laterais e uma macro de movimento nos cinco modos. As funções originais foram restauradas. O banco de eventos não pode ser relido. A macro de teste ficou sem vínculo. Mantenha os ensaios físicos separados da suíte em memória.

@@ -1,8 +1,26 @@
-KING ULTRA M999 • 3.0 Preview 4 • Linux x86-64
+KING ULTRA M999 • 3.0 Preview 5 em desenvolvimento • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
+
+TESTE DOS ARQUIVOS DO WINDOWS
+
+Para usar dados separados da instalação, abra o terminal na pasta
+extraída e execute
+
+env XDG_CONFIG_HOME="$PWD/dados-de-teste" ./M999 --simulador
+
+1. No canto inferior esquerdo, clique em Importar perfil. Escolha
+   Exemplos/TesteM999.windows.json. Confira 800 DPI, 500 Hz, 12 ms
+   de debounce e luz fixa.
+2. Na aba Macros, clique em Importar macro. Escolha Exemplos/Movimento.mac.
+   A sequência tem dois movimentos, com esperas de 100 e 480 ms.
+3. Para guardar uma cópia completa do perfil e das macros, clique em
+   Exportar perfil e escolha Linux (.json).
+
+O programa da Redragon pelo Wine criou um perfil a partir do exemplo.
+A importação pela interface original do Windows ainda está em teste.
 
 TELA DO DRIVER
 
@@ -276,12 +294,15 @@ aceita 1 a 255 cliques e intervalos de 10 a 255 ms. Ao salvar, valores
 de 1 a 9 ms sobem para 10 ms. Rolagem e desativação ficam locais.
 Uma função desconhecida no mouse é preservada.
 
-O formato principal de perfil e macro é o JSON deste projeto. O app
-também importa os campos compatíveis do perfil de mouse do Windows em
-JSON e eventos em arquivos .mac de texto. Para exportar uma macro nesse
-formato, escolha a extensão .mac. O perfil do Windows pode conter apenas
-índices. Para esses vínculos, importe a sequência separadamente. Guarde
-os originais antes de mudar de versão.
+Para levar os ajustes ao Windows, clique em Exportar perfil e escolha
+Windows (.json). Se houver botões sem equivalente, confira a lista e
+confirme o uso das funções padrão só na cópia. Na aba Macros, exporte
+cada sequência separadamente em Windows (.mac), até 60 eventos. Importe
+os arquivos no destino e atribua novamente as macros aos botões.
+
+O aplicativo reconhece perfis JSON e macros .mac de texto pelo conteúdo.
+Importar cria uma cópia local sem executar comandos. Um índice sozinho
+não identifica os eventos de uma macro. Guarde os arquivos originais.
 
 Use apenas o cabo direto ou apenas o receptor. Com os dois ligados ao
 PC, o programa bloqueia a consulta para evitar confusão. Se o Linux
@@ -292,9 +313,9 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 4
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 5
 no menu. A instalação local fica em ~/.local/opt/m999-preview3.
-As Previews 3 e 4 compartilham ~/.config/M999-Preview3/ e o mesmo atalho.
+As Previews 3, 4 e 5 usam ~/.config/M999-Preview3/ e o mesmo atalho.
 Antes de reinstalar, encerre o app inclusive na bandeja e execute
 ./remover.sh da versão instalada. Esse script preserva os perfis e as
 macros, mas remove a entrada de login gerenciada. Após reinstalar,

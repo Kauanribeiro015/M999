@@ -24,9 +24,9 @@ install -m 644 "$src/m999-preview3.png" "$icon"
 app="$dest/M999"
 escaped="$(printf '%s' "$app" | sed -e 's/\\/\\\\\\\\/g' -e 's/["$`]/\\\\&/g' -e 's/%/%%/g')"
 {
-    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=M999 Ultra Preview 4' 'Comment=Leitura USB e perfis locais do King Ultra M999'
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=M999 Ultra Preview 5' 'Comment=Leitura USB e perfis locais do King Ultra M999'
     printf 'Exec="%s"\n' "$escaped"
     printf '%s\n' 'Icon=m999-preview3' 'Terminal=false' 'Categories=Utility;' 'X-M999-Managed=true'
 } > "$entry"
 echo "Instalado em $dest"
-echo "Procure M999 Ultra Preview 4 no menu de aplicativos."
+echo "Procure M999 Ultra Preview 5 no menu de aplicativos."

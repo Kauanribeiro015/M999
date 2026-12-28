@@ -378,8 +378,8 @@ static partial class TestesConexao
             var botao = painel.FindControl<Button>("PedirBateria")!;
             var bateria = painel.FindControl<TextBlock>("Bateria")!;
             var feedback = painel.FindControl<SelectableTextBlock>("Feedback")!;
-            check(painel.FindControl<TextBlock>("VersaoApp")!.Text?.Contains("PRÉVIA 4") == true,
-                "diagnóstico identifica a Preview 4");
+            check(painel.FindControl<TextBlock>("VersaoApp")!.Text?.Contains("PRÉVIA 5") == true,
+                "diagnóstico identifica a Preview 5");
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && botao.IsVisible) &&
                 !botao.IsEnabled && envios == 0, "nenhuma solicitação automática ao abrir diagnóstico");
             check(painel.FindControl<ComboBox>("Etapa")!.SelectedIndex == (cabo ? 2 : 1), "sugere etapa da conexão atual");

@@ -2,14 +2,15 @@
 
 [Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia reúne os procedimentos da **3.0 Preview 4** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows.
+Este guia acompanha o desenvolvimento da **3.0 Preview 5** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. As seções sobre a Preview 4 mantêm os resultados dos testes físicos daquela versão.
 
 | Quero… | Onde começar |
 | --- | --- |
 | Executar pelo código-fonte | [Compilar e testar](#compilar-e-testar) · [Desenvolvimento no CachyOS](#desenvolver-e-executar-no-cachyos) |
 | Conectar o mouse | [Permissão temporária](#permissão-temporária) · [Receptor de 2,4 GHz](#vincular-a-porta-do-receptor-no-cachyos) · [Cabo direto](#gravar-ajustes-pelo-cabo-usb) |
 | Configurar o aplicativo | [Interface e idioma](#interface-do-m999) · [Inicialização pelo KDE](#reconhecer-o-mouse-ao-entrar-no-kde) · [Bateria](#testar-a-bateria) |
-| Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisão manual](#revisão-manual-de-ajustes) · [Importar do Windows](#importar-do-windows) |
+| Trocar arquivos com o Windows | [Importar](#importar-do-windows) · [Exportar](#exportar-para-o-windows) · [Testar os exemplos](#testar-os-exemplos) |
+| Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisão manual](#revisão-manual-de-ajustes) |
 | Ajustar o mouse | [Botões](#funções-dos-botões) · [DPI](#como-mudar-o-dpi-no-modo-manual) · [Macros](#salvar-e-editar-macros) · [Desempenho](#recursos-locais-e-desempenho) |
 
 ![Tela principal em português com dados simulados](Previews/M999-Principal.png)
@@ -255,9 +256,37 @@ O envio aceita até 60 eventos por sequência. Um clique ocupa dois eventos. As 
 
 ### Importar do Windows
 
-A importação de perfis aceita o JSON do projeto e os campos conhecidos do arquivo JSON do M999 para Windows. Na instalação verificada, os perfis ficam em `%LOCALAPPDATA%\M999\mouse`. O perfil padrão e uma cópia local foram comparados com a leitura física. O programa ignora caminhos para aplicativos e não executa ações importadas. Quando só há um índice de macro, importe a sequência separadamente.
+1. Copie o perfil `.json` e as macros `.mac` do M999 da Redragon para o Linux. Na instalação de referência, os perfis ficam em `%LOCALAPPDATA%\M999\mouse`. Guarde os originais.
+2. No canto inferior esquerdo do M999 Linux, clique no primeiro ícone, **Importar perfil**, e escolha o JSON. O aplicativo reconhece o formato pelo conteúdo. O novo perfil aparece na lista. Nomes repetidos recebem um número.
+3. Na aba **Macros**, use o primeiro ícone abaixo dos nomes, **Importar macro**, e selecione um arquivo `.mac` de texto. Repita para cada sequência.
+4. Revise as ações e os intervalos. Se o perfil indicar só a posição de uma macro na memória, atribua a sequência correta na aba **Botões**. O aplicativo protege códigos desconhecidos e ignora caminhos para programas.
 
-O seletor de macros também aceita arquivos de texto `.mac` com uma lista `Events`. Para exportar nesse formato, use a extensão `.mac`. A ida e volta dos eventos foi verificada no projeto. A abertura desses arquivos pelo aplicativo original ainda precisa de validação. Guarde também a cópia em JSON.
+Importar cria uma cópia local. Essa ação não executa macros nem aplica o perfil no mouse. Com a gravação automática ativa, selecionar um perfil na lista ou salvar uma edição pode enviar os ajustes compatíveis. O envio do banco de macros requer confirmação separada.
+
+### Exportar para o Windows
+
+1. Para guardar uma cópia completa, clique no último ícone da barra lateral, **Exportar perfil**, e escolha **Linux (.json)**. Essa cópia inclui as macros e suas atribuições.
+2. Repita usando **Windows (.json)**. O nome sugerido termina em `.windows.json`. O arquivo leva os cinco níveis de DPI com eixo único, a taxa USB, o debounce, os tempos de suspensão, a luz da base e os botões compatíveis. As preferências locais do ponteiro e vínculos com aplicativos ficam de fora.
+3. Confira a lista de botões sem equivalente. Se concordar, marque a caixa para usar as funções padrão desses botões só na cópia para Windows. Uma posição na memória de um mouse pode apontar para outra sequência em outro dispositivo.
+4. Em **Macros**, selecione a sequência, clique no último ícone abaixo dos nomes e escolha **Windows (.mac)**. No Windows, importe o perfil e as macros separadamente e refaça as atribuições. Escolher o formato é importante porque os dois tipos de perfil terminam em `.json`.
+
+| [Exportar perfil](Previews/M999-Exportar-Perfil.png) | [Exportar macro](Previews/M999-Exportar-Macro.png) |
+| --- | --- |
+| ![Confirmação para usar a função original de Voltar na cópia](Previews/M999-Exportar-Perfil.png) | ![Escolha de JSON ou MAC para uma sequência de movimento](Previews/M999-Exportar-Macro.png) |
+
+Na exportação em `.mac`, o aplicativo aceita até 60 eventos. Um clique usa dois. Ele soma as pausas antes de cada ação até 65.535 ms e recusa uma sequência que termina com uma tecla pressionada ou uma espera avulsa. Para preservar exatamente os passos do editor, use **Linux (.json)**.
+
+### Testar os exemplos
+
+Na pasta do pacote extraído, execute o comando abaixo para usar o simulador com uma pasta de dados separada. Os perfis de teste ficam em `dados-de-teste`.
+
+```bash
+env XDG_CONFIG_HOME="$PWD/dados-de-teste" ./M999 --simulador
+```
+
+Importe [TesteM999.windows.json](Exemplos/TesteM999.windows.json). Confira o segundo nível ativo em **800 DPI**, a taxa de **500 Hz**, o quarto nível desmarcado, o debounce de **12 ms** e a luz fixa. Em **Macros**, importe [Movimento.mac](Exemplos/Movimento.mac). Compare com [Movimento-M999.json](Exemplos/Movimento-M999.json). Ambos mostram 80 unidades para a direita após 100 ms e 80 para a esquerda após 480 ms.
+
+**Validação da Preview 5.** Em uma instalação isolada do programa da Redragon pelo Wine, o JSON de exemplo serviu de modelo para criar o primeiro perfil. O programa atribuiu nome e identificador novos e manteve todos os demais campos. O M999 Linux releu os ajustes. O teste pelo Wine ficou sem acesso ao mouse. A importação de perfil e macro pelo menu do aplicativo original no Windows ainda precisa ser conferida.
 
 ### Recursos locais e desempenho
 
@@ -339,6 +368,8 @@ O programa original do M999 usa duas consultas de estado. Na interface 01, o rel
 | [Core/EdicoesMouse.cs](Core/EdicoesMouse.cs) | Reunir as edições autorizadas e evitar gravações redundantes. |
 | [Telas/Automatico.cs](Telas/Automatico.cs) | Controlar a sessão automática, a pausa e a bateria. |
 | [Core/ArquivosWindows.cs](Core/ArquivosWindows.cs) | Importar o perfil e converter os eventos do Windows. |
+| [Core/PerfilWindows.cs](Core/PerfilWindows.cs) | Gerar uma cópia do perfil para a Redragon. |
+| [Telas/Arquivos.cs](Telas/Arquivos.cs) | Escolher o formato de exportação e revisar os botões sem equivalente. |
 | [Telas/PerfilReal.cs](Telas/PerfilReal.cs) | Carregar perfis e confirmar mudanças. |
 | [Linux/MacroLinux.cs](Linux/MacroLinux.cs) | Reproduzir a sequência local após a confirmação. |
 | [Usb/RelatorioUsb.cs](Usb/RelatorioUsb.cs) | Guardar as etapas e exportar dados selecionados. |
@@ -377,7 +408,7 @@ bash Linux/publicar.sh
 
 As variáveis opcionais `M999_TESTE_RADIO` e `M999_TESTE_CABO` aceitam os dois relatórios de referência da Preview 2, gerados sem acesso HID ou bateria publicada pelo Linux. Também aceitam relatórios com uma consulta do receptor ou do cabo na primeira etapa. A suíte verifica a confirmação, o percentual, o estado de recarga e o horário. Cada arquivo acrescenta três verificações. Os relatórios pessoais ficam fora do pacote.
 
-Para testar a importação do perfil padrão da Redragon, defina `M999_TESTE_PADRAO_WINDOWS` com o caminho para o arquivo original `DefaultData/Mouse.json` do M999. A suíte compara os ajustes com o exemplo em memória e verifica a preservação dos 213 bytes ao convertê-los. O arquivo do fabricante é opcional e fica fora do repositório.
+Para testar o perfil padrão da Redragon, defina `M999_TESTE_PADRAO_WINDOWS` com o caminho para o arquivo original `DefaultData/Mouse.json` do M999. A suíte confere os 213 bytes do exemplo em memória e compara todo o JSON gerado, exceto o identificador. Para testar uma macro de até 60 eventos exportada no Windows, defina `M999_TESTE_MAC_WINDOWS` com o caminho para o arquivo `.mac`. A suíte compara nome, ações e intervalos após a conversão. Esses arquivos externos são opcionais e ficam fora do repositório.
 
 A suíte também aceita um relatório de um aparelho incompatível para testar o filtro. Defina a variável `M999_TESTE_EXCLUIDO` com o caminho de um relatório contendo uma etapa e execute os testes. Essa amostra é opcional e não acompanha o projeto.
 

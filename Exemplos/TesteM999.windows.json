@@ -1,0 +1,396 @@
+{
+  "AppLink": false,
+  "AppName": "",
+  "AppPath": "",
+  "Device": [
+    {
+      "AudioLightInfo": {
+        "7ColorFlags": 1,
+        "AudioMode": 0,
+        "BkColorB": 0,
+        "BkColorG": 0,
+        "BkColorR": 0,
+        "ColorTypeFlags": 0,
+        "FgColorB": 255,
+        "FgColorG": 255,
+        "FgColorR": 255
+      },
+      "CorrectInfo": null,
+      "DPIStages": {
+        "StageActive": 1,
+        "StageCount": 0,
+        "StageDPIs": [
+          {
+            "StageActive": 1,
+            "StageColorB": 0,
+            "StageColorG": 0,
+            "StageColorR": 255,
+            "StageDPIX": 390,
+            "StageDPIY": 400,
+            "StageIndex": 2,
+            "StageXY": 0
+          },
+          {
+            "StageActive": 1,
+            "StageColorB": 255,
+            "StageColorG": 0,
+            "StageColorR": 0,
+            "StageDPIX": 790,
+            "StageDPIY": 800,
+            "StageIndex": 2,
+            "StageXY": 0
+          },
+          {
+            "StageActive": 1,
+            "StageColorB": 0,
+            "StageColorG": 255,
+            "StageColorR": 0,
+            "StageDPIX": 1590,
+            "StageDPIY": 1600,
+            "StageIndex": 2,
+            "StageXY": 0
+          },
+          {
+            "StageActive": 0,
+            "StageColorB": 255,
+            "StageColorG": 255,
+            "StageColorR": 0,
+            "StageDPIX": 2390,
+            "StageDPIY": 3200,
+            "StageIndex": 2,
+            "StageXY": 0
+          },
+          {
+            "StageActive": 1,
+            "StageColorB": 203,
+            "StageColorG": 0,
+            "StageColorR": 255,
+            "StageDPIX": 3590,
+            "StageDPIY": 6400,
+            "StageIndex": 2,
+            "StageXY": 0
+          },
+          {
+            "StageActive": 1,
+            "StageColorB": 0,
+            "StageColorG": 64,
+            "StageColorR": 255,
+            "StageDPIX": 519,
+            "StageDPIY": 6400,
+            "StageIndex": 2,
+            "StageXY": 0
+          }
+        ]
+      },
+      "DeviceBasicInfo": {
+        "DevciesChipmodel": "VS11M17A",
+        "DeviceNUMInfo": "eevision_A_ms_001_20180108_ak60",
+        "DeviceName": "mouse",
+        "DeviceType": "mouse",
+        "PID": 4103,
+        "SensorModel": 0,
+        "VID": 3141
+      },
+      "KeyList": [
+        {
+          "Assignment": 1048832,
+          "DefaultAssignment": 1048832
+        },
+        {
+          "Assignment": 1049088,
+          "DefaultAssignment": 1049088
+        },
+        {
+          "Assignment": 1049600,
+          "DefaultAssignment": 1049600
+        },
+        {
+          "Assignment": 1052672,
+          "DefaultAssignment": 1052672
+        },
+        {
+          "Assignment": 1050624,
+          "DefaultAssignment": 1050624
+        },
+        {
+          "Assignment": 1245440,
+          "DefaultAssignment": 1245440
+        },
+        {
+          "Assignment": 1245696,
+          "DefaultAssignment": 1245696
+        },
+        {
+          "Assignment": 1245952,
+          "DefaultAssignment": 1245952
+        },
+        {
+          "Assignment": 10492672,
+          "DefaultAssignment": 10492672
+        },
+        {
+          "Assignment": 1478657,
+          "DefaultAssignment": 1478657
+        },
+        {
+          "Assignment": 1341442,
+          "DefaultAssignment": 1341442
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        },
+        {
+          "Assignment": 10485760,
+          "DefaultAssignment": 10485760
+        }
+      ],
+      "LightInfo": {
+        "Blue": 0,
+        "CustomGroup": 0,
+        "Fx": 0,
+        "Green": 255,
+        "Light": 4,
+        "MultiColor": 255,
+        "OldLedmode": 0,
+        "Red": 0,
+        "SelectItem": 2,
+        "Speed": 2,
+        "ZZCCLedMode": 0
+      },
+      "LightList": null,
+      "MacroInfo": null,
+      "ReportStages": {
+        "Linear_Calibration": 0,
+        "Ripple": 0,
+        "SilentAltitude": 0,
+        "StageActive": 2,
+        "ble_sleep1": 1,
+        "ble_sleep2": 10,
+        "device_sleep1": 5,
+        "device_sleep2": 15,
+        "key_debounce_time": 2
+      },
+      "SystemStages": {
+        "DoubleClickTime": 5,
+        "MouseSpeed": 6,
+        "PointerPrecision": 6,
+        "ScorllPage": 0,
+        "WheelScorlllinse": 6,
+        "Logoledmode": 0
+      }
+    }
+  ],
+  "GameImagePath": "",
+  "SynchroLight": {
+    "LightInfo": {
+      "Blue": 0,
+      "Green": 0,
+      "Light": 3,
+      "MultiColor": false,
+      "Red": 255,
+      "SelectItem": 0,
+      "Speed": 2
+    },
+    "deviceinfo": [
+      {
+        "SynchroFlags": false
+      },
+      {
+        "SynchroFlags": false
+      },
+      {
+        "SynchroFlags": false
+      },
+      {
+        "SynchroFlags": false
+      },
+      {
+        "SynchroFlags": false
+      },
+      {
+        "SynchroFlags": false
+      }
+    ]
+  },
+  "game_mode": "",
+  "game_uuid": "",
+  "profileUUID": "2026_12_27_23_55_37_494",
+  "profilename": "TesteM999"
+}

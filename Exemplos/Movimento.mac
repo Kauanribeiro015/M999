@@ -1,0 +1,19 @@
+{
+  "Events": [
+    {
+      "Action": "up",
+      "Button": 80,
+      "Delay": "100",
+      "Type": 4
+    },
+    {
+      "Action": "down",
+      "Button": 80,
+      "Delay": "480",
+      "Type": 4
+    }
+  ],
+  "Guid": "64a22ced-72c2-4dd7-8945-9263aa9643bd",
+  "MacroName": "Movimento",
+  "Version": 64
+}

@@ -204,6 +204,7 @@ try
     Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
           Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
           "prévia usa arquivos diferentes da versão estável");
+    TestesConexao.TestarArquivos(global, dir, Check);
     TestesConexao.TestarMenuMacro(global, dir, Check);
     TestesBateria.Executar(Check);
     TestesPerfil.Executar(global, Check);

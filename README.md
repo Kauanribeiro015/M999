@@ -1,9 +1,10 @@
 <h1 align="center">M999 Ultra para Linux</h1>
 
-<p align="center"><strong>3.0 Preview 4</strong> · Linux x86-64 · USB e 2,4 GHz</p>
+<p align="center"><strong>3.0 Preview 5 em desenvolvimento</strong> · Linux x86-64 · USB e 2,4 GHz</p>
 
 <p align="center">
   <a href="#como-executar">Como executar</a> ·
+  <a href="#arquivos-do-windows">Arquivos do Windows</a> ·
   <a href="#primeira-conexão">Primeira conexão</a> ·
   <a href="#intervalos-das-macros">Testes no mouse</a> ·
   <a href="GUIA.md">Guia completo</a>
@@ -20,7 +21,19 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 
 *As quatro telas mostram o simulador em português. Clique nas miniaturas para ampliar.*
 
-## O que mudou na Preview 4
+## Arquivos do Windows
+
+A Preview 5 permite [trocar perfis e macros com o aplicativo da Redragon](GUIA.md#importar-do-windows). Use os ícones de importar e exportar que já ficam na barra lateral e na aba **Macros**.
+
+| Quero guardar | Opção ao exportar | Exemplo |
+| --- | --- | --- |
+| Perfil completo do Linux, com macros e vínculos | **Linux (.json)** na barra lateral | Backup para restaurar no M999 Linux |
+| DPI, frequência, desempenho e botões compatíveis | **Windows (.json)** na barra lateral | [Perfil de 800 DPI e 500 Hz](Exemplos/TesteM999.windows.json) |
+| Uma sequência para levar ao Windows | **Windows (.mac)** na aba Macros | [Movimento](Exemplos/Movimento.mac) |
+
+As macros vão em arquivos separados. Se um botão precisar voltar à função padrão na cópia para Windows, o aplicativo mostra qual é e pede sua confirmação. O perfil original fica intacto. A importação pela interface da Redragon no Windows ainda precisa ser testada.
+
+## Recursos da Preview 4
 
 - **Perfis no mouse.** Com a gravação automática ativa, selecionar um perfil na janela ou na bandeja aplica os ajustes compatíveis. Ao abrir ou reconectar, o app começa lendo o mouse.
 - **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
@@ -29,7 +42,7 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 
 ## Como executar
 
-**Pacote portátil.** Extraia `M999-3.0-preview4-Linux-x64.tar.gz` e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
+**Pacote portátil.** Extraia `M999-3.0-preview5-Linux-x64.tar.gz` e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para experimentar com dados separados, siga o [teste no simulador](GUIA.md#testar-os-exemplos). Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
 
 Para compilar a partir do código-fonte, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. O simulador permite conhecer a interface sem enviar comandos ao mouse.
 
