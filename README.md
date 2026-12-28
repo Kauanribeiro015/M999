@@ -23,10 +23,13 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 ## O que mudou na Preview 4
 
 - **Perfis no mouse.** Com a gravação automática ativa, selecionar um perfil na janela ou na bandeja aplica os ajustes compatíveis. Ao abrir ou reconectar, o app começa lendo o mouse.
+- **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
 - **Bateria na bandeja.** O indicador acompanha a carga na base e a troca entre cabo e receptor. Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
 - **Pausas corrigidas.** A macro de exemplo agora espera cerca de 480 ms antes de voltar e 100 ms para começar a próxima repetição. A correção preserva as sequências salvas no computador.
 
 ## Como executar
+
+**Pacote portátil.** Extraia `M999-3.0-preview4-Linux-x64.tar.gz` e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
 
 Para compilar a partir do código-fonte, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. O simulador permite conhecer a interface sem enviar comandos ao mouse.
 

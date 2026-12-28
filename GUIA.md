@@ -34,7 +34,11 @@ O receptor testado não informa um número de série. O vínculo usa a porta fí
 
 Com a regra instalada, pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado**, **Minimizar para a bandeja** e **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
 
-Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
+![Exemplo de configuração da Preview 4 para iniciar na bandeja do KDE e ativar a gravação ao conectar](Previews/M999-Inicio.png)
+
+Em uma instalação nova, **Ativar gravação ao conectar** vem desmarcada. Se você reinstalar com os scripts do pacote, os perfis e as macros ficam salvos. Confira **Iniciar com o sistema** novamente, pois o desinstalador remove o atalho de login.
+
+Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual.
 
 Na bandeja, **Lendo ajustes…** e **Lendo bateria…** indicam o andamento da conexão. Se aparecer **Aguardando o mouse**, mova o M999 na mesa. **Aguardando bateria…** indica uma nova tentativa automática. Se essas tentativas terminarem sem um nível válido, a bandeja mostra **Carga indisponível**.
 
