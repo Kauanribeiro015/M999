@@ -87,6 +87,9 @@ public partial class MainWindow
         }
     }
 
+    bool RecuperandoCarga(DateTimeOffset agora, DateTimeOffset prazo) =>
+        falhasCarga is >= 1 and <= 3 && agora - prazo < TimeSpan.FromSeconds(5);
+
     async Task CargaAutomaticaAsync()
     {
         if (!atualizarCarga || !observando || sessao.Ocupada || automatico is not { Pendente: false } ||
@@ -105,7 +108,7 @@ public partial class MainWindow
                 sessao.PodeConsultarNovamente(leitura.Alvo, aposPausa: true);
             if (agora < prazo && !conferirBase) return;
             // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
-            bool recuperando = falhasCarga is >= 1 and <= 3 && agora - prazo < TimeSpan.FromSeconds(5);
+            bool recuperando = RecuperandoCarga(agora, prazo);
             bool naBase = carga is { Carregando: true } && !Usb.FaltaNivelUsb;
             if (!recuperando && !naBase && !sessao.PodeConsultarNovamente(leitura.Alvo)) return;
         }

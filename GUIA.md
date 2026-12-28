@@ -36,6 +36,10 @@ Com a regra instalada, pressione **F8** e clique com o botão direito na engrena
 
 Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual. A opção permanente começa desligada em novas instalações.
 
+Na bandeja, **Lendo ajustes…** e **Lendo bateria…** indicam o andamento da conexão. Se aparecer **Aguardando o mouse**, mova o M999 na mesa. **Aguardando bateria…** indica uma nova tentativa automática. Se essas tentativas terminarem sem um nível válido, a bandeja mostra **Carga indisponível**.
+
+**Aguardando acesso USB** significa que o vínculo existe e falta a permissão da interface 01. Se a mensagem persistir, confira as [permissões USB](#permissão-temporária). Se aparecer **Confirmar USB**, confira se há apenas uma conexão na porta vinculada antes de confirmar o dispositivo.
+
 ### Vincular a porta do receptor no CachyOS
 
 1. Identifique a interface **01** do seu receptor pelo comando `./M999 --listar-usb`. Confira o `ID_PATH` com `udevadm info -q property -n /dev/hidrawN`, trocando o N pelo número atual da interface 01.
@@ -214,6 +218,7 @@ No CachyOS, a interface do aplicativo foi renderizada fora da tela com um perfil
 | Macro de movimento | Um único envio dos dois movimentos, seguido de cinco vínculos sucessivos em Voltar. A janela detectou ida e volta nos cinco modos. O teste não mede o instante exato de parada ao soltar nem todas as contagens de repetição. |
 | Intervalos da macro | No receptor Telink 0104, o [exemplo de movimento](Exemplos/Movimento-M999.json) em Voltar produziu uma pausa de 480 ms com uma repetição. Com duas, a janela mediu 479,8 e 479,9 ms entre ida e volta e 101,1 ms entre ciclos. Após a restauração, a janela recebeu a pressão e a soltura dos dois laterais e a releitura confirmou os 213 bytes originais. |
 | Reconexão | A entrada de inicialização do KDE foi executada na sessão aberta. Após retirar e recolocar o receptor na mesma porta, a gravação de ajustes voltou automaticamente, sem ativar o envio de macros. A releitura confirmou o perfil original. Não houve reinicialização do PC. |
+| Reinício do CachyOS | Com o receptor 0104, o KDE iniciou uma única instância na bandeja. O aplicativo aguardou o mouse, leu o perfil e ativou a gravação de ajustes sem enviar macros. A bandeja mostrou 100% sem recarga 12,8 s após o início do processo, incluindo a espera pelo mouse. Não houve pedido de confirmação nem aviso de carga indisponível. |
 
 Uma janela SDL3 no KDE Wayland contou eventos de movimento durante três segundos por taxa. As médias observadas foram 125,3, 202,7, 501,3 e 993,3 eventos por segundo. Como a amostra de 250 Hz variou de 163 a 250, foi feita outra medição de cinco segundos com movimento contínuo. A média foi 250,2. Esses números dependem do movimento e da entrega pelo sistema gráfico.
 

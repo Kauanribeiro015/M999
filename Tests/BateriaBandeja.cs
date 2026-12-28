@@ -73,11 +73,15 @@ static partial class TestesConexao
             check(consultas == 3, "bandeja • uso antigo e contador ausente ou reiniciado não autorizam consulta");
             semNivel = true;
             Avancar(1, 50);
+            check(janela.EstadoBandeja == "Receptor USB • Aguardando bateria…",
+                "bandeja • um eco inicia a recuperação curta sem anunciar uma falha");
             Avancar(5, 52);
             Avancar(10, 54);
             Avancar(20, 56);
             Avancar(1, 58);
             Avancar(600, 58);
+            check(janela.EstadoBandeja == "Receptor USB • Carga indisponível",
+                "bandeja • o aviso de espera termina quando as tentativas acabam");
             check(consultas == 7 && !janela.EstadoBandeja.Contains('%') && mouse.Comandos.Count == comandos,
                 "bandeja • recuperação limitada a três tentativas sem repetir leituras de perfil");
             semNivel = false;
@@ -103,7 +107,8 @@ static partial class TestesConexao
                 !janela.EstadoBandeja.Contains('%') && sessao.Monitor.Ativo?.BateriaCabo == null,
                 "bandeja • ao voltar do cabo o eco não conserva o percentual anterior");
             Avancar(600, 302);
-            check(consultas == 11, "bandeja • ao retomar o PC, uma tentativa vencida aguarda atividade");
+            check(consultas == 11 && janela.EstadoBandeja == "Receptor USB • Carga indisponível",
+                "bandeja • ao retomar o PC, uma tentativa vencida aguarda atividade");
             semNivel = false;
             Avancar(1, 380);
             check(consultas == 12 && janela.EstadoBandeja.Contains("78%") && mouse.Escritas == 0,

@@ -26,6 +26,9 @@ para a bandeja e Ativar gravação ao conectar. Confirme em OK. Ligue o cabo
 ou o receptor na porta configurada para ele. Cada modo tem sua própria regra.
 
 Ao reconhecer a porta e validar a conexão, o app lê o perfil do mouse.
+Na bandeja, aguarde a leitura dos ajustes e da bateria. Se aparecer
+Aguardando o mouse, mova o M999 na mesa. Se Aguardando acesso USB
+persistir, confira a permissão da interface 01 na porta vinculada.
 O app grava as edições e o perfil que você escolher depois da leitura.
 O envio de macros continua desligado.
 Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para

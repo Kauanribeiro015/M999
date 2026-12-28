@@ -1,6 +1,8 @@
 using Avalonia.Threading;
 
 namespace M999;
+internal enum EstadoPorta { SemVinculo, SemAcesso, Pronta }
+
 // A janela principal, a bandeja e o diagnóstico veem a mesma leitura.
 // A simulação sozinha não inicia uma varredura USB em segundo plano.
 public sealed class SessaoUsb
@@ -23,7 +25,8 @@ public sealed class SessaoUsb
     internal Func<CanalHid, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
     public MonitorUsb Monitor { get; internal init; } = new();
 
-    internal bool Reconhece(DispositivoUsb alvo) => Reconhece(alvo, Monitor.Visiveis);
+    internal EstadoPorta VerificarPorta(DispositivoUsb alvo) => VerificarPorta(alvo, Monitor.Visiveis);
+    internal bool Reconhece(DispositivoUsb alvo) => VerificarPorta(alvo) == EstadoPorta.Pronta;
 
     // O receptor pode continuar conectado com o mouse dormindo. Só o aumento
     // entre duas amostras passivas da mesma conexão sugere uso recente.
@@ -66,13 +69,16 @@ public sealed class SessaoUsb
         operacoes++;
     }
 
-    private bool Reconhece(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados)
+    // O link do udev pode aparecer antes da permissão da sessão do KDE.
+    // A bandeja distingue as duas etapas. Só Pronta autoriza o acesso automático.
+    private EstadoPorta VerificarPorta(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados)
     {
         if (encontrados is not [var atual] || !HidLinux.MesmoMouse(alvo, encontrados) ||
-            HidLinux.Preparar(atual) is not { Interface: "01" } canal) return false;
+            HidLinux.Preparar(atual) is not { Interface: "01" } canal || !PortaVinculada(canal))
+            return EstadoPorta.SemVinculo;
         var acesso = atual.Interfaces.Single(i => i.Numero == "01").Acessos;
-        return acesso?.Any(a => a.No == canal.No && a.Leitura == true && a.Escrita == true) == true &&
-               PortaVinculada(canal);
+        return acesso?.Any(a => a.No == canal.No && a.Leitura == true && a.Escrita == true) == true
+            ? EstadoPorta.Pronta : EstadoPorta.SemAcesso;
     }
 
     public SessaoUsb(Func<List<DispositivoUsb>>? leitor = null)
@@ -126,7 +132,7 @@ public sealed class SessaoUsb
     private List<DispositivoUsb> ListarPara(DispositivoUsb d, bool exigirVinculo)
     {
         var lista = ler();
-        if (exigirVinculo && !Reconhece(d, lista))
+        if (exigirVinculo && VerificarPorta(d, lista) != EstadoPorta.Pronta)
             throw new IOException("O vínculo da porta USB mudou. Confira o acesso ao M999.");
         return lista;
     }

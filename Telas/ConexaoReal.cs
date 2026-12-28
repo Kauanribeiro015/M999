@@ -21,6 +21,9 @@ public partial class MainWindow
     private DispositivoUsb? confirmandoUsb;
     private bool consultandoBateria, f7Pressionado;
 
+    private string OrigemBandeja(DispositivoUsb d) =>
+        Identificacao.Receptor(d) ? T("USB receiver", "Receptor USB") : "USB";
+
     public string EstadoBandeja
     {
         get
@@ -29,12 +32,29 @@ public partial class MainWindow
                 return T("Simulation", "Simulação") + " • " + (Data.Connection == Link.Disconnected ? T("Disconnected", "Desconectado") : Data.Battery + "%");
             if (Usb.Ativo is { } d)
             {
-                var origem = Identificacao.Receptor(d) ? T("USB receiver", "Receptor USB") : "USB";
+                var origem = OrigemBandeja(d);
                 if (d.Percentual.HasValue || d.NivelPendente)
                     return $"{origem} • {MonitorUsb.Carga(d, Data.Portuguese)}";
                 if (atualizarCarga && Usb.UltimaCargaReceptor is { } ultima)
                     return $"{origem} • {T("Last reading", "Última leitura")} • {ultima.Percentual}% • {ultima.Hora.ToLocalTime():HH:mm}";
+                if (ocupadoPerfil && perfilLido == null)
+                    return $"{origem} • {T("Reading settings…", "Lendo ajustes…")}";
+                if (consultandoBateria || (atualizarCarga && proximaCarga == null))
+                    return $"{origem} • {T("Reading battery…", "Lendo bateria…")}";
+                if (atualizarCarga && proximaCarga is { } prazo && RecuperandoCarga(Usb.Agora(), prazo))
+                    return $"{origem} • {T("Waiting for battery…", "Aguardando bateria…")}";
                 return $"{origem} • {T("Battery unknown", "Carga indisponível")}";
+            }
+
+            // Após uma falha de leitura a confirmação temporária é desfeita.
+            // O vínculo da porta continua válido enquanto o mouse dorme.
+            if (Data.AutoConnect && Usb.Visiveis is [var alvo])
+            {
+                var porta = sessao.VerificarPorta(alvo);
+                if (porta == EstadoPorta.SemAcesso)
+                    return T("Waiting for USB access", "Aguardando acesso USB");
+                if (porta == EstadoPorta.Pronta && conexaoAtendida == MonitorUsb.Chave(alvo) && proximaLeitura != null)
+                    return $"{OrigemBandeja(alvo)} • {T("Waiting for mouse", "Aguardando o mouse")}";
             }
 
             return Usb.Estado switch
@@ -114,7 +134,7 @@ public partial class MainWindow
         var estado = Usb.Estado;
         string chave = (d ?? UsbPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
         var historico = atualizarCarga ? Usb.UltimaCargaReceptor : null;
-        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaHid?.Hora:O}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}";
+        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaHid?.Hora:O}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}/{EstadoBandeja}";
         if (ultimaLeitura == marca)
             return;
         bool antes = fullscreenStatus;

@@ -36,6 +36,8 @@ static partial class TestesConexao
         local.Sleep[0] = 10;
         loja.Save();
         var janela = new MainWindow(loja, sessao);
+        var bandeja = new List<string>();
+        janela.StateSaved += () => bandeja.Add(janela.EstadoBandeja);
         bool Confere(int dpi, int taxa = 1000) => janela.FindControl<Canvas>("ProfileUsb")!.GetVisualDescendants()
             .OfType<TextBlock>().Any(t => t.Text == $"No mouse\n{dpi} DPI  •  {taxa} Hz");
         bool EmRepouso() => janela.FindControl<Canvas>("Top")!.GetVisualDescendants()
@@ -45,6 +47,11 @@ static partial class TestesConexao
         {
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 89 && Confere(800)) &&
                 loja.Data.Current == 1 && mouse.Escritas == 0, "DPI • abre com os valores reais sem gravar o perfil local");
+            string origem = cabo ? "USB" : "Receptor USB";
+            check(bandeja.Contains(origem + " • Lendo ajustes…") && bandeja.Contains(origem + " • Lendo bateria…") &&
+                bandeja.Last() == origem + " • 89% • Sem recarga" &&
+                !bandeja.Any(s => s.Contains("Confirmar USB") || s.Contains("Carga indisponível")),
+                "login • a bandeja acompanha os ajustes e a bateria sem indicar falha no primeiro acesso");
             Clicar(janela, 115, 261);
             EscolherAjuste(janela, 156, 109, 0);
             var escolhido = original.Alterar(local, Parte.Dpi | Parte.Taxa | Parte.Desempenho);
@@ -143,6 +150,8 @@ static partial class TestesConexao
         antes.Save();
         var loja = new Store(pasta);
         var janela = new MainWindow(loja, sessao);
+        var bandeja = new List<string>();
+        janela.StateSaved += () => bandeja.Add(janela.EstadoBandeja);
         var modal = janela.FindControl<Grid>("Modal")!;
         var topo = janela.FindControl<Canvas>("Top")!;
         bool Ativo() => topo.GetVisualDescendants().OfType<Button>().Any(b =>
@@ -157,18 +166,22 @@ static partial class TestesConexao
         janela.Show();
         try
         {
-            check(Esperar(() => sessao.Monitor.Iniciou) && mouse.Comandos.Count == 0 &&
+            check(Esperar(() => sessao.Monitor.Iniciou) && mouse.Comandos.Count == 0 && bandeja.Last() == "Confirmar USB" &&
                 !Ativo() && !modal.IsVisible, "login • outra porta não autoriza uma consulta");
             vinculada = true;
             aparelhos = [radio, radio with { Porta = "2-4", Instancia = 9 }];
             Atualizar();
-            check(mouse.Comandos.Count == 0 && sessao.Monitor.Ativo == null, "login • dois receptores bloqueiam o vínculo");
+            check(mouse.Comandos.Count == 0 && sessao.Monitor.Ativo == null && bandeja.Last() == "Confirmar USB",
+                "login • dois receptores bloqueiam o vínculo");
             aparelhos = [radio with { RevisaoUsb = "0105" }];
             Atualizar();
-            check(mouse.Comandos.Count == 0 && sessao.Monitor.Ativo == null, "login • revisão diferente exige confirmação");
+            check(mouse.Comandos.Count == 0 && sessao.Monitor.Ativo == null && bandeja.Last() == "Confirmar USB",
+                "login • revisão diferente exige confirmação");
+            bandeja.Clear();
             aparelhos = [radio with { Interfaces = [radio.Interfaces[0], radio.Interfaces[1] with { Acessos = [] }] }];
             Atualizar();
-            check(mouse.Comandos.Count == 0 && !Ativo(), "login • aguarda permissão de leitura e escrita da interface 01");
+            check(mouse.Comandos.Count == 0 && !Ativo() && bandeja.Last() == "Aguardando acesso USB",
+                "login • a porta vinculada aguarda acesso à interface 01 sem pedir outra confirmação");
 
             janela.Hide();
             mouse.Online = false;
@@ -176,8 +189,16 @@ static partial class TestesConexao
             Atualizar();
             check(Esperar(() => mouse.Comandos.Count > 0 && sessao.Monitor.Ativo == null) &&
                 !modal.IsVisible && !Ativo(), "login • mouse dormindo não ativa gravação nem abre diálogos");
+            check(bandeja.Last() == "Receptor USB • Aguardando o mouse" && !bandeja.Contains("Confirmar USB"),
+                "login • mouse adormecido na porta já vinculada não exige confirmação");
             var contagem = mouse.Comandos.Count;
+            vinculada = false;
             Atualizar();
+            check(bandeja.Last() == "Confirmar USB", "login • remoção do vínculo durante o repouso volta a exigir confirmação");
+            vinculada = true;
+            Atualizar();
+            check(bandeja.Last() == "Receptor USB • Aguardando o mouse", "login • retorno do vínculo atualiza a bandeja em repouso");
+            bandeja.Clear();
             check(mouse.Comandos.Count == contagem, "login • respeita o intervalo de nova leitura");
             agora = agora.AddSeconds(12);
             mouse.Online = true;
@@ -191,6 +212,9 @@ static partial class TestesConexao
                 !janela.IsVisible && !modal.IsVisible && consultas == 1 && janela.EstadoBandeja.Contains("82%") &&
                 loja.Data.Selected.Rate == 1000 && loja.Data.Profiles[0].Rate == 125 && mouse.Escritas == 0,
                 "login • atividade retoma o perfil e a bateria na bandeja sem gravar nem abrir a janela");
+            check(bandeja.Last() == "Receptor USB • 82% • Sem recarga" &&
+                !bandeja.Any(s => s.Contains("Confirmar USB") || s.Contains("Carga indisponível")),
+                "login • ao acordar, a bandeja passa das leituras ao percentual sem alertas indevidos");
             janela.Show();
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 82) && consultas == 1,
                 "login • primeira abertura mostra a bateria após iniciar minimizado");
@@ -232,7 +256,8 @@ static partial class TestesConexao
             check(!Ativo() && !modal.IsVisible, "login • pausar continua valendo durante esta conexão");
             sessao.Confirmar(MonitorUsb.Chave(radio), false);
             Atualizar();
-            check(sessao.Monitor.Ativo == null && !Ativo(), "login • respeita revogação manual");
+            check(sessao.Monitor.Ativo == null && !Ativo() && bandeja.Last() == "Confirmar USB",
+                "login • respeita revogação manual");
             radio = radio with { Instancia = 15 };
             aparelhos = [radio];
             Atualizar();
