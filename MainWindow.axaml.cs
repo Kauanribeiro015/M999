@@ -27,6 +27,7 @@ public partial class MainWindow : Window
         bool versoes = Root.Classes.Contains("versions");
         if (versoes) EndDialog();
         Root.Classes.Set("extended", !LinuxTools);
+        AtualizarRevisaoBotoes();
         if (versoes) ShowVersions();
         StateSaved?.Invoke();
     }
@@ -311,7 +312,11 @@ public partial class MainWindow : Window
             var layer = Pair(stem + (tab == i ? "_down" : "_normal"), tab == i ? null : stem + "_hot");
             var text = Label(names[i], 13);
             text.Margin = new Thickness(44, 0, 0, 0);
-            text.Foreground = tab == i ? Brushes.White : Brush.Parse("#DADADA");
+            if (tab != i)
+            {
+                text.ClearValue(TextBlock.ForegroundProperty);
+                text.Classes.Add("inactiveTab");
+            }
             layer.Children.Add(text);
             var nav = Art(names[i], layer, () =>
             {

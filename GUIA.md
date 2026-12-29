@@ -66,11 +66,11 @@ Com **Ativar gravação ao conectar** configurado, conecte o cabo de dados do M9
 
 Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para mudar o valor, digite o número e pressione **Enter** ou solte a barra. A bolinha habilita ou desabilita o nível. O painel **F8 → No mouse** mostra o DPI e a taxa USB da última leitura confirmada durante a gravação automática.
 
-**Troca de perfil.** Com a gravação automática ativa, selecione um perfil na lista superior esquerda ou no menu da bandeja. O M999 recebe as diferenças de DPI, níveis habilitados, taxa USB, desempenho e botões compatíveis. A escolha dispensa o F8 e o botão **Aplicar no mouse**. Use **F8 → No mouse** para conferir o que o dispositivo confirmou.
+**Troca de perfil.** Com a gravação automática ativa, selecione um perfil na lista superior esquerda. O M999 recebe as diferenças de DPI, níveis habilitados, taxa USB, desempenho e botões compatíveis. A troca pela lista dispensa o F8 e o botão **Aplicar no mouse**. Use **F8 → No mouse** para conferir o resultado. Enquanto o F8 estiver ativo, o menu da bandeja também oferece **Perfis**.
 
 O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Iniciar, reconectar, criar, importar, restaurar ou excluir um perfil não envia o perfil inteiro. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
 
-A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. Use [Revisar botões](#revisar-botões-ao-trocar-de-perfil) para conferir as diferenças.
+A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. Use [F8 → Revisar botões](#revisar-botões-ao-trocar-de-perfil) para conferir as diferenças.
 
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
@@ -89,15 +89,15 @@ Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e 
 
 Imagine dois perfis com a macro Movimento em **Voltar**. No primeiro, o movimento de volta ocorre após 480 ms. No segundo, após 960 ms. Mesmo que o nome e o número da macro coincidam, o M999 só devolve o vínculo com o botão. Os intervalos anteriores vêm da última cópia salva neste computador.
 
-1. Selecione o perfil pela janela ou pela bandeja. Durante a gravação, o menu **Perfis** mostra **…**. Se algum botão mantiver a atribuição anterior, o menu mostra **⚠**. Passe o ponteiro sobre o ícone para ver os nomes dos botões.
-2. Clique em **Revisar botões** na [lateral da janela](Previews/M999-Perfil-Parcial.png) ou na bandeja. Confira o DPI, a taxa USB e as funções nas colunas **No mouse** e **No perfil**. Passe o ponteiro sobre as esperas para ver as primeiras ações.
+1. Selecione o perfil pela [lista da janela](Previews/M999-Perfil-Parcial.png). Pressione **F8** para conferir as ferramentas do Linux. O menu **Perfis** da bandeja mostra **…** durante a gravação e **⚠** se algum botão mantiver a atribuição anterior.
+2. Se houver funções preservadas, clique em **Revisar botões** na [lateral com F8 ativo](Previews/M999-Perfil-F8.png) ou na bandeja. Confira o DPI, a taxa USB e as funções nas colunas **No mouse** e **No perfil**. Passe o ponteiro sobre as esperas para ver as primeiras ações.
 3. Para sair sem mudar esses botões, escolha **Manter como está**. Os ajustes já aplicados continuam valendo. A revisão permanece disponível na sessão.
 4. Se houver uma macro vinculada, reconheça a cópia apenas se souber que ela corresponde ao mouse. Sem uma cópia compatível, a substituição fica bloqueada. Uma função marcada como **Somente local** continua no perfil do computador.
 5. Leia o aviso antes de autorizar. **Aplicar no mouse** pode substituir macros inativas quando é preciso gravar uma nova sequência. Se o perfil coincidir com a cópia, **Usar cópia** apenas confere os ajustes e vínculos. A permissão para edições posteriores termina ao trocar de perfil, pausar ou desconectar.
 
 ![Comparação de intervalos de Voltar no teste automatizado da Preview 6](Previews/M999-Revisar-Botoes.png)
 
-Essa captura usa um receptor simulado. Os eventos de uma macro gravada só podem ser confirmados no aparelho executando a sequência.
+Ao fechar o painel, pressione **F8** outra vez para esconder as ferramentas. A gravação automática continua ativa. A captura usa um receptor simulado. Os eventos de uma macro gravada só podem ser confirmados no aparelho executando a sequência.
 
 ## Interface do M999
 
@@ -107,7 +107,7 @@ A interface reproduz as quatro abas e os menus observados diretamente no Redrago
 - **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
 - Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique novamente no lápis. **Esc** cancela a edição. Abra a lista e use o botão esquerdo ou **Enter** para trocar de perfil. O clique direito não aplica uma escolha.
-- No menu da bandeja do KDE, **Sobre** mostra a versão do M999 para Linux. A engrenagem mostra também a revisão USB quando ela está disponível. A revisão USB não identifica a versão do firmware.
+- Clique no ícone da bandeja do KDE para restaurar a janela. O menu padrão oferece **Configurações**, **Sobre** e **Sair**. Em **Configurações**, a revisão USB aparece quando disponível. Ela não identifica a versão do firmware.
 
 | Aba | O que conferir |
 | --- | --- |

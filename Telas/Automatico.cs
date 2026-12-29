@@ -461,9 +461,6 @@ public partial class MainWindow
                 throw new IOException(T("Settings changed. Read the mouse again.", "Os ajustes mudaram. Leia o mouse de novo."));
             perfilLido = new(leitura.Alvo, conferido, DateTime.Now);
             fila.Concluir(pedido, conferido);
-            if (revisao != null)
-                Toast(soConferir ? T("Local copy accepted. No write needed.", "Cópia reconhecida. Nenhuma gravação necessária.")
-                    : T("Button assignments verified.", "Atribuições dos botões conferidas no mouse."));
         }
         catch (InvalidDataException e) when (!iniciou)
         {

@@ -32,6 +32,8 @@
     </Style>
     <Style Selector="Button.art Image.hover"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button.art:pointerover Image.hover"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="TextBlock.inactiveTab"><Setter Property="Foreground" Value="#CACACA"/></Style>
+    <Style Selector="Button.art:pointerover TextBlock.inactiveTab"><Setter Property="Foreground" Value="White"/></Style>
     <Style Selector="Button.art:focus-visible"><Setter Property="Opacity" Value="0.76"/></Style>
     <Style Selector="TextBox">
       <Setter Property="FontSize" Value="13.5"/>

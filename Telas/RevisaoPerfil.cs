@@ -19,7 +19,7 @@ public partial class MainWindow
     {
         if (revisaoBotoes != null)
         {
-            revisaoBotoes.IsVisible = BotoesPendentes != 0;
+            revisaoBotoes.IsVisible = LinuxTools && BotoesPendentes != 0;
             if (revisaoBotoes.IsVisible)
             {
                 ((TextBlock)revisaoBotoes.Content!).Text = TituloRevisao;
@@ -32,12 +32,12 @@ public partial class MainWindow
         var estado = (BotoesPendentes, AplicandoEdicoes);
         if (ultimaRevisao == estado) return;
         ultimaRevisao = estado;
-        StateSaved?.Invoke();
+        if (LinuxTools) StateSaved?.Invoke();
     }
 
     internal void RevisarBotoes()
     {
-        if (BotoesPendentes == 0 || automatico is not { } fila || perfilLido is not { } leitura ||
+        if (!LinuxTools || BotoesPendentes == 0 || automatico is not { } fila || perfilLido is not { } leitura ||
             ocupadoPerfil || Modal.IsVisible || Choices.IsVisible || diagnostico != null || recording) return;
 
         RevisaoMacros? revisao = null;

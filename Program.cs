@@ -218,19 +218,28 @@ public class App : Application
             root.Items.Add(item);
         }
 
-        Command(menu, T("Open M999", "Abrir M999"), mostrar);
-        menu.Items.Add(new NativeMenuItem(window.EstadoBandeja) { IsEnabled = false });
-        if (window.BotoesPendentes != 0)
-            Command(menu, window.TituloRevisao, () =>
-            {
-                mostrar();
-                window.RevisarBotoes();
-            });
-        var profiles = new NativeMenu();
-        string marca = window.AplicandoEdicoes ? "…  " : window.BotoesPendentes != 0 ? "⚠  " : "✓  ";
-        foreach (var p in d.Profiles)
-            Command(profiles, (p == d.Selected ? marca : "") + p.Name, () => window.ProfileAt(d.Profiles.IndexOf(p)));
-        menu.Items.Add(new NativeMenuItem(T("Profiles", "Perfis")) { Menu = profiles });
+        // Skin/menu.xml do M999 contém Settings, About e Exit. O clique no
+        // ícone continua restaurando a janela. Os atalhos do KDE ficam no F8.
+        if (window.LinuxTools)
+        {
+            Command(menu, T("Open M999", "Abrir M999"), mostrar);
+            menu.Items.Add(new NativeMenuItem(window.EstadoBandeja) { IsEnabled = false });
+            if (window.BotoesPendentes != 0)
+                Command(menu, window.TituloRevisao, () =>
+                {
+                    if (!window.LinuxTools) return;
+                    mostrar();
+                    window.RevisarBotoes();
+                });
+            var profiles = new NativeMenu();
+            string marca = window.AplicandoEdicoes ? "…  " : window.BotoesPendentes != 0 ? "⚠  " : "✓  ";
+            foreach (var p in d.Profiles)
+                Command(profiles, (p == d.Selected ? marca : "") + p.Name, () =>
+                {
+                    if (window.LinuxTools) window.ProfileAt(d.Profiles.IndexOf(p));
+                });
+            menu.Items.Add(new NativeMenuItem(T("Profiles", "Perfis")) { Menu = profiles });
+        }
         Command(menu, T("Settings", "Configurações"), () =>
         {
             mostrar();
@@ -242,12 +251,15 @@ public class App : Application
             window.ShowAbout();
         });
         if (window.LinuxTools)
+        {
             Command(menu, T("USB diagnostics", "Diagnóstico USB"), () =>
             {
+                if (!window.LinuxTools) return;
                 mostrar();
                 window.AbrirDiagnostico();
             });
-        menu.Items.Add(new NativeMenuItemSeparator());
+            menu.Items.Add(new NativeMenuItemSeparator());
+        }
         Command(menu, T("Exit", "Sair"), () => window.Close());
         return menu;
     }

@@ -106,6 +106,9 @@ static partial class TestesConexao
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && abas.IsVisible && corpo.IsVisible) &&
                 sessao.Monitor.Ativo == null && envios == 0 && !NoTopo("97%"),
                 "tela principal abre com as abas e sem inventar bateria nem confirmar o receptor");
+            var opcoes = App.MenuBandeja(tela, () => tela.Show()).Items;
+            check(opcoes.Count == 3 && opcoes.OfType<NativeMenuItem>().Select(item => item.Header)
+                .SequenceEqual(["Settings", "About", "Exit"]), "menu padrão segue a ordem e os textos do M999 em inglês");
             Captura(tela, fotos, "M999-Principal");
             var original = corpo.Children.Single();
             Clicar(tela, 594, 87);

@@ -33,7 +33,7 @@ public partial class MainWindow
         {
             string hora = Data.Real && Usb.Ativo is { NivelPendente: false, BateriaHid: { } carga }
                 ? $" • {carga.Hora.ToLocalTime():HH:mm:ss}" : "";
-            string pendentes = BotoesPendentes == 0 ? "" :
+            string pendentes = !LinuxTools || BotoesPendentes == 0 ? "" :
                 T(" • Unchanged buttons • ", " • Botões preservados • ") + NomesPendentes;
             return $"M999 • {EstadoBandeja}{hora} • {Data.Selected.Name}{pendentes}";
         }

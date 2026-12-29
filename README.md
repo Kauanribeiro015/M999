@@ -12,7 +12,7 @@
 
 **Vai continuar em outro PC ou em outra conta?** [Comece aqui](CONTINUAR.md#retomar-em-outro-pc-ou-em-outra-conta) · [Preview 6 e próximos passos](CONTINUAR.md#proposta-para-a-preview-6) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
 
-Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Na bandeja do KDE, troque de perfil e acompanhe a bateria com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
+Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Troque de perfil na lista da janela e acompanhe a bateria na bandeja do KDE com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
 
 [![Aba Botões com o botão lateral destacado e a macro Movimento configurada para duas repetições](Previews/M999-Voltar.png)](GUIA.md#funções-dos-botões)
 
@@ -27,7 +27,7 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 
 O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para Windows é a referência de aparência e funcionamento. O uso diário dispensa o executável original.
 
-**Novo na Preview 6.** Se o DPI mudar e algum botão conservar a função anterior, [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) aparece na janela e na bandeja. Compare os intervalos da última cópia local com os do perfil escolhido antes de autorizar uma macro. Esse fluxo [passou nos testes com conexões simuladas](docs/VALIDACAO-PREVIEW-6.md) e ainda aguarda validação no mouse físico.
+**Preview 6.** A [janela principal](Previews/M999-Perfil-Parcial.png) mantém as quatro abas do original. O menu da bandeja traz **Configurações**, **Sobre** e **Sair**. A tecla **F8** mostra ou oculta as ferramentas do Linux. [Veja o que foi conferido no instalador da Redragon](docs/VALIDACAO-PREVIEW-6.md).
 
 - **Botões** mantém a seleção em vermelho enquanto você escolhe a função. O disquete salva a atribuição. Com a gravação de ajustes ativa, você pode [autorizar o primeiro envio de uma macro](GUIA.md#salvar-e-editar-macros) nessa mesma tela.
 - **Macros** permite criar e renomear sequências na própria aba. Clique em **REC** para acompanhar as teclas na tabela e em **STOP** para inserir. **Esc** descarta a gravação em andamento.
@@ -35,7 +35,7 @@ O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para 
 
 ## Uso diário
 
-- **Perfis no mouse.** Com a gravação automática ativa, selecionar um perfil na janela ou na bandeja aplica os ajustes compatíveis. Ao abrir ou reconectar, o app começa lendo o mouse.
+- **Perfis no mouse.** Com a gravação automática ativa, escolher um perfil na lista aplica os ajustes compatíveis. O menu de perfis na bandeja e a [revisão de macros protegidas](GUIA.md#revisar-botões-ao-trocar-de-perfil) ficam no **F8**. Ao abrir ou reconectar, o app começa lendo o mouse.
 - **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
 - **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se aparecer **Carga indisponível** após ligar o PC, mova o mouse e encaixe-o na base. O sinal de recarga pode chegar antes do percentual. O aplicativo [confere o nível automaticamente](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
 - **Pausas corrigidas.** A macro de exemplo agora espera cerca de 480 ms antes de voltar e 100 ms para começar a próxima repetição. A correção preserva as sequências salvas no computador.

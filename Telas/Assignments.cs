@@ -132,18 +132,20 @@ public partial class MainWindow
         void Atualizar(bool valido = true)
         {
             StopPreview();
-            status.Classes.Remove("linux");
             testar.IsEnabled = valido && value.Value.Length != 0 && value.Type != Mode.Preserved;
             salvar.IsEnabled = testar.IsEnabled && (value != salvo || OferecerEnvio());
+            bool protegida = testar.IsEnabled && value.Type == Mode.Macro &&
+                automatico is { Leitura.TemMacros: true, Banco: null };
+            status.Classes.Set("linux", protegida);
             status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
                 : !testar.IsEnabled ? ""
-                : value.Type == Mode.Macro && automatico is { Leitura.TemMacros: true, Banco: null }
-                    ? T("Protected macros • F8", "Macros protegidas • F8")
+                : protegida ? T("Protected macros", "Macros protegidas")
                 : value.Type == Mode.Macro ? ""
                 : value.Type == Mode.SystemKey ? T("System power control", "Controle de energia")
                 : value.Type == Mode.Fire && value.Interval < 10 ? T("Will save as 10 ms", "Será salvo como 10 ms")
                 : !ComandosMouse.Suporta(value) ? T("Local profile only", "Apenas no perfil local") : "";
-            ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
+            ToolTip.SetTip(salvar, protegida ? T("Save to profile", "Salvar no perfil") :
+                status.Text.Length > 0 ? status.Text :
                 OferecerEnvio() ? T("Save to the profile or mouse", "Salvar no perfil ou no mouse") :
                 automatico != null ? T("Save to mouse", "Gravar no mouse") : T("Save locally", "Salvar no perfil"));
         }

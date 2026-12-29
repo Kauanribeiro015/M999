@@ -28,9 +28,9 @@ O objetivo é reproduzir no Linux o uso do aplicativo da Redragon. A troca de ar
 
 | Prioridade | Situação atual | Próxima verificação |
 | --- | --- | --- |
-| 1. Perfis com macros | [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) mostra os botões preservados na janela e na bandeja. O teste em memória compara 480 e 960 ms para Voltar, com o mesmo nome e índice de macro, no cabo e em 2,4 GHz. | Validar o menu real do KDE e medir os intervalos no M999. Confirmar o retorno às funções originais e aos 213 bytes iniciais. |
+| 1. Perfis com macros | A janela mantém a lateral do original. [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) fica somente no F8. O teste em memória compara 480 e 960 ms para Voltar, com o mesmo nome e índice de macro, no cabo e em 2,4 GHz. | Medir os intervalos no M999. Confirmar o retorno às funções originais e aos 213 bytes iniciais. Para testar a seleção pela bandeja, habilitar o F8 antes de minimizar. |
 | 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
-| 3. Interface | As quatro abas, menus e diálogos foram revisados com as referências disponíveis. | Comparar lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
+| 3. Interface | As quatro abas, a lateral e o menu da bandeja foram conferidos com os arquivos de interface do instalador original. [Conferência da Preview 6](docs/VALIDACAO-PREVIEW-6.md). | Comparar a execução lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
 | 4. Instalação e versões | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Avaliar como simplificar o primeiro acesso ao USB. Conferir o comportamento da tela de atualizações no M999 original antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
 Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes](Tests/TrocaMacros.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
@@ -76,7 +76,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A [primeira rodada da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **970 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+A [revisão da interface da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **995 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
@@ -94,7 +94,7 @@ Na primeira abertura, a engrenagem permite mudar de inglês para português. Sig
 | [Macros](Previews/M999-Macro-Editor.png) | REC mostra as ações em andamento, STOP insere a sequência e Esc descarta a gravação. Nomes novos ou editados têm até dez caracteres. Preserve nomes antigos ao carregar. |
 | [Outros ajustes](Previews/M999-Niveis.png) | Cinco níveis de DPI. O círculo indica a disponibilidade e o quadrado identifica o nível ativo. As opções de frequência são 1.000, 500, 250 e 125 Hz. |
 | [Desempenho](Previews/M999-Desempenho.png) | Quatro tempos de suspensão, debounce de 6, 8 ou 12 ms e três modos de luz da base. |
-| [Configurações](Previews/06-Configuracoes.png) e bandeja | Verificar idioma, revisão USB, versão do programa, Sobre, perfil selecionado e indicação de bateria com a janela oculta. O clique direito na lista de perfis não deve trocar o perfil ativo. |
+| [Configurações](Previews/06-Configuracoes.png) e bandeja | Preservar o menu padrão Configurações, Sobre e Sair. A dica do ícone mostra a bateria. O F8 libera os atalhos do KDE. O clique direito na lista de perfis não deve trocar o perfil ativo. |
 
 As [imagens de referência](Previews/) incluem estados diferentes dos gerados por uma execução automática. Compare a mesma aba, o mesmo perfil, o idioma e o estado de F8 antes de substituir uma captura. A troca com macros gera [a janela com pendência](Previews/M999-Perfil-Parcial.png) e [a comparação de intervalos](Previews/M999-Revisar-Botoes.png) com dados simulados.
 
@@ -123,7 +123,7 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 
 ## Decisões que evitam regressões
 
-- **Interface.** Preserve as quatro abas na ordem Botões, Macros, Outros ajustes e Desempenho. As ferramentas específicas do Linux aparecem com **F8**. Ocultá-las mantém a aba, o rascunho e a gravação automática. **F7** pede uma leitura manual de bateria.
+- **Interface.** Preserve as quatro abas na ordem Botões, Macros, Outros ajustes e Desempenho. A tela normal segue o aplicativo original para Windows, inclusive quando um botão permanece protegido. Os controles extras, a revisão de botões e os atalhos adicionais da bandeja ficam somente no **F8**. Ocultá-los mantém a aba, o rascunho e a gravação automática. **F7** pede uma leitura manual de bateria.
 - **Perfil.** Na sessão automática, a escolha explícita pela janela ou pela bandeja aplica ajustes e botões compatíveis. Abrir, reconectar, criar ou importar um perfil não envia o perfil inteiro. Respeite a pausa e descarte edições pendentes do perfil anterior. Veja [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse).
 - **Macros.** Mantenha a confirmação específica para envio e os limites por perfil e conexão. Os 213 bytes verificáveis cobrem ajustes e botões. O banco de eventos é separado. Gravar nele pode substituir macros inativas impossíveis de recuperar. Preserve a cópia local e a validação dos vínculos.
 - **Bateria.** Mostre o valor válido enviado pela conexão atual e a hora da resposta. Evite compensar artificialmente diferenças de percentual entre receptor e cabo. Preserve o repouso sem consultas repetidas fora da base. Veja [a correção e as evidências](docs/VALIDACAO-PREVIEW-5.md#bateria-na-base).

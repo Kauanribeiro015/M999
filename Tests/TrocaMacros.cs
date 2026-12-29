@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using M999;
 
@@ -99,15 +101,36 @@ static partial class TestesConexao
             Clicar(janela, (int)ponto.X, (int)ponto.Y);
         }
         bool Acabou() => !modal.IsVisible && Obter("AutoMouse").IsEnabled && !sessao.Ocupada;
-        bool SemPendencias() => Acabou() && !Obter("ReviewBindings").IsVisible &&
+        bool SemPendencias() => Acabou() && janela.BotoesPendentes == 0 && !Obter("ReviewBindings").IsVisible &&
             !menu.Items.OfType<NativeMenuItem>().Any(i => i.Header?.StartsWith("Revisar") == true);
+        bool MenuOriginal() => menu.Items.Count == 3 &&
+            menu.Items.OfType<NativeMenuItem>().Select(i => i.Header).SequenceEqual(["Configurações", "Sobre", "Sair"]);
+        bool LayoutOriginal() => !janela.LinuxTools && MenuOriginal() && !Obter("ReviewBindings").IsEffectivelyVisible &&
+            !janela.DicaBandeja.Contains("Voltar") && janela.DicaBandeja.Contains("83%") &&
+            !janela.FindControl<Border>("Notice")!.IsVisible && !modal.IsVisible;
         bool Intervalo(int ms) => BitConverter.ToUInt16(mouse.Banco, 22) == ms && mouse.Botoes[9] == 0x71;
         bool Texto(string texto) => modal.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == texto);
+        Color CorAba(int i) => ((ISolidColorBrush)Obter("Tab" + i).GetVisualDescendants()
+            .OfType<TextBlock>().Single().Foreground!).Color;
         janela.Show();
         try
         {
             check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 83) && mouse.Escritas == 0,
                 "troca de macros • iniciar só lê");
+            check(LayoutOriginal(), "a bandeja padrão reproduz as três ações de Skin/menu.xml");
+            janela.MouseMove(new Point(70, 210));
+            Flush();
+            var cinza = Color.Parse("#CACACA");
+            check(CorAba(0) == Colors.White && CorAba(1) == Colors.White && CorAba(2) == cinza && CorAba(3) == cinza,
+                "a aba selecionada e a sob o ponteiro ficam brancas como em Skin/main.xml");
+            janela.MouseMove(new Point(800, 425));
+            Flush();
+            check(CorAba(1) == cinza && CorAba(0) == Colors.White, "o texto volta ao cinza ao sair da aba");
+            Acionar(Item(menu, "Configurações"));
+            check(Texto("Software/Hardware") && !Texto("Idioma e conexão"),
+                "Configurações abre a mesma engrenagem do M999 com F8 oculto");
+            Clicar(janela, 945, 86);
+            F8(janela);
             janela.Hide();
             Selecionar("Trabalho");
             check(Marcado("…  Trabalho"), "a bandeja indica o envio pendente enquanto o app aguarda a última escolha");
@@ -127,15 +150,39 @@ static partial class TestesConexao
             Tocar("ApplyBindings");
             check(Esperar(() => Intervalo(480) && SemPendencias()) && !janela.DicaBandeja.Contains("Voltar"),
                 "macros • 480 ms e vínculo conferido. O aviso sai da janela e da bandeja");
+            F8(janela);
+            check(LayoutOriginal(), "ocultar as ferramentas também remove os atalhos do menu e a confirmação");
             mouse.Comandos.Clear();
             EscolherAjuste(janela, 156, 109, 1);
-            check(!janela.FindControl<Border>("Notice")!.IsVisible,
-                "a mensagem de sucesso do perfil anterior some ao trocar de perfil");
-            check(Esperar(() => Obter("ReviewBindings").IsVisible && Acabou()) && mouse.Dados[12] == 2 &&
+            check(LayoutOriginal(), "a lateral e a bandeja permanecem limpas durante a troca");
+            check(Esperar(() => janela.BotoesPendentes == 16 && Acabou()) && mouse.Dados[12] == 2 &&
                 Intervalo(480) && !mouse.Comandos.Contains(0x15), "a lista troca o DPI, sem herdar permissão");
-            check(Marcado("⚠  Jogo") && !janela.LinuxTools,
-                "a bandeja sinaliza o perfil parcial com F8 oculto");
+            janela.RevisarBotoes();
+            check(LayoutOriginal(), "mesmo com macro pendente, não aparecem botão, modal, faixa nem aviso na bandeja");
             if (!cabo) Captura(janela, fotos, "M999-Perfil-Parcial");
+            foreach (int aba in new[] { 1, 2, 3, 0 })
+            {
+                Tocar("Tab" + aba);
+                check(LayoutOriginal() && janela.BotoesPendentes == 16, $"aba {aba + 1} mantém as ferramentas ocultas");
+            }
+            Clicar(janela, 690, 227);
+            bool ProtecaoVisivel() => janela.GetVisualDescendants().OfType<TextBlock>().Any(t =>
+                t.IsEffectivelyVisible && t.Text?.StartsWith("Macros protegidas") == true);
+            check(janela.SelectedKey == 4 && !ProtecaoVisivel(), "selecionar Voltar abre a edição sem mensagens do Linux");
+            var antesF8 = mouse.Escritas;
+            F8(janela);
+            check(Obter("ReviewBindings").IsEffectivelyVisible && Marcado("⚠  Jogo") &&
+                janela.DicaBandeja.Contains("Voltar") && ProtecaoVisivel(),
+                "só o F8 mostra a proteção da macro, o botão preservado e o menu estendido");
+            var revisar = Item(menu, "Revisar botões (1)");
+            var escolher = Item(Item(menu, "Perfis").Menu!, "Trabalho");
+            F8(janela);
+            Acionar(revisar);
+            Acionar(escolher);
+            check(LayoutOriginal() && !ProtecaoVisivel() && loja.Data.Selected == b && janela.BotoesPendentes == 16 &&
+                mouse.Escritas == antesF8, "itens antigos da bandeja ficam inativos após ocultar o F8");
+            F8(janela);
+            if (!cabo) Captura(janela, fotos, "M999-Perfil-F8");
             Tocar("ReviewBindings");
             check(Texto("Cópia • 100 / 480 ms") && Texto("Esperas • 100 / 960 ms"),
                 "as esperas da cópia local e do novo perfil são identificadas separadamente");

@@ -134,8 +134,8 @@ Antes de desconectar, aguarde o fim de Gravando e conferindo…
 Para interromper o envio, clique em Pausar.
 
 Com a gravação automática ativa, escolha um perfil na lista do canto
-superior esquerdo ou pelo menu da bandeja. Após uma pausa de 650 ms,
-o app aplica o DPI, a taxa USB, o desempenho e os botões compatíveis.
+superior esquerdo. Após uma pausa de 650 ms, o app aplica o DPI,
+a taxa USB, o desempenho e os botões compatíveis.
 F8 mostra os valores confirmados em No mouse. Criar ou importar um
 perfil não envia seus dados. Para aplicar, selecione-o na lista.
 
@@ -147,10 +147,15 @@ Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
 Ao conectar outro receptor, o app descarta os envios pendentes.
 As macros já gravadas no aparelho continuam vinculadas sem abrir o app.
 
-REVISAR BOTÕES NA PREVIEW 6
+BANDEJA E FERRAMENTAS DO F8
 
-Se um botão mantiver a função anterior, abra Revisar botões pela lateral
-da janela ou pelo ícone da bandeja. Confira o que ficou no mouse e o
+Clique no ícone da bandeja para abrir a janela. O menu padrão oferece
+Configurações, Sobre e Sair. Passe o ponteiro pelo ícone para conferir
+a bateria. Pressione F8 na janela para mostrar o menu extra de perfis
+e as ferramentas do Linux. Pressione de novo para ocultá-los.
+
+Se um botão mantiver a função anterior, use F8 e abra Revisar botões
+na lateral ou na bandeja. Confira o que ficou no mouse e o
 que o perfil propõe. Manter como está fecha a revisão sem alterar os
 botões. O DPI e os outros ajustes já aplicados continuam valendo.
 
