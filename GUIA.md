@@ -70,7 +70,9 @@ Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para m
 
 O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Iniciar, reconectar, criar, importar, restaurar ou excluir um perfil não envia o perfil inteiro. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
 
-A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. Use [F8 → Revisar botões](#revisar-botões-ao-trocar-de-perfil) para conferir as diferenças.
+**Macros já autorizadas.** Autorize a macro em cada perfil uma vez por sessão. Em seguida, basta alternar pela lista com o F8 oculto. O app reaplica os botões e as sequências aprovadas para o perfil escolhido. O menu **Perfis** da bandeja usa a mesma regra. Se não houver autorização válida, o mouse mantém a função anterior até a [revisão dos botões](#revisar-botões-ao-trocar-de-perfil).
+
+A aprovação fica na memória da sessão de gravação automática e vale apenas para o perfil original. Um perfil importado ou duplicado começa sem aprovação. O app confere os botões, o modo de repetição, a contagem e os passos, inclusive as esperas. Uma mudança de DPI por si só preserva a aprovação. Pausar, reler o perfil manualmente, mudar de conexão ou fechar o app encerra as permissões.
 
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
@@ -93,7 +95,8 @@ Imagine dois perfis com a macro Movimento em **Voltar**. No primeiro, o moviment
 2. Se houver funções preservadas, clique em **Revisar botões** na [lateral com F8 ativo](Previews/M999-Perfil-F8.png) ou na bandeja. Confira o DPI, a taxa USB e as funções nas colunas **No mouse** e **No perfil**. Passe o ponteiro sobre as esperas para ver as primeiras ações.
 3. Para sair sem mudar esses botões, escolha **Manter como está**. Os ajustes já aplicados continuam valendo. A revisão permanece disponível na sessão.
 4. Se houver uma macro vinculada, reconheça a cópia apenas se souber que ela corresponde ao mouse. Sem uma cópia compatível, a substituição fica bloqueada. Uma função marcada como **Somente local** continua no perfil do computador.
-5. Leia o aviso antes de autorizar. **Aplicar no mouse** pode substituir macros inativas quando é preciso gravar uma nova sequência. Se o perfil coincidir com a cópia, **Usar cópia** apenas confere os ajustes e vínculos. A permissão para edições posteriores termina ao trocar de perfil, pausar ou desconectar.
+5. Leia o aviso antes de autorizar. **Aplicar no mouse** pode substituir macros inativas quando é preciso gravar uma nova sequência. Se o perfil coincidir com a cópia, **Usar cópia** apenas confere os ajustes e vínculos.
+6. Com os dois perfis aprovados, oculte o F8 e selecione o primeiro perfil para voltar a 480 ms. Selecione o segundo para usar 960 ms. Se a última cópia local sumir ou divergir, o app mantém os vínculos protegidos.
 
 ![Comparação de intervalos de Voltar no teste automatizado da Preview 6](Previews/M999-Revisar-Botoes.png)
 
@@ -269,7 +272,7 @@ No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de m
 - **Exemplo** — Na aba **Macros**, importe [Movimento-M999.json](Exemplos/Movimento-M999.json) ou crie uma sequência com **+**. O exemplo move 80 unidades à direita e de volta com uma pausa de 480 ms. Confira as ações antes de atribuí-las.
 - **Intervalos** — No editor e na execução local, a espera vem antes da ação. O M999 aguarda depois de cada evento. No envio, o app usa a espera da ação seguinte e reserva a primeira para a transição entre ciclos. No exemplo, a repetição começa 100 ms após a volta. A espera inicial antes do primeiro movimento só é garantida na execução local. Os arquivos JSON e `.mac` mantêm os tempos do editor.
 - **Envio automático** — Em **Botões**, escolha o botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Se a gravação de ajustes estiver ativa, ainda sem autorização de macros e sem vínculos de macro no mouse, você poderá escolher **Somente no perfil** ou autorizar **Salvar no mouse**. É possível voltar ao disquete depois de salvar só no perfil.
-- **Autorização das macros** — Marcar a caixa habilita o botão de envio. Só confirme se puder substituir macros inativas, cujos eventos anteriores o M999 não consegue ler. A autorização inclui futuras edições de macros atribuídas até pausar, desconectar, trocar de perfil ou encerrar a sessão. Sequências sem atribuição ficam no computador. Se o mouse já tiver vínculos protegidos, confira a cópia anterior pelo **F8**.
+- **Autorização das macros** — Marcar a caixa habilita o botão de envio. Só confirme se puder substituir macros inativas, cujos eventos anteriores o M999 não consegue ler. A autorização inclui futuras edições das macros atribuídas no perfil ativo. Ao voltar ao perfil na mesma sessão, o app usa a última versão conferida. Edições ainda na fila não recebem aprovação. Sequências sem atribuição ficam no computador. Se o mouse já tiver vínculos protegidos, confira a cópia anterior pelo **F8**.
 
 ![Escolha entre o perfil local e o mouse em uma sessão simulada](Previews/M999-Salvar-Macro.png)
 

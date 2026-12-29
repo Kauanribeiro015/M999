@@ -222,8 +222,8 @@ public partial class MainWindow
         Put(painel, $"M999 Ultra    •    {modo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
         Put(painel, T("After the initial read, editing or selecting a profile updates the mouse.",
             "Após a leitura inicial, editar ou selecionar um perfil atualiza o mouse."), 24, 86, 593, 24);
-        Put(painel, T("Macro permission ends when you switch profiles or disconnect.",
-            "A autorização de macros termina ao trocar de perfil ou desconectar."), 24, 110, 593, 24);
+        Put(painel, T("Approved macros follow their profiles until you pause or disconnect.",
+            "Macros autorizadas acompanham o perfil até pausar ou desconectar."), 24, 110, 593, 24);
         bool incluir = false, carga = true;
         var ativar = Btn(T("Read and enable", "Ler e ativar"), () =>
         {
@@ -317,8 +317,8 @@ public partial class MainWindow
             valor => enviar.IsEnabled = valor);
         permitir.Name = "AllowMacro";
         At(painel, permitir, 20, 134, 562, 30);
-        Put(painel, T("Permission ends on profile change, pause or disconnect.",
-            "A autorização termina ao trocar de perfil, pausar ou desconectar."), 26, 166, 552, 26);
+        Put(painel, T("Reuse on profile switch until you pause or disconnect.",
+            "Reaplicar ao voltar ao perfil até pausar ou desconectar."), 26, 166, 552, 26);
     }
 
     void IniciarComLeitura(DispositivoUsb alvo, PerfilMouse dados, bool? incluir)
@@ -407,9 +407,9 @@ public partial class MainWindow
                 PararAutomatico();
                 return;
             }
-            // A fila e a autorização do banco de macros pertencem ao perfil anterior.
+            // Descarte a fila anterior. A nova começa sem permissão para gravar.
             pausaEnvio.Stop();
-            automatico = new(P, leitura.Perfil, false, null);
+            automatico = automatico.TrocarPerfil(P);
             AtualizarAutomatico();
             if (!selecionarPerfil) return;
         }
@@ -444,23 +444,36 @@ public partial class MainWindow
             return;
         }
         bool iniciou = false;
-        try
+        async Task Aplicar(Aplicacao pedido, bool soConferir)
         {
-            var pedido = revisao == null ? fila.Preparar(store.DirectoryPath)
-                : revisao.Pedido with { ConfirmarBanco = revisao.ComMacros };
-            if (pedido == null) return;
             iniciou = enviandoAuto = ocupadoPerfil = true;
             AtualizarAutomatico();
-            // Mesmo se a cópia reconhecida for idêntica, confira se os vínculos
-            // ainda pertencem à leitura usada para montar a revisão.
-            bool soConferir = revisao is { Gravar: false };
             var conferido = await sessao.PerfilAsync(leitura.Alvo, CancellationToken.None,
                 soConferir ? null : pedido, iniciouPelaPorta);
             if (automatico != fila || !observando) return;
             if (soConferir && !conferido.Igual(pedido.Anterior))
                 throw new IOException(T("Settings changed. Read the mouse again.", "Os ajustes mudaram. Leia o mouse de novo."));
+            if (soConferir && pedido.RevalidarCopia is { } copia && !copia.ContinuaSalvo(pedido.Pasta))
+                throw new IOException(T("Macro copy changed. Review again.", "A cópia das macros mudou. Confira de novo."));
             perfilLido = new(leitura.Alvo, conferido, DateTime.Now);
             fila.Concluir(pedido, conferido);
+        }
+        try
+        {
+            if (revisao == null)
+            {
+                bool troca = fila.PerfilCompleto;
+                if (fila.Preparar(store.DirectoryPath) is { } ajustes)
+                    await Aplicar(ajustes, false);
+
+                // Só uma seleção explícita pode retomar o banco autorizado.
+                // Se outra escolha chegou durante a escrita, vale a mais recente.
+                if (!troca || proximoPerfil != null || automatico != fila || fila.Perfil != P || !observando) return;
+                revisao = fila.RetomarMacros(store.DirectoryPath);
+            }
+            // Se a cópia for idêntica, releia os vínculos sem regravar o banco.
+            if (revisao != null)
+                await Aplicar(revisao.Pedido with { ConfirmarBanco = revisao.ComMacros }, !revisao.Gravar);
         }
         catch (InvalidDataException e) when (!iniciou)
         {

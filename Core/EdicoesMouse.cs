@@ -1,7 +1,8 @@
 namespace M999;
 
 internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
-    int? Botoes = null, bool ConfirmarBanco = false, BancoEnviado? BancoAnterior = null);
+    int? Botoes = null, bool ConfirmarBanco = false, BancoEnviado? BancoAnterior = null,
+    BancoEnviado? RevalidarCopia = null);
 
 // O mesmo índice pode apontar para sequências diferentes em dois perfis.
 // A revisão descreve o que será enviado e ainda não autoriza a gravação.
@@ -11,6 +12,27 @@ internal sealed record RevisaoMacros(Aplicacao Pedido, bool Gravar, bool Substit
 // inteiro. Depois disso, cada edição volta a enviar só o controle alterado.
 internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool incluirMacros, BancoEnviado? banco)
 {
+    // Só as filas da mesma sessão compartilham as aprovações. Um perfil
+    // importado ou duplicado é outro objeto, mesmo com nome e ações iguais.
+    sealed class Autorizacoes
+    {
+        internal readonly System.Runtime.CompilerServices.ConditionalWeakTable<Profile, BancoEnviado> Perfis = new();
+        internal BancoEnviado? UltimoEnvio;
+    }
+    Autorizacoes? aprovadas;
+    internal EdicoesMouse TrocarPerfil(Profile proximo)
+    {
+        // O banco vem da última gravação conferida ou de "Usar cópia local"
+        // após autorização explícita. Nunca memorizar uma edição ainda na fila.
+        if (Macros && Banco != null)
+        {
+            aprovadas ??= new();
+            aprovadas.Perfis.AddOrUpdate(Perfil, Banco);
+            aprovadas.UltimoEnvio = Banco;
+        }
+        return new(proximo, Leitura, false, null) { aprovadas = this.aprovadas };
+    }
+
     internal Profile Perfil { get; } = perfil;
     internal PerfilMouse Leitura { get; private set; } = leitura;
     internal BancoEnviado? Banco { get; private set; } = banco;
@@ -32,7 +54,23 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
         return true;
     }
 
-    internal RevisaoMacros? RevisarMacros(string pasta)
+    internal RevisaoMacros? RevisarMacros(string pasta) => RevisarMacros(pasta, Banco);
+
+    internal RevisaoMacros? RetomarMacros(string pasta)
+    {
+        if (Macros || Pendente || Locais == 0 || aprovadas?.UltimoEnvio is not { } ultima ||
+            !aprovadas.Perfis.TryGetValue(Perfil, out var autorizada) ||
+            !autorizada.Autoriza(Perfil, Locais & Leitura.BotoesComMacro) || !ultima.ContinuaSalvo(pasta))
+            return null;
+
+        // A troca usa a mesma validação de todos os vínculos da revisão manual.
+        // Um banco desconhecido ou alterado continua pendente para o usuário.
+        var revisao = RevisarMacros(pasta, Leitura.TemMacros ? ultima : null);
+        if (revisao is not { ComMacros: true }) return null;
+        return revisao with { Pedido = revisao.Pedido with { RevalidarCopia = ultima } };
+    }
+
+    RevisaoMacros? RevisarMacros(string pasta, BancoEnviado? reconhecida)
     {
         if (Pendente || Locais == 0) return null;
         int marcados = 0;
@@ -43,7 +81,7 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
 
         // Nunca desvincular uma macro desconhecida ou enviar outra edição local
         // apenas porque os eventos dos cinco botões dividem o mesmo banco.
-        var copia = Banco ?? BancoEnviado.Buscar(pasta, Leitura);
+        var copia = reconhecida ?? BancoEnviado.Buscar(pasta, Leitura);
         if (Leitura.TemMacros && (copia == null || !copia.MesmosVinculos(Leitura) ||
             (marcados & Leitura.BotoesComMacro) != Leitura.BotoesComMacro))
             throw new InvalidDataException("Macros protegidas. Não há uma cópia reconhecível de todos os vínculos do mouse.");
@@ -150,7 +188,15 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     {
         Leitura = resultado;
         Locais &= ~(pedido.Botoes ?? 0);
-        if (!resultado.TemMacros) Banco = null;
+        if (!resultado.TemMacros)
+        {
+            if (pedido.Anterior.TemMacros && aprovadas != null)
+            {
+                aprovadas.Perfis.Remove(Perfil);
+                if (Banco != null) aprovadas.UltimoEnvio = Banco;
+            }
+            Banco = null;
+        }
         else if (pedido.ConfirmarBanco)
         {
             Banco = BancoEnviado.Criar(resultado, pedido.Destino);

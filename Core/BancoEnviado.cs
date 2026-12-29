@@ -18,6 +18,25 @@ internal sealed class BancoEnviado
         (eventos == null) == (outra.eventos == null) &&
         Store.Export(fonte).AsSpan().SequenceEqual(Store.Export(outra.fonte));
 
+    // Uma mudança de DPI não altera as macros. Confira a cópia com a leitura
+    // usada ao salvá-la e os vínculos atuais separadamente.
+    internal bool ContinuaSalvo(string pasta) =>
+        eventos != null && MesmaCopia(Buscar(pasta, leitura));
+
+    internal bool Autoriza(Profile perfil, int afetados)
+    {
+        if (eventos == null) return false;
+        for (int i = 0; i < 5; i++)
+        {
+            var anterior = fonte.Keys[i];
+            var atual = perfil.Keys[i];
+            // Inclui a função comum que substituiria uma macro do outro perfil.
+            if ((anterior.Type == Mode.Macro || atual.Type == Mode.Macro || (afetados & (1 << i)) != 0)
+                && atual != anterior) return false;
+        }
+        return fonte.Macros.All(m => perfil.Macros.Any(s => s.Name == m.Name && s.Steps.SequenceEqual(m.Steps)));
+    }
+
     BancoEnviado(PerfilMouse mouse, Profile perfil, byte[]? banco)
     {
         leitura = mouse;

@@ -10,8 +10,88 @@ static partial class TestesConexao
     internal static void TestarTrocaMacros(string temp, string fotos, Action<bool, string> check)
     {
         TestarVinculosCompartilhados(Path.Combine(temp, "vinculos"), check);
+        TestarAutorizacoes(Path.Combine(temp, "autorizadas"), check);
         foreach (bool cabo in new[] { false, true })
             TrocarMacros(temp, fotos, (ok, nome) => check(ok, (cabo ? "USB" : "2,4 GHz") + " • " + nome), cabo);
+    }
+
+    static void TestarAutorizacoes(string pasta, Action<bool, string> check)
+    {
+        var mouse = new MouseTeste();
+        var protocolo = new ProtocoloPerfil(mouse.Trocar);
+        var original = protocolo.Ler();
+        var perfil = original.Carregar(new Profile());
+        perfil.Macros.Add(new Sequence { Name = "Mover", Steps = [new("10", Stroke.MoveUp, 230)] });
+        var acao = new Binding(Mode.Macro, "Mover") { Release = ReleaseMode.Counted, Count = 1 };
+        perfil.Keys[4] = acao;
+        var fila = new EdicoesMouse(perfil, original, false, null);
+        check(fila.AutorizarPrimeiraMacro(), "autorização • disquete permite o primeiro envio");
+        fila.Editar(Parte.Botoes, 16);
+        var pedido = fila.Preparar(pasta)!;
+        fila.Concluir(pedido, protocolo.Aplicar(pedido));
+        var outro = Store.Copy(perfil);
+        outro.Name = "Dois";
+        outro.Keys[3] = acao;
+        outro.Macros[0].Steps[0] = new("25", Stroke.MoveDown, 480);
+        EdicoesMouse Selecionar(EdicoesMouse anterior, Profile alvo)
+        {
+            var atual = anterior.TrocarPerfil(alvo);
+            atual.SelecionarPerfil();
+            if (atual.Preparar(pasta) != null) throw new Exception("Alteração sem autorização");
+            return atual;
+        }
+        fila = Selecionar(fila, outro);
+        check(fila.RetomarMacros(pasta) == null, "autorização • mesmo índice e nome não autorizam outro perfil");
+        pedido = fila.RevisarMacros(pasta)!.Pedido with { ConfirmarBanco = true };
+        fila.Concluir(pedido, protocolo.Aplicar(pedido));
+        mouse.Comandos.Clear();
+
+        bool Protegido(Profile p) => Selecionar(fila, p).RetomarMacros(pasta) == null;
+        check(Protegido(Store.Copy(perfil)), "autorização • uma cópia idêntica não recebe permissão");
+        perfil.Macros[0].Steps[0] = new("10", Stroke.MoveUp, 240);
+        check(Protegido(perfil), "autorização • nova pausa não aprovada");
+        perfil.Macros[0].Steps[0] = new("10", Stroke.MoveDown, 230);
+        check(Protegido(perfil), "autorização • mudança de direção invalida a aprovação");
+        perfil.Macros[0].Steps[0] = new("10", Stroke.MoveUp, 230);
+        perfil.Keys[4] = acao with { Count = 2 };
+        check(Protegido(perfil), "autorização • mudança de contagem exige revisão");
+        perfil.Keys[4] = acao with { Release = ReleaseMode.ReleaseStop, Count = 0 };
+        check(Protegido(perfil), "autorização • mudança do modo de repetição exige revisão");
+        perfil.Keys[4] = acao;
+        perfil.Keys[3] = acao;
+        check(Protegido(perfil), "autorização • não adiciona um segundo vínculo");
+        perfil.Keys[3] = new(Mode.Mouse, "MB");
+        check(Protegido(perfil), "autorização • não substitui o vínculo compartilhado por uma ação nova");
+        perfil.Keys[3] = original.Botao(3);
+        var reinicio = new EdicoesMouse(outro, fila.Leitura, false, null);
+        check(Selecionar(reinicio, perfil).RetomarMacros(pasta) == null,
+            "autorização • nova sessão com a mesma cópia volta a exigir aprovação");
+        var reconhecido = new EdicoesMouse(outro, fila.Leitura, true, BancoEnviado.Buscar(pasta, fila.Leitura));
+        var semEnvio = Selecionar(reconhecido, perfil);
+        check(semEnvio.RetomarMacros(pasta) == null && Selecionar(semEnvio, outro).RetomarMacros(pasta) is { Gravar: false },
+            "autorização • cópia aceita na sessão vale só para o perfil reconhecido");
+        var arquivo = Path.Combine(pasta, "macros-enviadas.json");
+        var salvo = File.ReadAllBytes(arquivo);
+        File.Delete(arquivo);
+        check(Protegido(perfil), "autorização • cópia ausente mantém os vínculos");
+        var adulterado = Store.Copy(outro);
+        adulterado.Macros[0].Steps[0] = new("25", Stroke.MoveDown, 999);
+        File.WriteAllBytes(arquivo, Store.ExportarBanco(adulterado));
+        check(Protegido(perfil) && mouse.Escritas == 0, "autorização • cópia divergente não libera o banco");
+        File.WriteAllBytes(arquivo, salvo);
+        var retorno = Selecionar(fila, perfil);
+        var aprovado = retorno.RetomarMacros(pasta)!;
+        check(aprovado is { Gravar: true, ComMacros: true, Pedido.Botoes: 24 },
+            "autorização • retorno ao perfil do disquete inclui todos os vínculos compartilhados");
+        pedido = aprovado.Pedido with { ConfirmarBanco = true };
+        File.Delete(arquivo);
+        bool bloqueou = false;
+        try { protocolo.Aplicar(pedido); } catch (IOException) { bloqueou = true; }
+        check(bloqueou && mouse.Escritas == 0, "autorização • revalida a cópia antes da primeira escrita");
+        File.WriteAllBytes(arquivo, salvo);
+        retorno.Concluir(pedido, protocolo.Aplicar(pedido));
+        check(retorno.Leitura.BotoesComMacro == 16 && retorno.Leitura.Botao(3) == original.Botao(3),
+            "autorização • restaura Avançar e reativa a macro só em Voltar");
     }
 
     static void TestarVinculosCompartilhados(string pasta, Action<bool, string> check)
@@ -198,6 +278,19 @@ static partial class TestesConexao
                 "960 ms • desvincula, substitui os eventos e restaura o vínculo, sem reenviar DPI");
             check(Directory.EnumerateFiles(Path.Combine(loja.DirectoryPath, "antes-de-aplicar", "macros")).Any(),
                 "guarda os eventos antigos da cópia antes de substituir o banco");
+            F8(janela);
+            mouse.Comandos.Clear();
+            EscolherAjuste(janela, 156, 109, 0);
+            check(Esperar(() => Intervalo(480) && SemPendencias()) && LayoutOriginal() && mouse.Dados[12] == 1 &&
+                mouse.Comandos.Count(c => c == 0x15) == 2, "retorno pela lista aplica DPI e 480 ms com F8 oculto");
+            F8(janela);
+            janela.Hide();
+            mouse.Comandos.Clear();
+            Selecionar("Jogo");
+            check(Esperar(() => Intervalo(960) && SemPendencias()) && !janela.IsVisible && mouse.Dados[12] == 2 &&
+                mouse.Comandos.Count(c => c == 0x15) == 2, "retorno pela bandeja aplica 960 ms sem abrir a revisão");
+            janela.Show();
+            Flush();
             b.Macros[0].Steps[1] = b.Macros[0].Steps[1] with { Delay = 720 };
             janela.Save(Parte.Botoes, 16);
             check(Esperar(() => Intervalo(720) && SemPendencias()), "edição posterior respeita a autorização dada");
@@ -214,6 +307,11 @@ static partial class TestesConexao
             Tocar("ApplyBindings");
             check(Esperar(SemPendencias) && Marcado("✓  Outro") && mouse.Comandos.Contains(8) && mouse.Escritas == 0,
                 "cópia idêntica confere a leitura sem regravar");
+            mouse.Comandos.Clear();
+            janela.ProfileAt(1);
+            check(Esperar(() => SemPendencias() && !janela.AplicandoEdicoes && Marcado("✓  Jogo")) &&
+                Intervalo(720) && mouse.Comandos.Contains(8) && mouse.Escritas == 0,
+                "retorno à edição já enviada confere o banco idêntico sem regravar");
             mouse.Comandos.Clear();
             janela.Hide();
             Selecionar("Padrão");
@@ -244,15 +342,27 @@ static partial class TestesConexao
             if (cabo) check(!mouse.Comandos.Contains(0xaa), "a revisão por cabo não consulta o rádio");
             mouse.Comandos.Clear();
             Selecionar("Trabalho");
+            check(Esperar(() => Intervalo(480) && SemPendencias()), "o perfil autorizado volta após remover os vínculos");
+            // Interromper a sessão descarta as permissões, inclusive a do perfil anterior.
+            Tocar("AutoMouse");
+            Tocar("AutoMouse");
+            Tocar("ConfirmAuto");
+            Tocar("AutoBattery");
+            Tocar("StartAuto");
+            check(Esperar(() => sessao.Monitor.Marcado(alvo) && Acabou()), "reinicia a sessão sem herdar autorizações");
+            mouse.Comandos.Clear();
+            Selecionar("Jogo");
             check(Esperar(() => Obter("ReviewBindings").IsVisible), "novo pedido antes de cancelar");
             Tocar("ReviewBindings");
+            Tocar("RecognizeBindings");
             Tocar("AllowBindings");
-            janela.ProfileAt(2);
-            check(!modal.IsVisible && Esperar(() => SemPendencias() && !janela.DicaBandeja.Contains("Voltar")) &&
-                mouse.Escritas == 0, "uma nova seleção descarta a confirmação em aberto");
-            Selecionar("Trabalho");
-            check(Esperar(() => Obter("ReviewBindings").IsVisible), "outra seleção começa protegida");
+            mouse.Comandos.Clear();
+            janela.ProfileAt(3);
+            check(!modal.IsVisible && Esperar(() => janela.BotoesPendentes == 16 && Acabou()) &&
+                mouse.Escritas == 0 && Intervalo(480), "uma nova seleção descarta a confirmação em aberto");
+            check(Obter("ReviewBindings").IsVisible, "outra seleção começa protegida");
             Tocar("ReviewBindings");
+            Tocar("RecognizeBindings");
             Tocar("AllowBindings");
             if (cabo)
             {

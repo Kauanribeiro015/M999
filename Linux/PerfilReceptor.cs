@@ -146,6 +146,8 @@ internal sealed class ProtocoloPerfil(Func<byte[], byte[]?> trocar, bool cabo = 
         if (banco == null && antes.Igual(destino)) throw new InvalidOperationException("Não há alterações para aplicar.");
         if (!antes.Igual(Ler()))
             throw new IOException("Os ajustes do mouse mudaram. Confira de novo antes de aplicar.");
+        if (pedido.RevalidarCopia is { } copia && !copia.ContinuaSalvo(pedido.Pasta))
+            throw new IOException("A cópia das macros mudou. Confira os botões antes de enviar.");
         antes.SalvarCopia(pedido.Pasta);
         if (antes.TemMacros && pedido.BancoAnterior?.MesmosVinculos(antes) == true && pedido.Partes.HasFlag(Parte.Botoes))
             pedido.BancoAnterior.Guardar(pedido.Pasta, historico: true);

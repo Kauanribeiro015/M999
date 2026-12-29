@@ -35,7 +35,7 @@ O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para 
 
 ## Uso diário
 
-- **Perfis no mouse.** Com a gravação automática ativa, escolher um perfil na lista aplica os ajustes compatíveis. O menu de perfis na bandeja e a [revisão de macros protegidas](GUIA.md#revisar-botões-ao-trocar-de-perfil) ficam no **F8**. Ao abrir ou reconectar, o app começa lendo o mouse.
+- **Perfis no mouse.** Escolha um perfil na lista para aplicar os ajustes compatíveis e as macros já autorizadas. Basta uma aprovação por perfil na mesma sessão de gravação automática. A troca pela lista funciona com o F8 oculto. Para uma macro nova ou protegida, use [F8 → Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil). O menu de perfis da bandeja também fica no **F8**. Ao abrir ou reconectar, o app começa lendo o mouse.
 - **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
 - **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se aparecer **Carga indisponível** após ligar o PC, mova o mouse e encaixe-o na base. O sinal de recarga pode chegar antes do percentual. O aplicativo [confere o nível automaticamente](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
 - **Pausas corrigidas.** A macro de exemplo agora espera cerca de 480 ms antes de voltar e 100 ms para começar a próxima repetição. A correção preserva as sequências salvas no computador.
@@ -66,9 +66,11 @@ Para gerar o pacote portátil com o runtime incluído, execute `bash Linux/publi
 2. Na engrenagem, escolha **Language → Português (Brasil)**. Pressione **F8** para mostrar as ferramentas de conexão. Se aparecer **Sem acesso**, consulte as [permissões USB](GUIA.md#permissão-temporária). Execute o aplicativo como usuário comum.
 3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. **F7** consulta a bateria. Para enviar as próximas edições, siga o [guia de gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** outra vez para ocultar as ferramentas.
 
-A Preview 5 foi testada na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.
+As Previews 5 e 6 foram testadas na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.
 
 ## Intervalos das macros
+
+**Troca de perfis na Preview 6.** Depois de autorizar dois perfis com a macro Movimento em Voltar, você pode alternar entre pausas de 480 e 960 ms pela lista. [Veja as medições e as condições da troca](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico). Pausar, reler o perfil manualmente, desconectar ou fechar o app encerra as autorizações.
 
 A [macro Movimento](Exemplos/Movimento-M999.json) desloca o ponteiro 80 unidades à direita e depois volta ao ponto de partida. A tabela mostra os tempos entre os movimentos recebidos no KDE Wayland com o **M999 físico**, em uma rodada de uma repetição e outra de duas.
 

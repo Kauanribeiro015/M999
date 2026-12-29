@@ -165,7 +165,7 @@ public partial class MainWindow
         permitir.Name = "AllowBindings";
         At(painel, permitir, 21, y + 48, 682, 32);
         if (revisao.ComMacros)
-            Put(painel, T("Permission ends on profile change, pause or disconnect.",
-                "A autorização termina ao trocar de perfil, pausar ou desconectar."), 23, y + 82, 680, 22, 12);
+            Put(painel, T("Reuse on profile switch until you pause or disconnect.",
+                "Reaplicar ao voltar ao perfil até pausar ou desconectar."), 23, y + 82, 680, 22, 12);
     }
 }

@@ -4,7 +4,7 @@
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
 
-**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 995 verificações automatizadas e uma instalação isolada. Para fechar a prévia, priorize a troca de perfis com macros no mouse físico, a bateria ao iniciar e retomar o PC e a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
+**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.021 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. Para fechar a prévia, priorize a bateria ao iniciar e retomar o PC e a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
@@ -22,22 +22,22 @@ Para continuar a Preview 6, use a cópia com [Telas/RevisaoPerfil.cs](Telas/Revi
 
 ## Mensagem para abrir uma nova sessão
 
-> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. A troca de perfis com macros tem um painel de revisão e testes em memória. Rode a suíte sem o mouse. A próxima etapa sugerida é validar a troca pela janela e pela bandeja no CachyOS com KDE. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
+> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A próxima etapa sugerida é validar a bateria após iniciar e retomar o PC no CachyOS com KDE. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
 
 ## Proposta para a Preview 6
 
-As três primeiras linhas tratam da validação que ainda falta. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
+A primeira linha registra a validação dos perfis. As duas seguintes tratam das verificações que ainda faltam. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
 
 | Prioridade | Situação atual | Próxima verificação |
 | --- | --- | --- |
-| 1. Perfis com macros | A janela mantém a lateral do original. [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) fica somente no F8. O teste em memória compara 480 e 960 ms para Voltar, com o mesmo nome e índice de macro, no cabo e em 2,4 GHz. | Medir os intervalos no M999. Confirmar o retorno às funções originais e aos 213 bytes iniciais. Para testar a seleção pela bandeja, habilitar o F8 antes de minimizar. |
+| 1. Perfis com macros | [Medições no M999 físico](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico) em 2,4 GHz e pelo cabo. Após a [autorização inicial de cada perfil](GUIA.md#revisar-botões-ao-trocar-de-perfil), só a seleção pela lista alternou a pausa de Voltar entre cerca de 480 e 960 ms nas duas conexões. | Concluída a medição nas duas conexões. Voltar e Avançar responderam e os 213 bytes originais foram restaurados. |
 | 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
 | 3. Interface | As quatro abas, a lateral e o menu da bandeja foram conferidos com os arquivos de interface do instalador original. [Conferência da Preview 6](docs/VALIDACAO-PREVIEW-6.md). | Comparar a execução lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
 | 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
 Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes](Tests/TrocaMacros.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
 
-**Ensaio físico pendente.** Combine com o usuário o uso temporário de Voltar. Registre o perfil inicial e os dois laterais. Uma gravação pode apagar eventos inativos. Se já houver um vínculo sem cópia reconhecida, interrompa o ensaio. Use apenas movimentos opostos e uma repetição. Teste o cancelamento antes de aceitar a troca, meça o intervalo entre movimentos em uma janela isolada e restaure o perfil inicial. Confira os dois botões após a restauração. Registre separadamente o resultado de cada conexão.
+**Para repetir o ensaio físico.** Combine com o usuário o uso temporário de Voltar. Registre o perfil inicial e os dois laterais. Uma gravação pode apagar eventos inativos. Se já houver um vínculo sem cópia reconhecida, interrompa o ensaio. Use apenas movimentos opostos e uma repetição. Teste o cancelamento antes de aceitar o primeiro envio. Meça o intervalo após a primeira aprovação de cada perfil. Oculte o F8 e selecione o primeiro e o segundo perfil novamente, medindo cada retorno sem nova confirmação. Use uma janela isolada. Restaure o perfil inicial e confira os dois botões. Registre separadamente o resultado de cada conexão.
 
 ## Onde está o trabalho
 
@@ -78,7 +78,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A [revisão da interface da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **995 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+A [revisão da interface da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **1.021 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 

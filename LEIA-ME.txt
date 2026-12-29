@@ -139,8 +139,11 @@ a taxa USB, o desempenho e os botões compatíveis.
 F8 mostra os valores confirmados em No mouse. Criar ou importar um
 perfil não envia seus dados. Para aplicar, selecione-o na lista.
 
-Trocar de perfil encerra a autorização de macros e preserva os vínculos
-protegidos. Se você clicar em Pausar, a troca fica local. Mudar de conexão,
+Autorize as macros uma vez em cada perfil. Para alternar entre perfis
+já autorizados na mesma sessão, basta selecionar o que deseja usar.
+As sequências e os botões aprovados acompanham a seleção com F8 oculto.
+Perfis novos, duplicados ou importados precisam de autorização própria.
+Se você clicar em Pausar, a troca fica local. Mudar de conexão,
 fechar o app ou iniciar uma leitura manual encerra qualquer sessão. Se outra
 ferramenta alterar o mouse ou a gravação falhar, o automático para.
 Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
@@ -163,9 +166,9 @@ As esperas anteriores vêm da última cópia local. O mouse informa os
 vínculos, mas não devolve os eventos. Só reconheça uma cópia se tiver
 certeza da origem. Sem cópia compatível, os vínculos ficam protegidos.
 Aplicar no mouse pode substituir macros inativas. Usar cópia confere
-os vínculos sem regravar. A permissão para novas edições termina ao
-pausar, mudar de perfil ou desconectar. Este fluxo foi testado em
-memória e aguarda validação no M999 físico.
+os vínculos sem regravar. Se os passos, os intervalos ou os botões
+divergirem da versão autorizada, confira a revisão de novo. Pausar,
+ler o perfil manualmente, desconectar ou sair encerra as autorizações.
 
 COMO MUDAR O DPI NO MODO MANUAL
 
