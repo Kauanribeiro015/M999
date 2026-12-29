@@ -2,7 +2,11 @@
 
 Este é um projeto independente em C# com Avalonia e .NET 10. Converse em português do Brasil, com respostas diretas e sem aula de C# a menos que seja solicitada. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
 
-Ao retomar em outra sessão, leia [CONTINUAR.md](CONTINUAR.md), os [resultados da Preview 5](docs/VALIDACAO-PREVIEW-5.md) e o [fechamento da prévia](https://github.com/Kauanribeiro015/M999/issues/1). A [proposta para a Preview 6](CONTINUAR.md#proposta-para-a-preview-6) começa pela troca de perfis com macros. Use o código e os testes do repositório mesmo sem acesso à conversa anterior. A integração entre programas e a execução no Windows estão fora do escopo de conclusão da Preview 5.
+## Preferência permanente do projeto
+
+Reproduza no Linux a aparência **e o comportamento** do aplicativo original da Redragon para Windows. Antes de mudar a experiência padrão, confira o mesmo estado no original ou nas referências disponíveis. Preserve a ordem dos controles e os passos necessários para usar cada função. Sem pedido explícito do usuário, não acrescente botões, avisos, telas ou etapas visíveis que o original não tenha. As ferramentas específicas do Linux ficam ocultas no **F8**. Preserve as proteções de gravação e documente qualquer diferença necessária. A interoperabilidade entre os dois programas é opcional.
+
+Ao retomar em outra sessão, leia [CONTINUAR.md](CONTINUAR.md), os [resultados da Preview 6](docs/VALIDACAO-PREVIEW-6.md) e os [testes físicos da Preview 5](docs/VALIDACAO-PREVIEW-5.md). Use o código e os testes do repositório mesmo sem acesso à conversa anterior. A [próxima verificação](CONTINUAR.md#proposta-para-a-preview-6) é a troca de perfis com macros no M999 físico.
 
 ## Ponto em que paramos
 

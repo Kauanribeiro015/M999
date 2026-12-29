@@ -2,7 +2,9 @@
 
 **3.0 Preview 6 em desenvolvimento** · Referência de 29/12/2026 · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
 
-O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visual e o comportamento do aplicativo original da Redragon. O programa roda em C# no espaço do usuário e acessa o dispositivo por `hidraw`. O Windows serve de referência. Esta prévia funciona no CachyOS sem depender do executável da Redragon ou de arquivos exportados por ele.
+**Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
+
+**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 995 verificações automatizadas e uma instalação isolada. Para fechar a prévia, priorize a troca de perfis com macros no mouse físico, a bateria ao iniciar e retomar o PC e a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
@@ -24,14 +26,14 @@ Para continuar a Preview 6, use a cópia com [Telas/RevisaoPerfil.cs](Telas/Revi
 
 ## Proposta para a Preview 6
 
-O objetivo é reproduzir no Linux o uso do aplicativo da Redragon. A troca de arquivos com o Windows é opcional.
+As três primeiras linhas tratam da validação que ainda falta. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
 
 | Prioridade | Situação atual | Próxima verificação |
 | --- | --- | --- |
 | 1. Perfis com macros | A janela mantém a lateral do original. [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) fica somente no F8. O teste em memória compara 480 e 960 ms para Voltar, com o mesmo nome e índice de macro, no cabo e em 2,4 GHz. | Medir os intervalos no M999. Confirmar o retorno às funções originais e aos 213 bytes iniciais. Para testar a seleção pela bandeja, habilitar o F8 antes de minimizar. |
 | 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
 | 3. Interface | As quatro abas, a lateral e o menu da bandeja foram conferidos com os arquivos de interface do instalador original. [Conferência da Preview 6](docs/VALIDACAO-PREVIEW-6.md). | Comparar a execução lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
-| 4. Instalação e versões | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Avaliar como simplificar o primeiro acesso ao USB. Conferir o comportamento da tela de atualizações no M999 original antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
+| 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
 Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes](Tests/TrocaMacros.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
 
