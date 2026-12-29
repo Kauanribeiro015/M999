@@ -206,9 +206,11 @@ public sealed class SessaoUsb
                 return "Consulta cancelada.";
             if (Monitor.Anotar(d, resposta.Carga))
             {
-                if (resposta.Carga is { Carregando: false })
+                // Um eco também pode coincidir com o último movimento antes
+                // do encaixe. Preserve a pausa sem contar o próprio pedido.
+                if (resposta.Carga is not { Carregando: true })
                 {
-                    verificarMovimento = aposPausa;
+                    verificarMovimento = aposPausa || resposta.Carga == null;
                     conferirEncaixe = !aposPausa && atividade != null &&
                         !PodeConsultarNovamente(d, AtividadeUsb.AposPausa);
                 }

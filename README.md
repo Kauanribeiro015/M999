@@ -1,6 +1,6 @@
 <h1 align="center">M999 Ultra para Linux</h1>
 
-<p align="center"><strong>3.0 Preview 5 em desenvolvimento</strong> · Linux x86-64 · USB e 2,4 GHz</p>
+<p align="center"><strong>3.0 Preview 5</strong> · Linux x86-64 · USB e 2,4 GHz</p>
 
 <p align="center">
   <a href="#como-executar">Como executar</a> ·
@@ -10,7 +10,7 @@
   <a href="GUIA.md">Guia completo</a>
 </p>
 
-**Vai continuar o desenvolvimento?** [Comece aqui](CONTINUAR.md) · [Pendências da Preview 5 no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Resultados dos testes](docs/VALIDACAO-PREVIEW-5.md)
+**Vai continuar o desenvolvimento?** [Comece aqui](CONTINUAR.md) · [Acompanhamento da Preview 5 no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Resultados dos testes](docs/VALIDACAO-PREVIEW-5.md)
 
 Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Na bandeja do KDE, troque de perfil e acompanhe a bateria com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
 
@@ -35,7 +35,7 @@ A Preview 5 configura o M999 diretamente no Linux. O programa da Redragon para W
 
 - **Perfis no mouse.** Com a gravação automática ativa, selecionar um perfil na janela ou na bandeja aplica os ajustes compatíveis. Ao abrir ou reconectar, o app começa lendo o mouse.
 - **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
-- **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se o encaixe coincidir com uma consulta, o aplicativo [confere a base após a nova pausa](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
+- **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se aparecer **Carga indisponível** após ligar o PC, mova o mouse e encaixe-o na base. O sinal de recarga pode chegar antes do percentual. O aplicativo [confere o nível automaticamente](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
 - **Pausas corrigidas.** A macro de exemplo agora espera cerca de 480 ms antes de voltar e 100 ms para começar a próxima repetição. A correção preserva as sequências salvas no computador.
 
 ## Como executar

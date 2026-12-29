@@ -16,6 +16,7 @@ public partial class MainWindow
     DateTimeOffset? proximaCarga;
     int falhasCarga;
     bool conferiuPausaSemNivel;
+    bool viuRecargaSemNivel;
     bool enviandoAuto;
     bool atualizarCarga;
     bool iniciouPelaPorta;
@@ -89,8 +90,15 @@ public partial class MainWindow
         }
     }
 
-    bool RecuperandoCarga(DateTimeOffset agora, DateTimeOffset prazo) =>
-        falhasCarga is >= 1 and <= 3 && agora - prazo < TimeSpan.FromSeconds(5);
+    bool RecargaSemNivel => Usb.Ativo is { BateriaReceptor.Carregando: true, NivelPendente: true };
+
+    bool RecuperandoCarga(DateTimeOffset agora, DateTimeOffset prazo)
+    {
+        // Em 2,4 GHz o primeiro nível chegou depois de 75 s na base.
+        // Enquanto houver sinal de recarga, permita 5, 10 e mais 6 x 20 s.
+        int limite = RecargaSemNivel ? 8 : 3;
+        return falhasCarga >= 1 && falhasCarga <= limite && agora - prazo < TimeSpan.FromSeconds(5);
+    }
 
     async Task CargaAutomaticaAsync()
     {
@@ -132,7 +140,16 @@ public partial class MainWindow
             // Só o monitor automático repete a consulta. Uma leitura manual
             // continua fazendo um único pedido. Nunca repetir um envio de perfil.
             // Ao voltar do cabo o perfil pode estar pronto antes da bateria.
-            // Após as três tentativas iniciais, exija atividade do rádio.
+            // O primeiro sinal de recarga pode chegar depois de muitos ecos.
+            // Recomece a espera só uma vez até obter um nível válido, mesmo
+            // se o receptor alternar entre ecos e zeros com sinal de recarga.
+            if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
+            else if (RecargaSemNivel && !viuRecargaSemNivel)
+            {
+                viuRecargaSemNivel = true;
+                falhasCarga = 0;
+            }
+            // Fora da base, após as três tentativas iniciais, exija atividade.
             // Dê até 15 oportunidades a cada 20 s de uso, sem prolongar o
             // intervalo reduzido se o receptor continuar sem informar o nível.
             const int limiteRecuperacao = 3 + 15;
@@ -363,6 +380,7 @@ public partial class MainWindow
         proximaCarga = null;
         falhasCarga = 0;
         conferiuPausaSemNivel = false;
+        viuRecargaSemNivel = false;
         iniciouPelaPorta = false;
         atualizarCarga = false;
         proximoPerfil = null;

@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0 Preview 5 em desenvolvimento • Linux x86-64
+KING ULTRA M999 • 3.0 Preview 5 • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
@@ -55,6 +55,12 @@ Ao reconhecer a porta e validar a conexão, o app lê o perfil do mouse.
 Na bandeja, aguarde a leitura dos ajustes e da bateria. Se aparecer
 Aguardando o mouse, mova o M999 na mesa. Se Aguardando acesso USB
 persistir, confira a permissão da interface 01 na porta vinculada.
+
+Em 2,4 GHz, se o perfil já apareceu e a carga continua indisponível,
+mova o ponteiro por alguns segundos e encaixe o mouse na base.
+Se aparecer “Carregando • Aguardando percentual”, deixe o mouse na
+base por cerca de dois minutos. O programa tenta obter o nível sem F7.
+
 O app grava as edições e o perfil que você escolher depois da leitura.
 O envio de macros exige autorização separada a cada sessão.
 Pausar interrompe a sessão mesmo durante uma consulta de bateria.
@@ -83,7 +89,7 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    devolver apenas zeros, o indicador mostra um traço até obter uma leitura
    válida. O raio azul com um traço indica recarga com percentual pendente.
    O diagnóstico USB mantém a resposta original. A leitura automática
-   pode repetir uma consulta incompleta após 5, 10 e 20 segundos.
+   pode repetir uma consulta sem resposta após 5, 10 e 20 segundos.
    Ao voltar do cabo para a base com o receptor, deixe o mouse ligado
    em 2,4 GHz e mova o ponteiro. O programa descarta a carga do cabo e
    pede uma nova medição ao receptor. Se ainda faltar o percentual,
@@ -94,7 +100,10 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    restabelece o intervalo normal.
 5. Para testar a recarga automática, mova o mouse na mesa e coloque-o
    na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
-   O estado pode mudar antes de o percentual subir.
+   Se o receptor indicar recarga sem percentual confiável, o programa
+   volta a consultar após 5 segundos, depois de mais 10 segundos e até
+   seis vezes a cada 20 segundos enquanto houver sinal de recarga.
+   Com o nível confirmado, a atualização volta ao intervalo normal.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
 
 Com a sessão automática ativa, minimize o programa e passe o ponteiro

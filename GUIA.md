@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia acompanha o desenvolvimento da **3.0 Preview 5** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. As seções sobre a Preview 4 mantêm os resultados dos testes físicos daquela versão.
+Este guia apresenta a **3.0 Preview 5** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. As seções sobre a Preview 4 mantêm os resultados dos testes físicos daquela versão.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -33,7 +33,7 @@ Os caminhos de instalação e configuração da Preview 3 foram mantidos para pr
 
 Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente.
 
-**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual e o horário da resposta. O menu também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
+**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual e o horário da resposta. O menu também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga e o nível. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
 
 ## Reconhecer o mouse ao entrar no KDE
 
@@ -339,17 +339,19 @@ Nos testes da Preview 4, o receptor informou 88% antes da desconexão. Ao recone
 
 Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem recarga** e, com o mouse na base, **88% • Carregando**. O raio azul apareceu junto do percentual. A passagem direta de zero provisório para 88% na consulta automática seguinte, sem reconexão, foi reproduzida em simulação.
 
-**F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia ou um nível pendente pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
+**F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
 
-**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor. Durante o uso contínuo, tenta ler a cada 20 segundos por até 15 tentativas e depois passa a um minuto. Uma resposta válida restabelece o intervalo normal.
+**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível e sem sinal de recarga, o programa espera atividade do receptor. Durante o uso contínuo, tenta ler a cada 20 segundos por até 15 tentativas e depois passa a um minuto. Uma resposta válida restabelece o intervalo normal.
 
-**Carga indisponível após iniciar ou reconectar.** O receptor pode repetir o pedido de bateria mesmo com o ponteiro funcionando. Se o movimento parar antes da próxima tentativa, a Preview 5 pode antecipar uma consulta após cerca de sete segundos para verificar se o mouse foi colocado na base. Uma nova resposta vazia não inicia um ciclo de consultas em repouso. Se o nível continuar ausente, confira o encaixe e a luz de carga. O aplicativo aguarda uma resposta válida para exibir o percentual.
+**Carga indisponível após iniciar ou reconectar.** O receptor pode repetir o pedido de bateria mesmo com o ponteiro funcionando. Se o movimento parar antes da próxima tentativa, a Preview 5 pode antecipar uma consulta após cerca de sete segundos para verificar se o mouse foi colocado na base. Uma nova resposta vazia não inicia um ciclo de consultas em repouso. Se o nível continuar ausente, mova o mouse na mesa, encaixe-o na base e confira a luz de carga.
+
+**Carregando • Aguardando percentual.** No receptor de 2,4 GHz, a primeira indicação de recarga sem nível confiável inicia uma nova espera, mesmo após várias respostas vazias. O programa consulta depois de 5 segundos, aguarda mais 10 e faz até seis outras consultas com 20 segundos de intervalo enquanto houver sinal de recarga. Deixe o mouse na base por cerca de dois minutos. Assim que o percentual chegar, a bandeja exibe o nível e o horário da resposta. Se o nível continuar pendente, as tentativas em repouso têm um limite. Zeros repetidos não renovam esse prazo.
 
 **Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 
 O intervalo normal é de cinco segundos após a resposta, mais o tempo até a próxima verificação USB. Pelo cabo, as consultas continuam na bandeja. Em 2,4 GHz, fora da base, a próxima varredura com atividade dispara a leitura quando o intervalo já passou. O Linux fornece o contador de transferências USB da porta em `urbnum`. A varredura ignora os comandos do próprio M999 e variações de até quatro transferências por amostra. Esse filtro leva em conta um pequeno aumento observado no receptor parado. É um indício de uso do receptor. O programa não lê movimentos, cliques ou teclas para essa finalidade. Sem o contador, use **F7** para atualizar em 2,4 GHz.
 
-**Recarga na base.** A base não tem identificação USB independente. Após cerca de sete segundos de pausa no movimento, o programa verifica o encaixe. Se o mouse se mover durante essa consulta e o receptor ainda indicar que está fora da base, o aplicativo espera uma nova pausa para conferir a recarga. A primeira amostra do contador USB após a consulta desconta o pedido e a resposta, além da margem de quatro transferências do receptor em repouso.
+**Recarga na base.** A base não tem identificação USB independente. Após cerca de sete segundos de pausa no movimento, o programa verifica o encaixe. A verificação também considera o movimento que coincidiu com uma resposta vazia do receptor. Se o mouse se mover durante a conferência e o receptor ainda indicar que está fora da base, o aplicativo espera uma nova pausa para conferir a recarga. A primeira amostra do contador USB após a consulta desconta o pedido e a resposta, além da margem de quatro transferências do receptor em repouso.
 
 Enquanto o receptor confirmar recarga com percentual conhecido, as consultas continuam a cada cinco segundos aproximadamente, mesmo sem movimento. Ao retirar o mouse, mova o ponteiro. Se o receptor repetir o estado anterior ou o Linux não registrar atividade na troca, use F7 para conferir.
 

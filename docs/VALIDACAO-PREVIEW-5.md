@@ -15,6 +15,7 @@ Este registro reúne os resultados necessários para retomar o desenvolvimento s
 | Revisões intermediárias da Preview 5 | 875 verificações após a revisão da interface e 883 após a mudança da frequência de leitura | Simulador, pacote portátil, comparação de respostas do aparelho e testes da bandeja. |
 | [Código com a correção da base](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | 888 verificações automatizadas, compilação sem erros nem avisos | A versão corrigida também foi instalada e testada na base. Os ensaios físicos anteriores não foram todos repetidos a cada alteração. |
 | [Revisão de 29/12](#revisão-de-29-de-dezembro) | 898 verificações automatizadas, 18 leituras no KDE com o receptor físico, instalação limpa isolada e atualização em uso | Leitura de bateria ao parar o movimento, pausa durante uma consulta, preservação dos perfis e início do aplicativo. |
+| [Reinicialização e recarga pendente](#reinicialização-e-recarga-pendente) | 911 verificações automatizadas, sem erros nem avisos na compilação | 13 verificações novas para o encaixe durante uma consulta, a recuperação do percentual e o limite das tentativas. |
 
 Os totais são de execuções sucessivas da suíte. A suíte usa dispositivos simulados. Não se deve somar os totais nem atribuí-los ao mouse físico.
 
@@ -41,6 +42,22 @@ Em 29/12, a compilação de uma cópia limpa do código em `74eeb90` com o SDK 1
 **Pacote e dados.** A instalação em ambiente isolado abriu pelo atalho, reutilizou a janela existente, recusou duplicação e preservou as preferências ao remover e reinstalar. A migração de dois perfis fictícios da Preview 4 com uma macro manteve o JSON idêntico. Na instalação principal foram substituídos somente `M999.dll` e `LEIA-ME.txt`. O instalador, os perfis, os atalhos e as regras de acesso foram conferidos. A captura de início no KDE foi atualizada da Preview 4 para a 5.
 
 O arquivo `M999-3.0-preview5-Linux-x64.tar.gz` testado em 29/12 tem SHA-256 `90be540daf4fde51cb3325093418d3ce12d88febb890cc5aca48d044b651cc80`.
+
+## Reinicialização e recarga pendente
+
+No segundo início do CachyOS em 29/12, o KDE abriu sozinho uma instância oculta da revisão `85f042a`. O M999 leu o perfil em cerca de dois segundos pelo receptor 0104. O menu e o ícone ficaram sem percentual nos três minutos observados. Durante o uso posterior, cinco respostas observadas repetiram o pedido de bateria sem nível.
+
+| Hora local | O que foi observado |
+| --- | --- |
+| 16h30min02s | Fim do movimento ao encaixar o mouse na base. O usuário confirmou que a luz acendeu. |
+| 16h30min09s | A consulta automática recebeu sinal de carga com nível zero. A bandeja indicou “Carregando • Aguardando percentual”. |
+| 16h30min34s, 16h30min54s e 16h31min24s | Consultas independentes da bateria ainda retornaram zero com sinal de recarga. |
+| 16h32min04s | Uma consulta independente confirmou 94% carregando, cerca de 115 segundos após o primeiro sinal de carga. A bandeja da revisão anterior ainda aguardava o percentual. |
+| 16h33min10s | Após a retirada da base, a bandeja recebeu 95% sem recarga. As consultas automáticas seguintes confirmaram o mesmo nível. |
+
+A revisão anterior já tinha esgotado as tentativas curtas quando chegou o primeiro sinal de carga. A correção em [Automatico.cs](../Telas/Automatico.cs) inicia uma espera limitada ao receber esse sinal. A janela de tentativas automáticas termina após oito consultas sem nível, com intervalos de 5, 10 e depois 20 segundos. Uma leitura válida restaura a frequência normal. A mudança em [SessaoUsb.cs](../Usb/SessaoUsb.cs) preserva a pausa quando o movimento coincide com uma resposta vazia.
+
+Os [testes de bandeja](../Tests/BateriaBandeja.cs) reproduzem a falha de espera e o caso de movimento simultâneo. Os tempos simulados cobrem o zero aos 75 segundos e o nível de 94% aos 115 segundos. A medição física aos 115 segundos veio da consulta independente. O instante exato em que o receptor passou a ter um percentual válido é desconhecido.
 
 ## Perfis e botões no M999 0104
 

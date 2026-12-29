@@ -11,6 +11,7 @@ static partial class TestesConexao
         var mouse = new MouseTeste();
         int consultas = 0;
         bool semNivel = false, carregando = false;
+        int? nivelNaBase = null;
         List<DispositivoUsb> aparelhos = [radio with { Transferencias = 10 }];
         var sessao = new SessaoUsb(() => aparelhos)
         {
@@ -20,7 +21,7 @@ static partial class TestesConexao
             TransporteDeTeste = (_, _) =>
             {
                 int n = Interlocked.Increment(ref consultas);
-                return semNivel ? null : new CargaUsb(90 - n, carregando, agora);
+                return semNivel ? null : new CargaUsb(nivelNaBase ?? (90 - n), carregando, agora);
             }
         };
         var loja = new Store(Path.Combine(temp, "bateria-bandeja"));
@@ -190,6 +191,86 @@ static partial class TestesConexao
             Avancar(4, transferencias);
             check(consultas == 42 && janela.EstadoBandeja.Contains("48% • Carregando"),
                 "bandeja • a carga confirmada restabelece o intervalo de cinco segundos na base");
+
+            // No início do KDE, a última movimentação pode provocar uma
+            // consulta sem nível ou ocorrer enquanto se espera a resposta.
+            void EcoNoEncaixe(bool duranteConsulta)
+            {
+                int inicio = consultas;
+                semNivel = true;
+                Avancar(1, transferencias += 2);
+                Avancar(4, transferencias += 100);
+                Avancar(5, transferencias += 2);
+                Avancar(10, transferencias += 2);
+                Avancar(1, transferencias += 2);
+                Avancar(19, transferencias += duranteConsulta ? 0u : 87u);
+                check(consultas == inicio + 4 && !janela.EstadoBandeja.Contains('%'),
+                    "bandeja • os ecos iniciais não inventam um percentual");
+                Avancar(1, transferencias += duranteConsulta ? 198u : 2u);
+                Avancar(5, transferencias);
+                check(consultas == inicio + 4, "bandeja • um eco não encurta os sete segundos de pausa");
+                semNivel = false;
+                Avancar(duranteConsulta ? 2 : 1, transferencias);
+                check(consultas == inicio + 5 && janela.EstadoBandeja.Contains("% • Carregando") &&
+                    !janela.IsVisible && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
+                    duranteConsulta ? "bandeja • recupera o movimento ocorrido durante uma consulta sem nível"
+                        : "bandeja • preserva a pausa quando o último movimento dispara uma consulta sem nível");
+            }
+            EcoNoEncaixe(false);
+            EcoNoEncaixe(true);
+
+            // O receptor pode confirmar a recarga muito depois das tentativas
+            // iniciais. Acompanhe a recarga mesmo com o mouse imóvel.
+            semNivel = true;
+            Avancar(1, transferencias += 2);
+            Avancar(4, transferencias += 100);
+            Avancar(5, transferencias += 2);
+            Avancar(10, transferencias += 2);
+            Avancar(20, transferencias += 2);
+            Avancar(1, transferencias += 2);
+            Avancar(1, transferencias += 500);
+            semNivel = false;
+            nivelNaBase = 0;
+            Avancar(7, transferencias);
+            int encaixe = consultas;
+            bool Aguardando() => janela.EstadoBandeja == "Receptor USB • Carregando • Aguardando percentual";
+            check(Aguardando(), "base • recarga após ecos não exibe o zero provisório");
+            Avancar(5, transferencias += 2);
+            check(consultas == encaixe + 1 && Aguardando(),
+                "base • o sinal de carga após ecos retoma a leitura sem movimento");
+            Avancar(10, transferencias += 2);
+            for (int i = 0; i < 3; i++) Avancar(20, transferencias += 2);
+            check(consultas == encaixe + 5 && Aguardando(),
+                "base • a bandeja ainda aguarda o nível aos 75 segundos sem exibir 0%");
+            Avancar(20, transferencias += 2);
+            nivelNaBase = 94;
+            Avancar(20, transferencias += 2);
+            check(consultas == encaixe + 7 && janela.EstadoBandeja.Contains("94% • Carregando") &&
+                mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
+                "base • recupera 94% aos 115 segundos sem reler o perfil nem gravar");
+
+            nivelNaBase = 0;
+            Avancar(5, transferencias += 2);
+            int inicioEspera = consultas;
+            Avancar(5, transferencias += 2);
+            Avancar(10, transferencias += 2);
+            for (int i = 0; i < 6; i++) Avancar(20, transferencias += 2);
+            check(consultas == inicioEspera + 8 && Aguardando(),
+                "base • um novo zero com recarga inicia uma espera limitada");
+            Avancar(20, transferencias += 2);
+            Avancar(60, transferencias);
+            Avancar(300, transferencias);
+            check(consultas == inicioEspera + 8 && !janela.EstadoBandeja.Contains('%'),
+                "base • o zero repetido não mantém consultas indefinidas nem vira histórico");
+            semNivel = true;
+            Avancar(1, transferencias += 180);
+            Avancar(1, transferencias += 2);
+            semNivel = false;
+            Avancar(6, transferencias);
+            Avancar(5, transferencias += 2);
+            Avancar(20, transferencias);
+            check(consultas == inicioEspera + 10 && Aguardando() && mouse.Escritas == 0,
+                "base • alternar eco e zero não reinicia a espera em repouso");
         }
         finally { janela.Close(); }
     }

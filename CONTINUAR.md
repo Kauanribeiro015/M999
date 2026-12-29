@@ -1,10 +1,10 @@
 # Como continuar o M999 Ultra no Linux
 
-**3.0 Preview 5 em desenvolvimento** · Referência de 29/12/2026 · [Pendências no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [O que foi testado](docs/VALIDACAO-PREVIEW-5.md)
+**3.0 Preview 5** · Referência de 29/12/2026 · [Pendências no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [O que foi testado](docs/VALIDACAO-PREVIEW-5.md)
 
 O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visual e o comportamento do aplicativo original da Redragon. O programa roda em C# no espaço do usuário e acessa o dispositivo por `hidraw`. O Windows serve de referência. É possível concluir esta prévia no CachyOS sem ter o executável da Redragon nem um arquivo exportado por ele.
 
-**Próximo passo.** A compilação de 29/12 foi instalada e testada no M999 físico em 2,4 GHz. A revisão das abas e do guia, a instalação limpa e a migração passaram. Confira [os resultados da revisão](docs/VALIDACAO-PREVIEW-5.md#revisão-de-29-de-dezembro) e a [lista de fechamento](#como-fechar-a-preview-5) antes de preparar a distribuição. O caso de iniciar o PC com respostas vazias até colocar o mouse na base ainda merece acompanhamento no próximo início normal.
+**Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e o [procedimento de distribuição](#como-fechar-a-preview-5).
 
 ## Mensagem para abrir uma nova sessão
 
@@ -50,7 +50,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A revisão de 29/12 passou em **898 verificações**. Para investigar um problema específico, acrescente `--so-interface`, `--so-usb` ou `--so-perfil` depois do caminho das capturas. Compare os resultados ao mudar o código, pois a contagem pode aumentar.
+A revisão da recarga após a reinicialização passou em **911 verificações**. Para investigar um problema específico, acrescente `--so-interface`, `--so-usb` ou `--so-perfil` depois do caminho das capturas. Compare os resultados ao mudar o código, pois a contagem pode aumentar.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
@@ -75,7 +75,7 @@ As [35 imagens de referência](Previews/) incluem estados diferentes dos gerados
 ## Como fechar a Preview 5
 
 1. **Revisar a apresentação.** Compare as capturas geradas com as imagens usadas no [README](README.md) e no [guia](GUIA.md). Confira as quatro abas, seus menus, a engrenagem, o menu da bandeja e o modo padrão com F8 oculto. A revisão visual anterior usou as referências disponíveis. Registre diferenças observáveis e atualize só as imagens que mudaram.
-2. **Identificar a versão.** Quando o fechamento for aprovado, atualize os avisos “em desenvolvimento” no [README](README.md) e no [LEIA-ME do pacote](LEIA-ME.txt). Confira o atalho do KDE, o painel de configurações, os links e o nome do arquivo. A revisão USB 0104 e a versão do aplicativo são campos distintos.
+2. **Identificar a versão.** Confira se a edição do [README](README.md) coincide com o [LEIA-ME do pacote](LEIA-ME.txt). Confira o atalho do KDE, o painel de configurações, os links e o nome do arquivo. A revisão USB 0104 e a versão do aplicativo são campos distintos.
 3. **Gerar o pacote da revisão escolhida.** Rode novamente a suíte completa e execute `bash Linux/publicar.sh`. Apesar do nome, [o script](Linux/publicar.sh) só compila e empacota localmente. Ele informa uma pasta nova em `Pacotes/publicacao-XXXXXX/`. Nessa pasta, rode `sha256sum M999-3.0-preview5-Linux-x64.tar.gz`. Registre o SHA-256 **desse arquivo** e o commit usado.
 4. **Testar a entrega.** Extraia o arquivo em uma pasta vazia e confira o simulador. Em uma conta de teste ou sessão isolada, valide instalação sem sudo, entrada única no menu, reabertura pela bandeja, remoção e migração com preferências fictícias. Confira se os exemplos estão presentes. Registre o resultado na issue #1, incluindo qualquer falha. A instalação anterior já passou por esses ensaios em etapas, mas o arquivo final pode mudar.
 
