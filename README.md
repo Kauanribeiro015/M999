@@ -42,18 +42,18 @@ A Preview 5 configura o M999 diretamente no Linux. O programa da Redragon para W
 
 **Pacote portátil.** Extraia `M999-3.0-preview5-Linux-x64.tar.gz` e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para experimentar com dados separados, siga o [teste no simulador](GUIA.md#testar-os-exemplos). Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
 
-Para compilar a partir do código-fonte, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. O simulador permite conhecer a interface sem enviar comandos ao mouse.
+Para compilar e abrir com o **mouse real**, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. Encerre outra instância do M999, inclusive na bandeja, antes de trocar de compilação.
 
 ```bash
 git clone https://github.com/Kauanribeiro015/M999.git
 cd M999
-dotnet run --project M999.csproj -- --simulador
+dotnet run --project M999.csproj -- --real
 ```
 
-Para usar o M999 físico, encerre o simulador, inclusive na bandeja. Na mesma pasta, execute
+Para testar apenas a interface, o mesmo programa oferece um modo opcional com dados fictícios. Para isolar as preferências desse teste, execute em Bash
 
 ```bash
-dotnet run --project M999.csproj -- --real
+env XDG_CONFIG_HOME="$(mktemp -d)" dotnet run --project M999.csproj -- --simulador
 ```
 
 Para gerar o pacote portátil com o runtime incluído, execute `bash Linux/publicar.sh`. O script cria uma pasta e um arquivo `.tar.gz` em `Pacotes/`. Veja as [instruções do pacote](LEIA-ME.txt).

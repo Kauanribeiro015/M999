@@ -14,10 +14,13 @@ static partial class TestesConexao
         var alvo = cabo ? TestesBateria.Cabo(radio) : radio;
         var mouse = new MouseTeste { Online = !cabo };
         Action? duranteEnvio = null;
+        Action? duranteConsulta = null;
+        var agora = DateTimeOffset.Now;
         int consultas = 0;
         var original = new PerfilMouse(mouse.Dados, mouse.Botoes);
         var sessao = new SessaoUsb(() => [alvo])
         {
+            Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = canal => canal.VidPid == alvo.VidPid,
             TesteDePerfil = pacote =>
             {
@@ -25,7 +28,13 @@ static partial class TestesConexao
                     Dispatcher.UIThread.Invoke(escolher);
                 return mouse.Trocar(pacote);
             },
-            TransporteDeTeste = (_, _) => { Interlocked.Increment(ref consultas); return new CargaUsb(89, false, DateTimeOffset.Now); }
+            TransporteDeTeste = (_, _) =>
+            {
+                Interlocked.Increment(ref consultas);
+                if (Interlocked.Exchange(ref duranteConsulta, null) is { } pausar)
+                    Dispatcher.UIThread.Invoke(pausar);
+                return new CargaUsb(89, false, agora);
+            }
         };
         var loja = new Store(Path.Combine(temp, cabo ? "troca-dpi-cabo" : "troca-dpi"));
         loja.Data.Portuguese = loja.Data.AutoConnect = true;
@@ -102,13 +111,23 @@ static partial class TestesConexao
                 original.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)),
                 "perfil • durante uma escrita a última escolha aguarda a releitura e prevalece");
             F8(janela);
-            Clicar(janela, 300, 86);
+            if (cabo)
+            {
+                check(consultas == 1 && sessao.Monitor.Ativo?.BateriaCabo != null &&
+                    !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),
+                    "USB direto • uma consulta ao iniciar, sem comandos de rádio ou macros");
+                // Faça o clique cair entre o pedido e a resposta, independentemente da velocidade do PC.
+                duranteConsulta = () => Clicar(janela, 300, 86);
+                agora = agora.AddSeconds(5);
+                var leitura = sessao.AtualizarAsync();
+                check(Esperar(() => leitura.IsCompletedSuccessfully && !sessao.Ocupada && consultas == 2) &&
+                    !EmRepouso() && !Confere(800),
+                    "USB direto • Pausar durante a consulta de bateria interrompe a gravação automática");
+            }
+            else Clicar(janela, 300, 86);
             janela.ProfileAt(0);
             check(!Confere(1600, 125) && !Confere(800) && mouse.Escritas == 42,
                 "DPI • trocar perfil respeita uma pausa explícita");
-            if (cabo) check(consultas == 1 && sessao.Monitor.Ativo?.BateriaCabo != null &&
-                !mouse.Comandos.Contains(0xaa) && !mouse.Comandos.Contains(0x15),
-                "USB direto • uma consulta ao iniciar, sem comandos de rádio ou macros");
         }
         finally { janela.Close(); }
     }
@@ -288,7 +307,21 @@ static partial class TestesConexao
                 consultas == 5 && Ativo() && mouse.Escritas == 6,
                 "base • a próxima consulta recupera o nível sem alterar o perfil");
             janela.ShowSettings();
+            Flush();
+            // Reproduza as opções do guia sem criar um atalho de login para o teste.
+            foreach (var nome in new[] { "Iniciar com o sistema", "Iniciar minimizado" })
+            {
+                var item = modal.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content as string == nome);
+                ponto = item.TranslatePoint(new Point(12, 15), janela)!.Value;
+                Clicar(janela, (int)ponto.X, (int)ponto.Y);
+                check(item.IsChecked == true, "login • marca a opção " + nome);
+            }
             Captura(janela, fotos, "M999-Inicio");
+            Clicar(janela, 582, 532);
+            check(!modal.IsVisible && !File.Exists(Desktop.AutoPath) && !loja.Data.StartHidden && Ativo(),
+                "login • cancelar preserva a sessão e não altera o início automático");
+            janela.ShowSettings();
+            Flush();
             var opcao = modal.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "AutoConnect");
             ponto = opcao.TranslatePoint(new Point(12, 15), janela)!.Value;
             Clicar(janela, (int)ponto.X, (int)ponto.Y);

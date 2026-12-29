@@ -14,10 +14,33 @@ Este registro reúne os resultados necessários para retomar o desenvolvimento s
 | [Início da Preview 5](https://github.com/Kauanribeiro015/M999/commit/15a92c1c32d6d23ac5e6eac5253de5a39b3ffe44) | 852 verificações automatizadas e testes físicos independentes | Arquivos locais, seleção de perfil e execução de macros importadas nas duas conexões. |
 | Revisões intermediárias da Preview 5 | 875 verificações após a revisão da interface e 883 após a mudança da frequência de leitura | Simulador, pacote portátil, comparação de respostas do aparelho e testes da bandeja. |
 | [Código com a correção da base](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | 888 verificações automatizadas, compilação sem erros nem avisos | A versão corrigida também foi instalada e testada na base. Os ensaios físicos anteriores não foram todos repetidos a cada alteração. |
+| [Revisão de 29/12](#revisão-de-29-de-dezembro) | 898 verificações automatizadas, 18 leituras no KDE com o receptor físico, instalação limpa isolada e atualização em uso | Leitura de bateria ao parar o movimento, pausa durante uma consulta, preservação dos perfis e início do aplicativo. |
 
 Os totais são de execuções sucessivas da suíte. A suíte usa dispositivos simulados. Não se deve somar os totais nem atribuí-los ao mouse físico.
 
 Em 29/12, a compilação de uma cópia limpa do código em `74eeb90` com o SDK 10.0.405 produziu zero avisos e zero erros. A execução completa de [Tests/Tests.csproj](../Tests/Tests.csproj) terminou novamente com 888 verificações aprovadas.
+
+## Revisão de 29 de dezembro
+
+**Antes da mudança.** Após ligar o PC, o programa reconheceu o receptor e leu o perfil. A bandeja ficou em “Carga indisponível” mesmo com movimento. Duas respostas de bateria do receptor 0104 repetiram o pedido, sem percentual. Na base, com a luz de recarga acesa, duas consultas independentes informaram 94% carregando. A versão anterior só atualizou a bandeja ao retirar o mouse e movê-lo novamente.
+
+**O que mudou.** Após as tentativas iniciais sem nível, a aplicação pode fazer uma verificação adicional quando o movimento para por cerca de sete segundos. Uma segunda pausa dentro do mesmo intervalo não antecipa outra consulta. Se a resposta continuar vazia, a aplicação não inventa um percentual nem inicia consultas periódicas em repouso. O botão **Pausar** também passou a aceitar o clique durante uma consulta de bateria. Ele descarta a fila de gravação mesmo que a leitura termine depois.
+
+**Teste no aparelho.** O pacote foi extraído e aberto na bandeja do KDE em modo real, com uma instância e o receptor de 2,4 GHz na porta vinculada. O perfil lido indicou 800 DPI e 1.000 Hz. A janela permaneceu oculta. O ícone e o menu concordaram nas 18 medições, sem F7.
+
+| Hora local | Resposta da compilação nova |
+| --- | --- |
+| 10h56min17s | Primeira leitura de 94% sem recarga, cerca de 1,9 s após iniciar. |
+| 10h57min34s | 94% carregando na base. |
+| 10h57min40s e 10h57min46s | Duas atualizações automáticas durante a recarga. |
+| 10h57min52s | Retorno a 94% sem recarga ao retirar o mouse. |
+| 10h59min43s | Depois da instalação, o serviço do KDE iniciou a versão corrigida e mostrou 94% em 1,76 s. |
+
+**Alcance.** Na hora do ensaio físico da compilação nova, o receptor já fornecia níveis válidos. A recuperação após ecos persistentes foi reproduzida em [BateriaBandeja.cs](../Tests/BateriaBandeja.cs). A falha do clique em Pausar foi reproduzida durante uma consulta por cabo em [InicioAutomatico.cs](../Tests/InicioAutomatico.cs). Ambos os casos falharam antes da mudança e passaram depois. O teste dessa compilação usou o serviço do KDE na sessão ativa, sem reiniciar o computador.
+
+**Pacote e dados.** A instalação em ambiente isolado abriu pelo atalho, reutilizou a janela existente, recusou duplicação e preservou as preferências ao remover e reinstalar. A migração de dois perfis fictícios da Preview 4 com uma macro manteve o JSON idêntico. Na instalação principal foram substituídos somente `M999.dll` e `LEIA-ME.txt`. O instalador, os perfis, os atalhos e as regras de acesso foram conferidos. A captura de início no KDE foi atualizada da Preview 4 para a 5.
+
+O arquivo `M999-3.0-preview5-Linux-x64.tar.gz` testado em 29/12 tem SHA-256 `90be540daf4fde51cb3325093418d3ce12d88febb890cc5aca48d044b651cc80`.
 
 ## Perfis e botões no M999 0104
 

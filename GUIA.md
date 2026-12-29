@@ -41,7 +41,9 @@ O receptor testado não informa um número de série. O vínculo usa a porta fí
 
 Com a regra instalada, pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado**, **Minimizar para a bandeja** e **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
 
-![Exemplo de configuração da Preview 4 para iniciar na bandeja do KDE e ativar a gravação ao conectar](Previews/M999-Inicio.png)
+![Configuração da Preview 5 para iniciar na bandeja do KDE e ativar a gravação ao conectar](Previews/M999-Inicio.png)
+
+Esta captura usa um receptor de teste. Na instalação real, a bateria e os ajustes vêm do seu M999. Para testar uma compilação nova, saia da anterior pelo menu da bandeja e abra o executável da pasta nova com `./M999 --real`.
 
 Em uma instalação nova, **Ativar gravação ao conectar** vem desmarcada. Se você reinstalar com os scripts do pacote, os perfis e as macros ficam salvos. Confira **Iniciar com o sistema** novamente, pois o desinstalador remove o atalho de login.
 
@@ -79,7 +81,7 @@ Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e 
 
 ![Confirmação da gravação automática](Previews/M999-Ativar.png)
 
-**Pausar** conserva as próximas edições e escolhas de perfil no computador. A troca funciona tanto na sessão iniciada pela porta vinculada quanto na gravação automática ativada pelo F8. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra a sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
+**Pausar** conserva as próximas edições e escolhas de perfil no computador. Se houver uma consulta de bateria em andamento, ela pode terminar e a pausa continua valendo. Aguarde o fim de uma gravação de ajustes antes de pausar. A troca funciona tanto na sessão iniciada pela porta vinculada quanto na gravação automática ativada pelo F8. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra a sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
 
 ![Ferramentas do F8 com gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
 
@@ -339,7 +341,9 @@ Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem rec
 
 **F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia ou um nível pendente pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
 
-**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor para consultar novamente, com pelo menos 20 segundos entre consultas. Depois de 15 tentativas adicionais sem nível, o intervalo aumenta para um minuto durante o uso. Uma resposta válida restabelece o intervalo normal.
+**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor. Durante o uso contínuo, tenta ler a cada 20 segundos por até 15 tentativas e depois passa a um minuto. Uma resposta válida restabelece o intervalo normal.
+
+**Carga indisponível após iniciar ou reconectar.** O receptor pode repetir o pedido de bateria mesmo com o ponteiro funcionando. Se o movimento parar antes da próxima tentativa, a Preview 5 pode antecipar uma consulta após cerca de sete segundos para verificar se o mouse foi colocado na base. Uma nova resposta vazia não inicia um ciclo de consultas em repouso. Se o nível continuar ausente, confira o encaixe e a luz de carga. O aplicativo aguarda uma resposta válida para exibir o percentual.
 
 **Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 

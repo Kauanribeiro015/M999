@@ -4,11 +4,11 @@
 
 O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visual e o comportamento do aplicativo original da Redragon. O programa roda em C# no espaço do usuário e acessa o dispositivo por `hidraw`. O Windows serve de referência. É possível concluir esta prévia no CachyOS sem ter o executável da Redragon nem um arquivo exportado por ele.
 
-**Próximo passo.** A Preview 5 já substituiu a 4 no computador de referência. A correção da leitura na base está no código. Falta revisar a apresentação para distribuição e validar o pacote que será identificado como final. Comece pela [lista de fechamento](#como-fechar-a-preview-5). A [issue #1](https://github.com/Kauanribeiro015/M999/issues/1) registra o andamento depois desta fotografia do projeto.
+**Próximo passo.** A compilação de 29/12 foi instalada e testada no M999 físico em 2,4 GHz. A revisão das abas e do guia, a instalação limpa e a migração passaram. Confira [os resultados da revisão](docs/VALIDACAO-PREVIEW-5.md#revisão-de-29-de-dezembro) e a [lista de fechamento](#como-fechar-a-preview-5) antes de preparar a distribuição. O caso de iniciar o PC com respostas vazias até colocar o mouse na base ainda merece acompanhamento no próximo início normal.
 
 ## Mensagem para abrir uma nova sessão
 
-> Continue a Preview 5 de Kauanribeiro015/M999 a partir da main. Leia README.md, AGENTS.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. Consulte a issue #1. O alvo é o CachyOS com KDE. Preserve a aparência e o funcionamento do aplicativo da Redragon para Windows, com as ferramentas do Linux em F8. Comece pelo primeiro item pendente do fechamento e valide com o simulador. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Para testes que gravem no mouse, combine antes o que mudar e como restaurar.
+> Continue a Preview 5 de Kauanribeiro015/M999. Confira a branch atual e se há mudanças locais antes de atualizar. Leia README.md, AGENTS.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. Consulte a issue #1. O alvo é o CachyOS com KDE. Preserve a aparência e o funcionamento do aplicativo da Redragon para Windows, com as ferramentas do Linux em F8. Confira a compilação atual no mouse real e identifique separadamente o que foi reproduzido em testes automáticos. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Para testes que gravem no mouse, combine antes o que mudar e como restaurar.
 
 ## Onde está o trabalho
 
@@ -17,7 +17,8 @@ O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visu
 | [Preview 3 · 694881a](https://github.com/Kauanribeiro015/M999/commit/694881a410b56c7c42f4ea2758e8ccd32b25c149) | Base da interface, diagnóstico, perfis e DPI. |
 | [Preview 4 · bfbe43f](https://github.com/Kauanribeiro015/M999/commit/bfbe43fb6fabc57fe4e4814eafb4cd3efe11de18) | Ajustes por cabo e receptor, troca automática de perfis, macros, início no KDE e bateria em segundo plano. |
 | [Preview 5 · 15a92c1](https://github.com/Kauanribeiro015/M999/commit/15a92c1c32d6d23ac5e6eac5253de5a39b3ffe44) | Importação e exportação de perfis e macros, exemplos e testes. |
-| [Preview 5 · 74eeb90](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | Revisão visual, novos fluxos do editor, bateria ao vivo na bandeja e correção do encaixe na base. É a referência funcional deste guia. |
+| [Preview 5 · 74eeb90](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | Revisão visual, novos fluxos do editor, bateria ao vivo na bandeja e correção do encaixe na base. |
+| [Preview 5 · 29/12](docs/VALIDACAO-PREVIEW-5.md#revisão-de-29-de-dezembro) | Conferência da base após respostas vazias, botão Pausar durante a leitura de bateria e imagem atual do início no KDE. |
 
 A base comum é `main`. A branch de desenvolvimento usada até aqui é `codex/interface-m999-windows`. Confira as pontas antes de trabalhar. O nome da branch vem da referência visual. A plataforma de destino continua sendo Linux x86-64.
 
@@ -49,7 +50,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A referência é de **888 verificações** na revisão `74eeb90`. Para investigar um problema específico, acrescente `--so-interface`, `--so-usb` ou `--so-perfil` depois do caminho das capturas. Compare os resultados ao mudar o código, pois a contagem pode aumentar.
+A revisão de 29/12 passou em **898 verificações**. Para investigar um problema específico, acrescente `--so-interface`, `--so-usb` ou `--so-perfil` depois do caminho das capturas. Compare os resultados ao mudar o código, pois a contagem pode aumentar.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 

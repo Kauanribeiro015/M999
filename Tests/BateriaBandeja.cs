@@ -10,7 +10,7 @@ static partial class TestesConexao
         var radio = TestesBateria.Receptor();
         var mouse = new MouseTeste();
         int consultas = 0;
-        bool semNivel = false;
+        bool semNivel = false, carregando = false;
         List<DispositivoUsb> aparelhos = [radio with { Transferencias = 10 }];
         var sessao = new SessaoUsb(() => aparelhos)
         {
@@ -20,7 +20,7 @@ static partial class TestesConexao
             TransporteDeTeste = (_, _) =>
             {
                 int n = Interlocked.Increment(ref consultas);
-                return semNivel ? null : new CargaUsb(90 - n, false, agora);
+                return semNivel ? null : new CargaUsb(90 - n, carregando, agora);
             }
         };
         var loja = new Store(Path.Combine(temp, "bateria-bandeja"));
@@ -159,6 +159,37 @@ static partial class TestesConexao
             Avancar(40, transferencias + 30);
             check(consultas == 38 && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
                 "bandeja • se o nível continuar ausente, consulta por minuto sem repetir o perfil");
+
+            // Após o login o 0104 pode continuar ecoando os pedidos, mesmo em uso.
+            // O movimento para antes de vencer o minuto e pode ser um encaixe na base.
+            transferencias += 32;
+            Avancar(1, transferencias);
+            Avancar(20, transferencias += 1000);
+            Avancar(6, transferencias);
+            check(consultas == 38, "bandeja • sem nível, aguarda a pausa completa antes de conferir a base");
+            Avancar(1, transferencias);
+            check(consultas == 39 && !janela.EstadoBandeja.Contains('%'),
+                "bandeja • após ecos persistentes, confere a base uma vez mesmo sem um percentual inicial");
+            Avancar(1, transferencias += 2);
+            Avancar(7, transferencias += 4);
+            Avancar(1, transferencias += 300);
+            Avancar(7, transferencias);
+            check(consultas == 39, "bandeja • uma segunda pausa não antecipa outra consulta no mesmo intervalo");
+            Avancar(180, transferencias);
+            check(consultas == 39, "bandeja • o eco na pausa e o tráfego de repouso não criam novas consultas");
+            Avancar(1, transferencias += 100);
+            Avancar(1, transferencias += 2);
+            Avancar(10, transferencias += 200);
+            semNivel = false;
+            carregando = true;
+            Avancar(7, transferencias);
+            check(consultas == 41 && janela.EstadoBandeja.Contains("49% • Carregando") && !janela.IsVisible &&
+                mouse.Comandos.Count == comandosAposTroca && mouse.Escritas == 0,
+                "bandeja • a primeira leitura válida na pausa recupera o nível sem F7 ou gravações");
+            Avancar(1, transferencias += 2);
+            Avancar(4, transferencias);
+            check(consultas == 42 && janela.EstadoBandeja.Contains("48% • Carregando"),
+                "bandeja • a carga confirmada restabelece o intervalo de cinco segundos na base");
         }
         finally { janela.Close(); }
     }

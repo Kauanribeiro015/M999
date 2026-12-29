@@ -4,7 +4,14 @@ foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
-TESTE COM PERFIS LOCAIS
+USAR O MOUSE REAL
+
+Encerre outra cópia do M999 pelo menu da bandeja. Na pasta extraída,
+execute ./M999 --real. Use o cabo direto ou o receptor de 2,4 GHz,
+um de cada vez. A bandeja identifica a conexão e exibe o nível quando
+o mouse responde. Consulte TESTE RÁPIDO NO CACHYOS para o primeiro acesso.
+
+TESTE OPCIONAL COM PERFIS LOCAIS
 
 Para usar dados separados da instalação, abra o terminal na pasta
 extraída e execute
@@ -50,7 +57,8 @@ Aguardando o mouse, mova o M999 na mesa. Se Aguardando acesso USB
 persistir, confira a permissão da interface 01 na porta vinculada.
 O app grava as edições e o perfil que você escolher depois da leitura.
 O envio de macros exige autorização separada a cada sessão.
-Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
+Pausar interrompe a sessão mesmo durante uma consulta de bateria.
+Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
 O GUIA.md do projeto explica como instalar e retirar a regra do udev.
 
@@ -80,7 +88,10 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    em 2,4 GHz e mova o ponteiro. O programa descarta a carga do cabo e
    pede uma nova medição ao receptor. Se ainda faltar o percentual,
    tenta de novo a cada 20 segundos enquanto houver uso, por até 15
-   tentativas. Uma leitura válida restabelece o intervalo normal.
+   tentativas. Depois, o intervalo passa para um minuto de uso. Se o
+   movimento parar antes da próxima tentativa, o app pode antecipar uma
+   consulta para conferir o encaixe na base. Uma leitura válida
+   restabelece o intervalo normal.
 5. Para testar a recarga automática, mova o mouse na mesa e coloque-o
    na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
    O estado pode mudar antes de o percentual subir.

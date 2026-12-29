@@ -15,6 +15,7 @@ public partial class MainWindow
     const int IntervaloBateriaSegundos = 5;
     DateTimeOffset? proximaCarga;
     int falhasCarga;
+    bool conferiuPausaSemNivel;
     bool enviandoAuto;
     bool atualizarCarga;
     bool iniciouPelaPorta;
@@ -106,13 +107,18 @@ public partial class MainWindow
             // uma vez o encaixe. Só o sinal de carga vigente permite manter
             // as consultas periódicas do receptor parado.
             var carga = Usb.Ativo?.BateriaReceptor;
-            conferirBase = falhasCarga == 0 && carga != null &&
+            // Depois das três tentativas curtas, o receptor pode ficar sem
+            // nível por um minuto. Confira uma pausa nova nesse intervalo,
+            // sem encadear consultas se o receptor continuar devolvendo ecos.
+            bool leituraNormal = falhasCarga == 0 && carga != null;
+            bool tentarNaPausa = falhasCarga > 3 && !conferiuPausaSemNivel;
+            conferirBase = (leituraNormal || tentarNaPausa) &&
                 sessao.PodeConsultarNovamente(leitura.Alvo, AtividadeUsb.AposPausa);
             if (agora < prazo && !conferirBase) return;
             // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
             bool recuperando = RecuperandoCarga(agora, prazo);
             bool naBase = carga is { Carregando: true } && !Usb.FaltaNivelUsb;
-            var uso = falhasCarga == 0 && carga != null ? AtividadeUsb.EmMovimento : AtividadeUsb.Recente;
+            var uso = leituraNormal ? AtividadeUsb.EmMovimento : AtividadeUsb.Recente;
             if (!recuperando && !naBase && !conferirBase && !sessao.PodeConsultarNovamente(leitura.Alvo, uso)) return;
         }
         consultandoBateria = true;
@@ -130,6 +136,7 @@ public partial class MainWindow
             // Dê até 15 oportunidades a cada 20 s de uso, sem prolongar o
             // intervalo reduzido se o receptor continuar sem informar o nível.
             const int limiteRecuperacao = 3 + 15;
+            conferiuPausaSemNivel = conferirBase && Usb.FaltaNivelUsb;
             falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, limiteRecuperacao + 1) : 0;
             proximaCarga = Usb.Agora().AddSeconds(falhasCarga switch
             {
@@ -147,12 +154,14 @@ public partial class MainWindow
     {
         var botao = Btn("", () =>
         {
-            if (ocupadoPerfil || consultandoBateria || diagnostico != null || Modal.IsVisible || recording) return;
+            if (ocupadoPerfil || diagnostico != null || Modal.IsVisible || recording) return;
+            // Pausar só descarta a fila local. A leitura de bateria em curso pode
+            // terminar, mas não deve bloquear a pausa nem iniciar outra sessão.
             if (automatico != null)
             {
                 PararAutomatico();
             }
-            else PermitirAutomatico(alvo);
+            else if (!consultandoBateria) PermitirAutomatico(alvo);
         });
         botao.Name = "AutoMouse";
         botao.Classes.Add("linux");
@@ -353,6 +362,7 @@ public partial class MainWindow
         pausaEnvio.Stop();
         proximaCarga = null;
         falhasCarga = 0;
+        conferiuPausaSemNivel = false;
         iniciouPelaPorta = false;
         atualizarCarga = false;
         proximoPerfil = null;
