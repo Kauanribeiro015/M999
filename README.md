@@ -1,6 +1,6 @@
 <h1 align="center">M999 Ultra para Linux</h1>
 
-<p align="center"><strong>3.0 Preview 5</strong> · Linux x86-64 · USB e 2,4 GHz</p>
+<p align="center"><strong>3.0 Preview 6 em desenvolvimento</strong> · Linux x86-64 · USB e 2,4 GHz</p>
 
 <p align="center">
   <a href="#como-executar">Como executar</a> ·
@@ -10,7 +10,7 @@
   <a href="GUIA.md">Guia completo</a>
 </p>
 
-**Vai continuar em outro PC ou em outra conta?** [Comece aqui](CONTINUAR.md#retomar-em-outro-pc-ou-em-outra-conta) · [Próximos passos](CONTINUAR.md#proposta-para-a-preview-6) · [Resultados dos testes](docs/VALIDACAO-PREVIEW-5.md)
+**Vai continuar em outro PC ou em outra conta?** [Comece aqui](CONTINUAR.md#retomar-em-outro-pc-ou-em-outra-conta) · [Preview 6 e próximos passos](CONTINUAR.md#proposta-para-a-preview-6) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
 
 Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Na bandeja do KDE, troque de perfil e acompanhe a bateria com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
 
@@ -25,7 +25,9 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 
 ## Perfis e macros
 
-A Preview 5 configura o M999 diretamente no Linux. O programa da Redragon para Windows é a referência de aparência e funcionamento. O uso diário dispensa o executável original.
+O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para Windows é a referência de aparência e funcionamento. O uso diário dispensa o executável original.
+
+**Novo na Preview 6.** Se o DPI mudar e algum botão conservar a função anterior, [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) aparece na janela e na bandeja. Compare os intervalos da última cópia local com os do perfil escolhido antes de autorizar uma macro. Esse fluxo [passou nos testes com conexões simuladas](docs/VALIDACAO-PREVIEW-6.md) e ainda aguarda validação no mouse físico.
 
 - **Botões** mantém a seleção em vermelho enquanto você escolhe a função. O disquete salva a atribuição. Com a gravação de ajustes ativa, você pode [autorizar o primeiro envio de uma macro](GUIA.md#salvar-e-editar-macros) nessa mesma tela.
 - **Macros** permite criar e renomear sequências na própria aba. Clique em **REC** para acompanhar as teclas na tabela e em **STOP** para inserir. **Esc** descarta a gravação em andamento.
@@ -40,7 +42,7 @@ A Preview 5 configura o M999 diretamente no Linux. O programa da Redragon para W
 
 ## Como executar
 
-**Pacote portátil.** Extraia `M999-3.0-preview5-Linux-x64.tar.gz` e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para experimentar com dados separados, siga o [teste no simulador](GUIA.md#testar-os-exemplos). Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
+**Pacote portátil.** O script `bash Linux/publicar.sh` gera `M999-3.0-preview6-Linux-x64.tar.gz` em uma subpasta de `Pacotes/`. Extraia o arquivo e execute `./M999` na pasta extraída. O pacote já inclui o .NET. Para experimentar com dados separados, siga o [teste no simulador](GUIA.md#testar-os-exemplos). Para adicionar o aplicativo ao menu do KDE, execute `./instalar.sh` como usuário comum. Quem já tem uma instalação deve seguir as [instruções de reinstalação](LEIA-ME.txt).
 
 Para compilar e abrir com o **mouse real**, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. Encerre outra instância do M999, inclusive na bandeja, antes de trocar de compilação.
 

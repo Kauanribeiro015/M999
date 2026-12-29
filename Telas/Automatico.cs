@@ -190,6 +190,7 @@ public partial class MainWindow
 
     void AtualizarAutomatico()
     {
+        AtualizarRevisaoBotoes();
         if (chaveAutomatica == null || statusAutomatico == null) return;
         bool ativo = automatico != null;
         string titulo = ativo ? T("Auto-save on  •  Pause", "Gravação automática  •  Pausar")
@@ -203,7 +204,7 @@ public partial class MainWindow
             null => "",
             _ when enviandoAuto => T("Saving and checking…", "Gravando e conferindo…"),
             { Pendente: true } => T("Saving changes…", "Preparando gravação…"),
-            { Locais: not 0 } => T("Some bindings are local • F8", "Há botões apenas no perfil • F8"),
+            { Locais: not 0 } => T("Some buttons unchanged", "Há botões sem alteração"),
             { Macros: true, Banco: null, Leitura.TemMacros: true } => T("Existing macros protected", "Macros anteriores protegidas"),
             { Macros: true } => T("Settings and macros", "Ajustes e macros"),
             _ => T("Settings • No macro transfers", "Ajustes • Sem envio de macros")
@@ -429,12 +430,12 @@ public partial class MainWindow
         if (automatico?.Pendente != true && !enviandoAuto && !Modal.IsVisible) Close();
     }
 
-    async Task EnviarEdicoesAsync()
+    async Task EnviarEdicoesAsync(RevisaoMacros? revisao = null)
     {
         if (ocupadoPerfil || consultandoBateria || Modal.IsVisible || diagnostico != null || recording) return;
         pausaEnvio.Stop();
         var fila = automatico;
-        if (fila == null || !fila.Pendente) return;
+        if (fila == null || (revisao == null && !fila.Pendente)) return;
         if (!observando || !Data.Real || fila.Perfil != P || perfilLido is not { } leitura ||
             !Usb.Marcado(leitura.Alvo) || !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis) ||
             (iniciouPelaPorta && !sessao.Reconhece(leitura.Alvo)))
@@ -445,17 +446,24 @@ public partial class MainWindow
         bool iniciou = false;
         try
         {
-            bool selecao = fila.PerfilCompleto;
-            var pedido = fila.Preparar(store.DirectoryPath);
-            if (selecao && fila.Locais != 0)
-                Toast(T("Some buttons were kept unchanged. See F8.", "Alguns botões foram preservados. Confira em F8."));
+            var pedido = revisao == null ? fila.Preparar(store.DirectoryPath)
+                : revisao.Pedido with { ConfirmarBanco = revisao.ComMacros };
             if (pedido == null) return;
             iniciou = enviandoAuto = ocupadoPerfil = true;
             AtualizarAutomatico();
-            var conferido = await sessao.PerfilAsync(leitura.Alvo, CancellationToken.None, pedido, iniciouPelaPorta);
+            // Mesmo se a cópia reconhecida for idêntica, confira se os vínculos
+            // ainda pertencem à leitura usada para montar a revisão.
+            bool soConferir = revisao is { Gravar: false };
+            var conferido = await sessao.PerfilAsync(leitura.Alvo, CancellationToken.None,
+                soConferir ? null : pedido, iniciouPelaPorta);
             if (automatico != fila || !observando) return;
+            if (soConferir && !conferido.Igual(pedido.Anterior))
+                throw new IOException(T("Settings changed. Read the mouse again.", "Os ajustes mudaram. Leia o mouse de novo."));
             perfilLido = new(leitura.Alvo, conferido, DateTime.Now);
             fila.Concluir(pedido, conferido);
+            if (revisao != null)
+                Toast(soConferir ? T("Local copy accepted. No write needed.", "Cópia reconhecida. Nenhuma gravação necessária.")
+                    : T("Button assignments verified.", "Atribuições dos botões conferidas no mouse."));
         }
         catch (InvalidDataException e) when (!iniciou)
         {

@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia apresenta a **3.0 Preview 5** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. As seções sobre a Preview 4 mantêm os resultados dos testes físicos daquela versão.
+Este guia apresenta a **3.0 Preview 6 em desenvolvimento** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -10,7 +10,7 @@ Este guia apresenta a **3.0 Preview 5** para o Redragon King Ultra M999 no Linux
 | Conectar o mouse | [Permissão temporária](#permissão-temporária) · [Receptor de 2,4 GHz](#vincular-a-porta-do-receptor-no-cachyos) · [Cabo direto](#gravar-ajustes-pelo-cabo-usb) |
 | Configurar o aplicativo | [Interface e idioma](#interface-do-m999) · [Inicialização pelo KDE](#reconhecer-o-mouse-ao-entrar-no-kde) · [Bateria](#testar-a-bateria) |
 | Guardar perfis e macros | [Backup local](#backup-local) · [Importar arquivos](#importar-do-windows) · [Exportar em outros formatos](#exportar-para-o-windows) |
-| Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisão manual](#revisão-manual-de-ajustes) |
+| Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisar botões](#revisar-botões-ao-trocar-de-perfil) · [Revisão manual](#revisão-manual-de-ajustes) |
 | Ajustar o mouse | [Botões](#funções-dos-botões) · [DPI](#como-mudar-o-dpi-no-modo-manual) · [Macros](#salvar-e-editar-macros) · [Desempenho](#recursos-locais-e-desempenho) |
 
 ![Tela principal em português com dados simulados](Previews/M999-Principal.png)
@@ -70,7 +70,7 @@ Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para m
 
 O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Iniciar, reconectar, criar, importar, restaurar ou excluir um perfil não envia o perfil inteiro. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
 
-A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. O F8 indica quando algum botão foi preservado.
+A autorização de macros vale para o perfil em que foi concedida. Ao trocar, os vínculos protegidos continuam no mouse. Os botões incompatíveis ficam no computador. Use [Revisar botões](#revisar-botões-ao-trocar-de-perfil) para conferir as diferenças.
 
 Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
 
@@ -84,6 +84,20 @@ Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e 
 **Pausar** conserva as próximas edições e escolhas de perfil no computador. Se houver uma consulta de bateria em andamento, ela pode terminar e a pausa continua valendo. Aguarde o fim de uma gravação de ajustes antes de pausar. A troca funciona tanto na sessão iniciada pela porta vinculada quanto na gravação automática ativada pelo F8. Mudar de conexão, iniciar uma leitura manual do perfil ou fechar o aplicativo encerra a sessão. O aplicativo também interrompe o envio se detectar uma alteração externa ou uma falha de comunicação. Use **F8** para conferir o estado e revisar itens individualmente.
 
 ![Ferramentas do F8 com gravação automática ativa em um receptor simulado](Previews/M999-Automatico.png)
+
+### Revisar botões ao trocar de perfil
+
+Imagine dois perfis com a macro Movimento em **Voltar**. No primeiro, o movimento de volta ocorre após 480 ms. No segundo, após 960 ms. Mesmo que o nome e o número da macro coincidam, o M999 só devolve o vínculo com o botão. Os intervalos anteriores vêm da última cópia salva neste computador.
+
+1. Selecione o perfil pela janela ou pela bandeja. Durante a gravação, o menu **Perfis** mostra **…**. Se algum botão mantiver a atribuição anterior, o menu mostra **⚠**. Passe o ponteiro sobre o ícone para ver os nomes dos botões.
+2. Clique em **Revisar botões** na [lateral da janela](Previews/M999-Perfil-Parcial.png) ou na bandeja. Confira o DPI, a taxa USB e as funções nas colunas **No mouse** e **No perfil**. Passe o ponteiro sobre as esperas para ver as primeiras ações.
+3. Para sair sem mudar esses botões, escolha **Manter como está**. Os ajustes já aplicados continuam valendo. A revisão permanece disponível na sessão.
+4. Se houver uma macro vinculada, reconheça a cópia apenas se souber que ela corresponde ao mouse. Sem uma cópia compatível, a substituição fica bloqueada. Uma função marcada como **Somente local** continua no perfil do computador.
+5. Leia o aviso antes de autorizar. **Aplicar no mouse** pode substituir macros inativas quando é preciso gravar uma nova sequência. Se o perfil coincidir com a cópia, **Usar cópia** apenas confere os ajustes e vínculos. A permissão para edições posteriores termina ao trocar de perfil, pausar ou desconectar.
+
+![Comparação de intervalos de Voltar no teste automatizado da Preview 6](Previews/M999-Revisar-Botoes.png)
+
+Essa captura usa um receptor simulado. Os eventos de uma macro gravada só podem ser confirmados no aparelho executando a sequência.
 
 ## Interface do M999
 
@@ -408,6 +422,7 @@ O programa original do M999 usa duas consultas de estado. Na interface 01, o rel
 | [Core/PerfilWindows.cs](Core/PerfilWindows.cs) | Gerar uma cópia do perfil para a Redragon. |
 | [Telas/Arquivos.cs](Telas/Arquivos.cs) | Escolher o formato de exportação e revisar os botões sem equivalente. |
 | [Telas/PerfilReal.cs](Telas/PerfilReal.cs) | Carregar perfis e confirmar mudanças. |
+| [Telas/RevisaoPerfil.cs](Telas/RevisaoPerfil.cs) | Conferir os botões preservados e reconhecer a cópia de macros antes de enviar. |
 | [Linux/MacroLinux.cs](Linux/MacroLinux.cs) | Reproduzir a sequência local após a confirmação. |
 | [Usb/RelatorioUsb.cs](Usb/RelatorioUsb.cs) | Guardar as etapas e exportar dados selecionados. |
 
@@ -434,11 +449,12 @@ Com `--diagnostico`, o terminal mostra o resultado das ações manuais de F6 e F
 
 A opção `--verificar-hid` usa identificação automática. Para um receptor que exija confirmação manual, use F6 na janela do diagnóstico. No terminal, a saída 2 indica falha ao listar USB, a 3 indica ausência de um alvo identificado para a conferência e a 4 indica que a conferência não foi concluída.
 
-A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. No Windows, a simulação adapta os nomes das pastas USB e dispensa links simbólicos. O primeiro comando executa todos os testes. O segundo limita a execução ao diagnóstico e à integração USB. O terceiro testa o protocolo de perfil em memória sem servidor gráfico nem receptor. O último gera o pacote portátil no Linux em uma nova pasta dentro de Pacotes.
+A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a resposta do sistema para conferir a identidade HID. No Windows, a simulação adapta os nomes das pastas USB e dispensa links simbólicos. O primeiro comando executa todos os testes. Para limitar a execução, escolha `--so-interface` para a interface, `--so-troca` para perfis com macros, `--so-usb` para a integração USB ou `--so-perfil` para o protocolo em memória. O último comando gera o pacote portátil no Linux em uma nova pasta dentro de Pacotes.
 
 ```bash
 dotnet run --project Tests/Tests.csproj -- ./Capturas
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-interface
+dotnet run --project Tests/Tests.csproj -- ./Capturas --so-troca
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-usb
 dotnet run --project Tests/Tests.csproj -- --so-perfil
 bash Linux/publicar.sh

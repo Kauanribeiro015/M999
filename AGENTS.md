@@ -1,4 +1,4 @@
-# King Ultra M999 • 3.0 Preview 5
+# King Ultra M999 • 3.0 Preview 6 em desenvolvimento
 
 Este é um projeto independente em C# com Avalonia e .NET 10. Converse em português do Brasil, com respostas diretas e sem aula de C# a menos que seja solicitada. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
 
@@ -6,10 +6,13 @@ Ao retomar em outra sessão, leia [CONTINUAR.md](CONTINUAR.md), os [resultados d
 
 ## Ponto em que paramos
 
+- A Preview 6 iniciou a [revisão de botões](Telas/RevisaoPerfil.cs) pela janela e pela bandeja. Para repetir com dados de teste, execute `dotnet run --project Tests/Tests.csproj -- ./Capturas --so-troca`. Veja [os testes da troca](Tests/TrocaMacros.cs). A validação deste fluxo no mouse físico está pendente.
+- Preserve o aviso enquanto houver botões mantidos no mouse. A seleção de outro perfil encerra a autorização de macros. Só permita uma substituição após reconhecer todos os vínculos ativos e reconhecer a cópia local na sessão. Se o banco coincidir com a cópia, confira a leitura sem regravar. A leitura da tabela de botões não revela os eventos.
+
 - A Preview 5 tem como objetivo reproduzir no Linux a interface e as funções do M999 para Windows. O aplicativo funciona de forma independente. A exportação comum abre direto o seletor para o backup JSON. Com F8 ficam disponíveis os demais formatos em `Telas/Arquivos.cs`. No JSON para Windows, só use a função padrão em um botão sem equivalente após confirmação explícita. Mantenha as macros em arquivos `.mac` separados. Importar ou exportar não autoriza enviar comandos ao mouse.
 - `Tests/CompatibilidadeWindows.cs` compara os exemplos e aceita arquivos de referência opcionais. `Tests/SeletorArquivos.cs` exercita a janela com seletores simulados. O teste do perfil no Wine usou a criação do primeiro perfil. A importação pelo menu do programa original no Windows ainda precisa ser validada.
 
-- As Previews 4 e 5 mantêm os caminhos de dados, instalação e inicialização da Preview 3. O painel F8 exibe uma dica sobre “No mouse” com os valores da última leitura confirmada. Veja os testes de desempenho em `Tests/Desempenho24.cs` e os resultados com o receptor físico no GUIA.md.
+- As Previews 4 a 6 mantêm os caminhos de dados, instalação e inicialização da Preview 3. O painel F8 exibe uma dica sobre “No mouse” com os valores da última leitura confirmada. Veja os testes de desempenho em `Tests/Desempenho24.cs` e os resultados com o receptor físico no GUIA.md.
 - No CachyOS, foram testadas as quatro taxas, três intervalos de clique, suspensão do mouse, três opções de iluminação, dois atalhos laterais e uma macro de movimento nos cinco modos. As funções originais foram restauradas. O banco de eventos não pode ser relido. A macro de teste ficou sem vínculo. Mantenha os ensaios físicos separados da suíte em memória.
 
 - O alvo é o Linux no CachyOS com KDE. O aplicativo da Redragon para Windows serve de referência visual e funcional. A branch de desenvolvimento é `codex/interface-m999-windows`. O acesso ao receptor usa o hidraw do Linux. A versão instalada reconheceu o receptor vinculado ao iniciar no KDE e ativou a gravação de ajustes sem enviar macros.

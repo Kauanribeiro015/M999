@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0 Preview 5 • Linux x86-64
+KING ULTRA M999 • 3.0 Preview 6 em desenvolvimento • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
@@ -146,6 +146,21 @@ ferramenta alterar o mouse ou a gravação falhar, o automático para.
 Confira o estado com F8. Para reler o perfil, clique em Ler do mouse.
 Ao conectar outro receptor, o app descarta os envios pendentes.
 As macros já gravadas no aparelho continuam vinculadas sem abrir o app.
+
+REVISAR BOTÕES NA PREVIEW 6
+
+Se um botão mantiver a função anterior, abra Revisar botões pela lateral
+da janela ou pelo ícone da bandeja. Confira o que ficou no mouse e o
+que o perfil propõe. Manter como está fecha a revisão sem alterar os
+botões. O DPI e os outros ajustes já aplicados continuam valendo.
+
+As esperas anteriores vêm da última cópia local. O mouse informa os
+vínculos, mas não devolve os eventos. Só reconheça uma cópia se tiver
+certeza da origem. Sem cópia compatível, os vínculos ficam protegidos.
+Aplicar no mouse pode substituir macros inativas. Usar cópia confere
+os vínculos sem regravar. A permissão para novas edições termina ao
+pausar, mudar de perfil ou desconectar. Este fluxo foi testado em
+memória e aguarda validação no M999 físico.
 
 COMO MUDAR O DPI NO MODO MANUAL
 
@@ -344,9 +359,9 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 5
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 6
 no menu. A instalação local fica em ~/.local/opt/m999-preview3.
-As Previews 3, 4 e 5 usam ~/.config/M999-Preview3/ e o mesmo atalho.
+As Previews 3 a 6 usam ~/.config/M999-Preview3/ e o mesmo atalho.
 Antes de reinstalar, encerre o app inclusive na bandeja e execute
 ./remover.sh da versão instalada. Esse script preserva os perfis e as
 macros, mas remove a entrada de login gerenciada. Após reinstalar,

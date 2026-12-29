@@ -11,7 +11,7 @@ using System.Reflection;
 namespace M999;
 internal static class Program
 {
-    internal const string Edicao = "3.0 Preview 5";
+    internal const string Edicao = "3.0 Preview 6";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -202,9 +202,14 @@ public class App : Application
             tray.Clicked += (_, _) => ShowWindow();
         }
 
-        string T(string a, string b) => window.T(a, b);
-        string status=window.EstadoBandeja;
         tray.ToolTipText = window.DicaBandeja;
+        tray.Menu = MenuBandeja(window, ShowWindow);
+    }
+
+    internal static NativeMenu MenuBandeja(MainWindow window, Action mostrar)
+    {
+        var d = window.Data;
+        string T(string a, string b) => window.T(a, b);
         NativeMenu menu = new();
         void Command(NativeMenu root, string title, Action run)
         {
@@ -213,30 +218,37 @@ public class App : Application
             root.Items.Add(item);
         }
 
-        Command(menu, T("Open M999", "Abrir M999"), ShowWindow);
-        menu.Items.Add(new NativeMenuItem(status) { IsEnabled = false });
+        Command(menu, T("Open M999", "Abrir M999"), mostrar);
+        menu.Items.Add(new NativeMenuItem(window.EstadoBandeja) { IsEnabled = false });
+        if (window.BotoesPendentes != 0)
+            Command(menu, window.TituloRevisao, () =>
+            {
+                mostrar();
+                window.RevisarBotoes();
+            });
         var profiles = new NativeMenu();
+        string marca = window.AplicandoEdicoes ? "…  " : window.BotoesPendentes != 0 ? "⚠  " : "✓  ";
         foreach (var p in d.Profiles)
-            Command(profiles, (p == d.Selected ? "✓  " : "") + p.Name, () => window.ProfileAt(d.Profiles.IndexOf(p)));
+            Command(profiles, (p == d.Selected ? marca : "") + p.Name, () => window.ProfileAt(d.Profiles.IndexOf(p)));
         menu.Items.Add(new NativeMenuItem(T("Profiles", "Perfis")) { Menu = profiles });
         Command(menu, T("Settings", "Configurações"), () =>
         {
-            ShowWindow();
+            mostrar();
             window.ShowSettings();
         });
         Command(menu, T("About", "Sobre"), () =>
         {
-            ShowWindow();
+            mostrar();
             window.ShowAbout();
         });
         if (window.LinuxTools)
             Command(menu, T("USB diagnostics", "Diagnóstico USB"), () =>
             {
-                ShowWindow();
+                mostrar();
                 window.AbrirDiagnostico();
             });
         menu.Items.Add(new NativeMenuItemSeparator());
         Command(menu, T("Exit", "Sair"), () => window.Close());
-        tray.Menu = menu;
+        return menu;
     }
 }

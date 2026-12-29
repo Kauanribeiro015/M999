@@ -201,6 +201,12 @@ void StateTests()
 
 try
 {
+    if (args.Contains("--so-troca"))
+    {
+        TestesConexao.TestarTrocaMacros(global, dir, Check);
+        Console.WriteLine($"Concluído • {count} verificações de perfis com macros");
+        return;
+    }
     Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
           Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
           "prévia usa arquivos diferentes da versão estável");
@@ -217,6 +223,7 @@ try
         TestesConexao.TestarInicioAutomatico(global, dir, Check);
         TestesConexao.TestarBateriaBandeja(global, Check);
         TestesConexao.TestarAutomatico(global, dir, Check);
+        TestesConexao.TestarTrocaMacros(global, dir, Check);
         TestesConexao.TestarPerfil(global, dir, Check);
         TestesConexao.TestarTelaPrincipal(global, dir, Check);
         TestesConexao.TestarF7(global, dir, Check);

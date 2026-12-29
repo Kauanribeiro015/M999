@@ -1,6 +1,6 @@
 # Como continuar o M999 Ultra no Linux
 
-**3.0 Preview 5** · Referência de 29/12/2026 · [Acompanhamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [O que foi testado](docs/VALIDACAO-PREVIEW-5.md)
+**3.0 Preview 6 em desenvolvimento** · Referência de 29/12/2026 · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
 
 O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visual e o comportamento do aplicativo original da Redragon. O programa roda em C# no espaço do usuário e acessa o dispositivo por `hidraw`. O Windows serve de referência. Esta prévia funciona no CachyOS sem depender do executável da Redragon ou de arquivos exportados por ele.
 
@@ -16,22 +16,26 @@ O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visu
 4. **No novo PC**, confirme o aparelho e configure a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
+Para continuar a Preview 6, use a cópia com [Telas/RevisaoPerfil.cs](Telas/RevisaoPerfil.cs) e [Tests/TrocaMacros.cs](Tests/TrocaMacros.cs). O pacote final da Preview 5 e a revisão de botões da Preview 6 são versões distintas.
+
 ## Mensagem para abrir uma nova sessão
 
-> Continue o projeto Kauanribeiro015/M999 no Linux a partir da Preview 5 concluída. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. A próxima tarefa sugerida é conferir o que acontece ao trocar perfis com macros pela janela e pela bandeja. Comece pela suíte sem o mouse. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. O alvo é o CachyOS com KDE. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Antes de gravar no mouse, combine as mudanças e como restaurar. Diferencie testes automatizados de resultados no aparelho.
+> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. A troca de perfis com macros tem um painel de revisão e testes em memória. Rode a suíte sem o mouse. A próxima etapa sugerida é validar a troca pela janela e pela bandeja no CachyOS com KDE. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
 
 ## Proposta para a Preview 6
 
-A versão do aplicativo continua em **3.0 Preview 5**. A lista abaixo reúne propostas de trabalho. O objetivo é reproduzir no Linux o uso do aplicativo da Redragon. A troca de arquivos com o Windows é opcional.
+O objetivo é reproduzir no Linux o uso do aplicativo da Redragon. A troca de arquivos com o Windows é opcional.
 
 | Prioridade | Situação atual | Próxima verificação |
 | --- | --- | --- |
-| 1. Perfis com macros | A seleção aplica DPI, taxa, desempenho e botões compatíveis. A permissão para gravar macros termina na troca de perfil. Um botão protegido pode conservar a ação anterior. O aviso aparece dentro da janela, mesmo quando ela está oculta. | Testar dois perfis com macros distintas no mesmo botão. Conferir a janela e a bandeja. Indicar o que realmente foi aplicado e oferecer a confirmação das macros sem sobrescrever vínculos desconhecidos. |
+| 1. Perfis com macros | [Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil) mostra os botões preservados na janela e na bandeja. O teste em memória compara 480 e 960 ms para Voltar, com o mesmo nome e índice de macro, no cabo e em 2,4 GHz. | Validar o menu real do KDE e medir os intervalos no M999. Confirmar o retorno às funções originais e aos 213 bytes iniciais. |
 | 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
 | 3. Interface | As quatro abas, menus e diálogos foram revisados com as referências disponíveis. | Comparar lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
 | 4. Instalação e versões | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Avaliar como simplificar o primeiro acesso ao USB. Conferir o comportamento da tela de atualizações no M999 original antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
-Para começar pela troca de perfil, veja [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes existentes](Tests/TestesAutomatico.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
+Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes](Tests/TrocaMacros.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
+
+**Ensaio físico pendente.** Combine com o usuário o uso temporário de Voltar. Registre o perfil inicial e os dois laterais. Uma gravação pode apagar eventos inativos. Se já houver um vínculo sem cópia reconhecida, interrompa o ensaio. Use apenas movimentos opostos e uma repetição. Teste o cancelamento antes de aceitar a troca, meça o intervalo entre movimentos em uma janela isolada e restaure o perfil inicial. Confira os dois botões após a restauração. Registre separadamente o resultado de cada conexão.
 
 ## Onde está o trabalho
 
@@ -72,7 +76,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A revisão da recarga após a reinicialização passou em **911 verificações**. Para investigar um problema específico, acrescente `--so-interface`, `--so-usb` ou `--so-perfil` depois do caminho das capturas. Compare os resultados ao mudar o código, pois a contagem pode aumentar.
+A [primeira rodada da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **970 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
@@ -92,7 +96,7 @@ Na primeira abertura, a engrenagem permite mudar de inglês para português. Sig
 | [Desempenho](Previews/M999-Desempenho.png) | Quatro tempos de suspensão, debounce de 6, 8 ou 12 ms e três modos de luz da base. |
 | [Configurações](Previews/06-Configuracoes.png) e bandeja | Verificar idioma, revisão USB, versão do programa, Sobre, perfil selecionado e indicação de bateria com a janela oculta. O clique direito na lista de perfis não deve trocar o perfil ativo. |
 
-As [35 imagens de referência](Previews/) incluem estados diferentes dos gerados por uma execução automática. Compare a mesma aba, o mesmo perfil, o idioma e o estado de F8 antes de substituir uma captura. Por exemplo, a suíte gera `M999-800-Limpo.png` e `M999-DPI-Limpo.png` para verificar a troca de DPI. Veja [InicioAutomatico.cs](Tests/InicioAutomatico.cs).
+As [imagens de referência](Previews/) incluem estados diferentes dos gerados por uma execução automática. Compare a mesma aba, o mesmo perfil, o idioma e o estado de F8 antes de substituir uma captura. A troca com macros gera [a janela com pendência](Previews/M999-Perfil-Parcial.png) e [a comparação de intervalos](Previews/M999-Revisar-Botoes.png) com dados simulados.
 
 ## Como verificar o pacote da Preview 5
 

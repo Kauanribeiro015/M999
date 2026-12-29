@@ -231,6 +231,8 @@ public partial class MainWindow : Window
         }
         StopInteractions();
         EndDialog();
+        // A confirmação anterior só diz respeito ao perfil que acabou de sair.
+        Notice.IsVisible = false;
         Data.Current = index;
         SelectedKey = null;
         macroIndex = rowIndex = -1;
@@ -323,6 +325,10 @@ public partial class MainWindow : Window
             At(Sidebar, nav, 0, 98 + i * 35, 187, 35);
         }
 
+        revisaoBotoes = Btn(TituloRevisao, RevisarBotoes);
+        revisaoBotoes.Name = "ReviewBindings";
+        At(Sidebar, revisaoBotoes, 1, 292, 185, 30);
+        AtualizarRevisaoBotoes();
         var nome = At(Sidebar, Input(P.Name, 24, true), 1, 356, 155, 30);
         nome.BorderBrush = Brushes.White;
         nome.FontSize = 13;

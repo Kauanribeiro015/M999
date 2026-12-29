@@ -1,0 +1,229 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
+using M999;
+
+static partial class TestesConexao
+{
+    internal static void TestarTrocaMacros(string temp, string fotos, Action<bool, string> check)
+    {
+        TestarVinculosCompartilhados(Path.Combine(temp, "vinculos"), check);
+        foreach (bool cabo in new[] { false, true })
+            TrocarMacros(temp, fotos, (ok, nome) => check(ok, (cabo ? "USB" : "2,4 GHz") + " • " + nome), cabo);
+    }
+
+    static void TestarVinculosCompartilhados(string pasta, Action<bool, string> check)
+    {
+        var mouse = new MouseTeste();
+        var protocolo = new ProtocoloPerfil(mouse.Trocar);
+        var leitura = protocolo.Ler();
+        var p = leitura.Carregar(new Profile());
+        p.Macros.Add(new Sequence { Name = "Movimento", Steps = [new("20", Stroke.MoveLeft, 100)] });
+        p.Keys[3] = p.Keys[4] = new Binding(Mode.Macro, "Movimento") { Release = ReleaseMode.Counted, Count = 1 };
+        p.Keys[2] = new Binding(Mode.Disabled, "-");
+        var fila = new EdicoesMouse(p, leitura, false, null);
+        fila.SelecionarPerfil();
+        check(fila.RevisarMacros(pasta) == null && fila.Preparar(pasta) == null && fila.Locais == 28,
+            "revisão • aguarda o fim da seleção e preserva os três botões");
+        var revisao = fila.RevisarMacros(pasta)!;
+        var pedido = revisao.Pedido;
+        check(pedido.Botoes == 24 && !pedido.ConfirmarBanco && revisao.SubstituirBanco && !fila.Macros,
+            "revisão • só propõe os dois laterais, sem liberar a gravação");
+        p.Macros[0].Steps[0] = p.Macros[0].Steps[0] with { Delay = 300 };
+        check(!fila.RevisaoAtual(pedido) && mouse.Escritas == 0, "revisão • mudar o intervalo invalida a proposta");
+        pedido = fila.RevisarMacros(pasta)!.Pedido with { ConfirmarBanco = true };
+        fila.Concluir(pedido, protocolo.Aplicar(pedido));
+        check(fila.Locais == 4 && fila.RevisarMacros(pasta) == null && fila.Leitura.Botao(2) == leitura.Botao(2) &&
+            fila.Leitura.BotoesComMacro == 24, "revisão • o botão sem suporte continua apenas local");
+
+        void Protegido(PerfilMouse atual, Profile perfil, string motivo)
+        {
+            var teste = new EdicoesMouse(perfil, atual, false, null);
+            teste.SelecionarPerfil();
+            teste.Preparar(pasta);
+            try { teste.RevisarMacros(pasta); }
+            catch (InvalidDataException) { check(!teste.Macros, motivo); return; }
+            check(false, motivo);
+        }
+        var parcial = Store.Copy(p);
+        parcial.Keys[3] = fila.Leitura.Botao(3);
+        Protegido(fila.Leitura, parcial, "revisão • vínculo compartilhado fora da seleção impede substituir o banco");
+        var tabela = fila.Leitura.Teclas.ToArray();
+        tabela[9..12].CopyTo(tabela, 30);
+        Protegido(new PerfilMouse(mouse.Dados, tabela), p, "revisão • vínculo oculto protege o banco de macros");
+    }
+
+    static void TrocarMacros(string temp, string fotos, Action<bool, string> check, bool cabo)
+    {
+        var radio = TestesBateria.Receptor();
+        var alvo = cabo ? TestesBateria.Cabo(radio) : radio;
+        var mouse = new MouseTeste { Online = !cabo };
+        var sessao = new SessaoUsb(() => [alvo])
+        {
+            PortaVinculada = _ => true,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (_, _) => new CargaUsb(83, false, DateTimeOffset.Now)
+        };
+        var loja = new Store(Path.Combine(temp, cabo ? "troca-macros-usb" : "troca-macros-radio"));
+        loja.Data.Portuguese = loja.Data.AutoConnect = true;
+        var original = new PerfilMouse(mouse.Dados, mouse.Botoes);
+        var a = original.Carregar(new Profile { Name = "Trabalho" });
+        a.Macros.Add(new Sequence { Name = "Movimento", Steps =
+            [new("80", Stroke.MoveRight, 100), new("80", Stroke.MoveLeft, 480)] });
+        a.Keys[4] = new Binding(Mode.Macro, "Movimento") { Release = ReleaseMode.Counted, Count = 1 };
+        var b = Store.Copy(a);
+        b.Name = "Jogo";
+        b.Active = 2;
+        b.Macros[0].Steps[1] = b.Macros[0].Steps[1] with { Delay = 960 };
+        loja.Data.Profiles = [a, b, original.Carregar(new Profile { Name = "Padrão" })];
+        loja.Data.Current = 2;
+        loja.Save();
+        var janela = new MainWindow(loja, sessao);
+        var modal = janela.FindControl<Grid>("Modal")!;
+        NativeMenu menu = new();
+        janela.StateSaved += () => menu = App.MenuBandeja(janela, () => janela.Show());
+        NativeMenuItem Item(NativeMenu lista, string rotulo) =>
+            lista.Items.OfType<NativeMenuItem>().Single(i => i.Header == rotulo);
+        void Acionar(NativeMenuItem item)
+        {
+            ((INativeMenuItemExporterEventsImplBridge)item).RaiseClicked();
+            Flush();
+        }
+        void Selecionar(string nome) => Acionar(Item(Item(menu, "Perfis").Menu!, nome));
+        bool Marcado(string nome) => Item(menu, "Perfis").Menu!.Items.OfType<NativeMenuItem>().Any(i => i.Header == nome);
+        Control Obter(string nome) => janela.GetVisualDescendants().OfType<Control>().Single(c => c.Name == nome);
+        void Tocar(string nome)
+        {
+            Flush();
+            var ponto = Obter(nome).TranslatePoint(new Point(12, 15), janela)!.Value;
+            Clicar(janela, (int)ponto.X, (int)ponto.Y);
+        }
+        bool Acabou() => !modal.IsVisible && Obter("AutoMouse").IsEnabled && !sessao.Ocupada;
+        bool SemPendencias() => Acabou() && !Obter("ReviewBindings").IsVisible &&
+            !menu.Items.OfType<NativeMenuItem>().Any(i => i.Header?.StartsWith("Revisar") == true);
+        bool Intervalo(int ms) => BitConverter.ToUInt16(mouse.Banco, 22) == ms && mouse.Botoes[9] == 0x71;
+        bool Texto(string texto) => modal.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == texto);
+        janela.Show();
+        try
+        {
+            check(Esperar(() => sessao.Monitor.Ativo?.Percentual == 83) && mouse.Escritas == 0,
+                "troca de macros • iniciar só lê");
+            janela.Hide();
+            Selecionar("Trabalho");
+            check(Marcado("…  Trabalho"), "a bandeja indica o envio pendente enquanto o app aguarda a última escolha");
+            check(Esperar(() => janela.DicaBandeja.Contains("Voltar")) && !janela.IsVisible &&
+                !modal.IsVisible && mouse.Escritas == 0 && janela.DicaBandeja.Contains("83%"),
+                "troca de macros • a bandeja identifica o botão preservado sem abrir a janela");
+            Acionar(Item(menu, "Revisar botões (1)"));
+            check(janela.IsVisible && modal.IsVisible && !Obter("ApplyBindings").IsEnabled,
+                "a revisão da bandeja abre sem aceitar o envio");
+            Tocar("AllowBindings");
+            Tocar("KeepBindings");
+            check(!modal.IsVisible && mouse.Escritas == 0 && Obter("ReviewBindings").IsVisible,
+                "cancelar conserva o botão e o acesso à revisão");
+            Tocar("ReviewBindings");
+            check(!Obter("ApplyBindings").IsEnabled, "a caixa volta desmarcada");
+            Tocar("AllowBindings");
+            Tocar("ApplyBindings");
+            check(Esperar(() => Intervalo(480) && SemPendencias()) && !janela.DicaBandeja.Contains("Voltar"),
+                "macros • 480 ms e vínculo conferido. O aviso sai da janela e da bandeja");
+            mouse.Comandos.Clear();
+            EscolherAjuste(janela, 156, 109, 1);
+            check(!janela.FindControl<Border>("Notice")!.IsVisible,
+                "a mensagem de sucesso do perfil anterior some ao trocar de perfil");
+            check(Esperar(() => Obter("ReviewBindings").IsVisible && Acabou()) && mouse.Dados[12] == 2 &&
+                Intervalo(480) && !mouse.Comandos.Contains(0x15), "a lista troca o DPI, sem herdar permissão");
+            check(Marcado("⚠  Jogo") && !janela.LinuxTools,
+                "a bandeja sinaliza o perfil parcial com F8 oculto");
+            if (!cabo) Captura(janela, fotos, "M999-Perfil-Parcial");
+            Tocar("ReviewBindings");
+            check(Texto("Cópia • 100 / 480 ms") && Texto("Esperas • 100 / 960 ms"),
+                "as esperas da cópia local e do novo perfil são identificadas separadamente");
+            if (!cabo) Captura(janela, fotos, "M999-Revisar-Botoes");
+            Tocar("AllowBindings");
+            check(!Obter("ApplyBindings").IsEnabled, "mesmo nome e índice ainda exigem reconhecer a cópia");
+            Tocar("RecognizeBindings");
+            mouse.Comandos.Clear();
+            Tocar("ApplyBindings");
+            check(Esperar(() => Intervalo(960) && SemPendencias()) && !mouse.Comandos.Contains(6) &&
+                mouse.Comandos.IndexOf(9) < mouse.Comandos.IndexOf(0x15) &&
+                mouse.Comandos.LastIndexOf(9) > mouse.Comandos.LastIndexOf(0x15),
+                "960 ms • desvincula, substitui os eventos e restaura o vínculo, sem reenviar DPI");
+            check(Directory.EnumerateFiles(Path.Combine(loja.DirectoryPath, "antes-de-aplicar", "macros")).Any(),
+                "guarda os eventos antigos da cópia antes de substituir o banco");
+            b.Macros[0].Steps[1] = b.Macros[0].Steps[1] with { Delay = 720 };
+            janela.Save(Parte.Botoes, 16);
+            check(Esperar(() => Intervalo(720) && SemPendencias()), "edição posterior respeita a autorização dada");
+            var igual = Store.Copy(b);
+            igual.Name = "Outro";
+            loja.Data.Profiles.Add(igual);
+            mouse.Comandos.Clear();
+            janela.ProfileAt(3);
+            check(Esperar(() => Obter("ReviewBindings").IsVisible) && mouse.Escritas == 0,
+                "um perfil idêntico também requer reconhecer a cópia");
+            Tocar("ReviewBindings");
+            Tocar("RecognizeBindings");
+            Tocar("AllowBindings");
+            Tocar("ApplyBindings");
+            check(Esperar(SemPendencias) && Marcado("✓  Outro") && mouse.Comandos.Contains(8) && mouse.Escritas == 0,
+                "cópia idêntica confere a leitura sem regravar");
+            mouse.Comandos.Clear();
+            janela.Hide();
+            Selecionar("Padrão");
+            check(Esperar(() => janela.DicaBandeja.Contains("Voltar")) && Intervalo(720) && mouse.Dados[12] == 1,
+                "o perfil padrão não remove a macro automaticamente");
+            Acionar(Item(menu, "Revisar botões (1)"));
+            string arquivo = Path.Combine(loja.DirectoryPath, "macros-enviadas.json");
+            Tocar("RecognizeBindings");
+            Tocar("AllowBindings");
+            mouse.Comandos.Clear();
+            File.Move(arquivo, arquivo + ".teste");
+            Tocar("ApplyBindings");
+            check(!modal.IsVisible && mouse.Escritas == 0 && Obter("ReviewBindings").IsVisible,
+                "a perda da cópia local durante a revisão invalida o aceite");
+            Tocar("ReviewBindings");
+            check(modal.IsVisible && !modal.GetVisualDescendants().Any(c => c.Name == "ApplyBindings") &&
+                Intervalo(720), "sem a cópia local não oferece substituir nem remover o vínculo");
+            Tocar("KeepBindings");
+            File.Move(arquivo + ".teste", arquivo);
+            Tocar("ReviewBindings");
+            Tocar("RecognizeBindings");
+            check(!Obter("ApplyBindings").IsEnabled, "reconhecer a cópia sozinho não remove o vínculo");
+            Tocar("AllowBindings");
+            Tocar("ApplyBindings");
+            check(Esperar(() => mouse.Botoes[9] == 0x10 && SemPendencias()) &&
+                original.Igual(new PerfilMouse(mouse.Dados, mouse.Botoes)) && !mouse.Comandos.Contains(0x15),
+                "retorno a Voltar e aos 213 bytes originais sem apagar eventos");
+            if (cabo) check(!mouse.Comandos.Contains(0xaa), "a revisão por cabo não consulta o rádio");
+            mouse.Comandos.Clear();
+            Selecionar("Trabalho");
+            check(Esperar(() => Obter("ReviewBindings").IsVisible), "novo pedido antes de cancelar");
+            Tocar("ReviewBindings");
+            Tocar("AllowBindings");
+            janela.ProfileAt(2);
+            check(!modal.IsVisible && Esperar(() => SemPendencias() && !janela.DicaBandeja.Contains("Voltar")) &&
+                mouse.Escritas == 0, "uma nova seleção descarta a confirmação em aberto");
+            Selecionar("Trabalho");
+            check(Esperar(() => Obter("ReviewBindings").IsVisible), "outra seleção começa protegida");
+            Tocar("ReviewBindings");
+            Tocar("AllowBindings");
+            if (cabo)
+            {
+                mouse.Dados[11] = 1;
+                Tocar("ApplyBindings");
+                check(Esperar(() => !sessao.Ocupada && !modal.IsVisible && Acabou()) &&
+                    mouse.Escritas == 0 && mouse.Dados[11] == 1,
+                    "alteração externa depois da revisão cancela a gravação sem substituir os dados");
+            }
+            else
+            {
+                alvo = alvo with { Instancia = alvo.Instancia + 1 };
+                var atualizar = sessao.AtualizarAsync();
+                check(Esperar(() => atualizar.IsCompletedSuccessfully && !modal.IsVisible) &&
+                    mouse.Escritas == 0 && !janela.DicaBandeja.Contains("Voltar"),
+                    "a troca de receptor fecha a revisão e invalida o aceite");
+            }
+        }
+        finally { janela.Close(); }
+    }
+}

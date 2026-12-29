@@ -3,6 +3,10 @@ namespace M999;
 internal sealed record Aplicacao(PerfilMouse Anterior, Profile Destino, Parte Partes, string Pasta,
     int? Botoes = null, bool ConfirmarBanco = false, BancoEnviado? BancoAnterior = null);
 
+// O mesmo índice pode apontar para sequências diferentes em dois perfis.
+// A revisão descreve o que será enviado e ainda não autoriza a gravação.
+internal sealed record RevisaoMacros(Aplicacao Pedido, bool Gravar, bool SubstituirBanco, bool ComMacros);
+
 // Iniciar a sessão apenas lê o mouse. A seleção explícita usa o perfil
 // inteiro. Depois disso, cada edição volta a enviar só o controle alterado.
 internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool incluirMacros, BancoEnviado? banco)
@@ -26,6 +30,37 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
         if (Pendente || Leitura.TemMacros || Macros) return false;
         Macros = true;
         return true;
+    }
+
+    internal RevisaoMacros? RevisarMacros(string pasta)
+    {
+        if (Pendente || Locais == 0) return null;
+        int marcados = 0;
+        for (int i = 0; i < 5; i++)
+            if ((Locais & (1 << i)) != 0 && (Perfil.Keys[i].Type == Mode.Macro || Leitura.VinculoMacro(i)))
+                marcados |= 1 << i;
+        if (marcados == 0) return null;
+
+        // Nunca desvincular uma macro desconhecida ou enviar outra edição local
+        // apenas porque os eventos dos cinco botões dividem o mesmo banco.
+        var copia = Banco ?? BancoEnviado.Buscar(pasta, Leitura);
+        if (Leitura.TemMacros && (copia == null || !copia.MesmosVinculos(Leitura) ||
+            (marcados & Leitura.BotoesComMacro) != Leitura.BotoesComMacro))
+            throw new InvalidDataException("Macros protegidas. Não há uma cópia reconhecível de todos os vínculos do mouse.");
+        var proposta = Store.Copy(Perfil);
+        var plano = Leitura.Planejar(proposta, Parte.Botoes, marcados, copia);
+        var pedido = new Aplicacao(Leitura, proposta, Parte.Botoes, pasta, marcados, BancoAnterior: copia);
+        return new(pedido, plano.Banco != null || !plano.Depois.Igual(Leitura), plano.Banco != null,
+            plano.Depois.TemMacros);
+    }
+
+    internal bool RevisaoAtual(Aplicacao pedido)
+    {
+        if (Pendente || pedido.Anterior != Leitura ||
+            !Store.Export(Perfil).AsSpan().SequenceEqual(Store.Export(pedido.Destino))) return false;
+        // Outra instância pode ter trocado a cópia enquanto o diálogo estava aberto.
+        return pedido.BancoAnterior == null ||
+            pedido.BancoAnterior.MesmaCopia(Banco ?? BancoEnviado.Buscar(pedido.Pasta, Leitura));
     }
 
     internal void SelecionarPerfil()
@@ -106,7 +141,7 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
         }
         catch (InvalidDataException)
         {
-            Locais |= selecao;
+            Locais |= marcar;
             throw;
         }
     }
@@ -114,11 +149,13 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     internal void Concluir(Aplicacao pedido, PerfilMouse resultado)
     {
         Leitura = resultado;
+        Locais &= ~(pedido.Botoes ?? 0);
         if (!resultado.TemMacros) Banco = null;
         else if (pedido.ConfirmarBanco)
         {
             Banco = BancoEnviado.Criar(resultado, pedido.Destino);
             Banco.Guardar(pedido.Pasta);
+            Macros = true;
         }
     }
 }

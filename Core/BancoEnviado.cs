@@ -10,7 +10,13 @@ internal sealed class BancoEnviado
     readonly Profile fonte;
     readonly byte[]? eventos;
     internal string Nomes => string.Join(", ", fonte.Macros.Select(m => m.Name));
+    internal IReadOnlyList<Step>? PassosDaCopia(int botao) =>
+        fonte.Keys[botao] is { Type: Mode.Macro } b
+            ? fonte.Macros.Single(m => m.Name == b.Value).Steps.AsReadOnly() : null;
     internal bool MesmoConteudo(byte[]? banco) => eventos != null && banco != null && eventos.AsSpan().SequenceEqual(banco);
+    internal bool MesmaCopia(BancoEnviado? outra) => outra != null &&
+        (eventos == null) == (outra.eventos == null) &&
+        Store.Export(fonte).AsSpan().SequenceEqual(Store.Export(outra.fonte));
 
     BancoEnviado(PerfilMouse mouse, Profile perfil, byte[]? banco)
     {
