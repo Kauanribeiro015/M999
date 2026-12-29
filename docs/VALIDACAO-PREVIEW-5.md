@@ -6,6 +6,41 @@
 
 Este registro reúne os resultados necessários para retomar o desenvolvimento sem expor os arquivos da instalação pessoal. As medições correspondem aos ensaios descritos e podem variar em outro mouse. As capturas em [Previews](../Previews/) ilustram a interface. As respostas USB físicas estão descritas nas seções de cada ensaio.
 
+## Pacote final da Preview 5
+
+O pacote para Linux x86-64 foi gerado em 29/12/2026 com o SDK .NET 10.0.405 e instalado no CachyOS. O programa e as configurações exibem **3.0 Preview 5**.
+
+| Identificação | Valor |
+| --- | --- |
+| Revisão compilada | `29f470e1dff6abd177889b6160975a4caf11d3ad` |
+| Arquivo | `M999-3.0-preview5-Linux-x64.tar.gz` |
+| SHA-256 do arquivo | `194da21e6789927fe90cb4dbd8c73150b0bfae1777332c6a314c62d6bd25f1f0` |
+
+### Teste no M999 físico em 2,4 GHz
+
+A reinicialização completa do PC revelou a falha na [revisão anterior](#reinicialização-e-recarga-pendente). Para validar a correção na mesma sessão do KDE, o usuário desconectou e reconectou o cabo da base. O receptor enumerou novamente. O aplicativo extraído do pacote permaneceu oculto, em modo real e com o mesmo processo. A observação da interface USB durante este ensaio foi passiva. O aplicativo fez as consultas automáticas, sem F7.
+
+| Hora local | Resultado do pacote corrigido |
+| --- | --- |
+| 16h36min22s | Primeira leitura de 94% sem recarga, em cerca de dois segundos. |
+| 16h36min46s a 16h36min55s | Saída e retorno do receptor. O perfil voltou automaticamente. |
+| 16h36min55s e 16h37min02s | Duas respostas vazias. O indicador retirou o percentual da conexão anterior. |
+| 16h37min14s | A base confirmou a recarga. A bandeja aguardou o percentual sem exibir 0%. |
+| 16h37min20s a 16h38min54s | Seis novas respostas com o nível ainda pendente. O mouse permaneceu parado na base. |
+| 16h39min15s | A sétima consulta após o sinal de carga obteve **95% carregando**. O ícone e o menu mostraram esse valor no mesmo segundo. |
+| 16h39min21s e 16h39min27s | Duas atualizações automáticas confirmaram o mesmo nível em recarga. |
+| 16h39min33s | Após a retirada da base, a bandeja exibiu **95% sem recarga** e retomou as atualizações em uso. |
+| 16h40min10s | A instalação atualizada iniciou pelo serviço do KDE com **95% sem recarga** em 2,03 s. |
+
+Entre o primeiro sinal de carga e a resposta com nível válido decorreram **121 segundos**. Esse tempo é uma observação do aparelho. O agendamento depende da hora da resposta anterior e da varredura USB seguinte. As dez observações com percentual confirmaram 800 DPI e 1.000 Hz. O pacote final foi testado com o reinício do receptor e do aplicativo, sem uma segunda reinicialização completa do PC.
+
+### Conferências de distribuição
+
+- A compilação terminou sem erros ou avisos e a suíte automatizada passou em 911 verificações. O teste do mouse físico foi independente.
+- A comparação de 18 capturas com os mesmos exemplos encontrou diferenças apenas nos tempos medidos ao digitar durante REC. O pacote também abriu as quatro abas e a engrenagem em uma sessão gráfica isolada, sem acesso a HID.
+- A instalação limpa conferiu o atalho, a reabertura na mesma instância, a recusa de instalação duplicada, os três exemplos, a remoção e a reinstalação. Na migração, dois perfis fictícios e uma macro da Preview 4 mantiveram o arquivo de preferências idêntico.
+- A instalação principal recebeu `M999.dll` e `LEIA-ME.txt`. Os 235 arquivos coincidiram com o pacote. Os perfis, as cópias dos ajustes, as regras de acesso USB e o início automático permaneceram intactos.
+
 ## O que foi verificado em cada etapa
 
 | Etapa | Evidência | Alcance |
@@ -110,7 +145,7 @@ O encaixe e a retirada foram observados no aparelho. A coincidência exata das 1
 - Em dados fictícios separados, a biblioteca da Preview 4 gravou dois perfis, um com uma macro de movimento. A Preview 5 abriu e salvou o mesmo arquivo sem mudar nenhum byte. Foram preservados o perfil selecionado, os tempos de 100 e 480 ms, o botão lateral e a opção de parar ao soltar.
 - Em 29/12, depois da inicialização do computador, o serviço de início automático do KDE estava ativo com uma única instância da Preview 5, oculta na bandeja, sem reinícios do serviço. Os arquivos do processo conferiram com o pacote corrigido. O registro do serviço confirmou a leitura do perfil pelo receptor e a gravação de ajustes ativa sem envio de macros. A bandeja indicava “Carga indisponível” no momento da conferência. Isso comprova a inicialização e a leitura do perfil. O percentual imediato após esse início ficou sem confirmação.
 
-O arquivo de teste corrigido de 28/12 se chamava `M999-3.0-preview5-Linux-x64.tar.gz`. O SHA-256 conferido foi `cd09fc79a8ed18d54c68413f901b4bab329ff9aea7336ee970080673b6c75ae0`. Esse valor identifica apenas o arquivo ensaiado. Gere e registre um novo resumo para a entrega final. O [script de empacotamento](../Linux/publicar.sh) está versionado.
+O arquivo de teste corrigido de 28/12 se chamava `M999-3.0-preview5-Linux-x64.tar.gz`. O SHA-256 conferido foi `cd09fc79a8ed18d54c68413f901b4bab329ff9aea7336ee970080673b6c75ae0`. Esse valor identifica apenas o arquivo ensaiado. O resumo do [pacote final](#pacote-final-da-preview-5) identifica a entrega de 29/12. O [script de empacotamento](../Linux/publicar.sh) está versionado.
 
 ## O que a Preview 4 já comprovou
 
