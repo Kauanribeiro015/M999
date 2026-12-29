@@ -10,7 +10,7 @@
   <a href="GUIA.md">Guia completo</a>
 </p>
 
-**Vai continuar o desenvolvimento?** [Comece aqui](CONTINUAR.md) · [Acompanhamento da Preview 5 no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Resultados dos testes](docs/VALIDACAO-PREVIEW-5.md)
+**Vai continuar em outro PC ou em outra conta?** [Comece aqui](CONTINUAR.md#retomar-em-outro-pc-ou-em-outra-conta) · [Próximos passos](CONTINUAR.md#proposta-para-a-preview-6) · [Resultados dos testes](docs/VALIDACAO-PREVIEW-5.md)
 
 Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Na bandeja do KDE, troque de perfil e acompanhe a bateria com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
 

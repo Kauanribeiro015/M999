@@ -4,13 +4,34 @@
 
 O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visual e o comportamento do aplicativo original da Redragon. O programa roda em C# no espaço do usuário e acessa o dispositivo por `hidraw`. O Windows serve de referência. Esta prévia funciona no CachyOS sem depender do executável da Redragon ou de arquivos exportados por ele.
 
-**Preview 5 concluída localmente.** A revisão `29f470e` passou em 911 verificações e foi instalada no CachyOS. Após religar a base com o receptor de 2,4 GHz, o aplicativo recuperou sozinho os 95% durante a recarga. Consulte o [pacote final e o teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
+**Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
 **Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e as [instruções de verificação do pacote](#como-verificar-o-pacote-da-preview-5).
 
+## Retomar em outro PC ou em outra conta
+
+1. **Acesso.** O repositório [Kauanribeiro015/M999](https://github.com/Kauanribeiro015/M999) é privado. Se mudou só a conta do Codex, abra uma cópia local do projeto ou conecte o GitHub que já tem acesso. Se mudou também a conta do GitHub, o proprietário precisa dar acesso à nova conta antes de ela poder clonar. Cada conta usa seu próprio login e endereço de commit `noreply`.
+2. **Para desenvolver**, siga [Começar em uma cópia limpa](#começar-em-uma-cópia-limpa) e abra a pasta que contém `M999.csproj`. O ZIP do código também permite compilar e testar. Prefira o clone da `main` para conservar o histórico e enviar commits.
+3. **Para instalar no Linux x86-64**, procure o rascunho da Preview 5 em [Releases](https://github.com/Kauanribeiro015/M999/releases) com a conta do proprietário. Baixe `M999-3.0-preview5-Linux-x64.tar.gz`, [confira o SHA-256](#como-verificar-o-pacote-da-preview-5) e extraia o arquivo. Na pasta extraída, execute `./instalar.sh` como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
+4. **No novo PC**, confirme o aparelho e configure a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
+5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
+
 ## Mensagem para abrir uma nova sessão
 
-> Continue o projeto Kauanribeiro015/M999 a partir da Preview 5. Confira a branch atual e se há mudanças locais antes de atualizar. Leia README.md, AGENTS.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. Consulte a issue #1. O alvo é o CachyOS com KDE. Preserve a aparência e o funcionamento do aplicativo da Redragon para Windows, com as ferramentas do Linux em F8. Confira a compilação atual no mouse real e identifique separadamente o que foi reproduzido em testes automáticos. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Para testes que gravem no mouse, combine antes o que mudar e como restaurar.
+> Continue o projeto Kauanribeiro015/M999 no Linux a partir da Preview 5 concluída. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-5.md. A próxima tarefa sugerida é conferir o que acontece ao trocar perfis com macros pela janela e pela bandeja. Comece pela suíte sem o mouse. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. O alvo é o CachyOS com KDE. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Antes de gravar no mouse, combine as mudanças e como restaurar. Diferencie testes automatizados de resultados no aparelho.
+
+## Proposta para a Preview 6
+
+A versão do aplicativo continua em **3.0 Preview 5**. A lista abaixo reúne propostas de trabalho. O objetivo é reproduzir no Linux o uso do aplicativo da Redragon. A troca de arquivos com o Windows é opcional.
+
+| Prioridade | Situação atual | Próxima verificação |
+| --- | --- | --- |
+| 1. Perfis com macros | A seleção aplica DPI, taxa, desempenho e botões compatíveis. A permissão para gravar macros termina na troca de perfil. Um botão protegido pode conservar a ação anterior. O aviso aparece dentro da janela, mesmo quando ela está oculta. | Testar dois perfis com macros distintas no mesmo botão. Conferir a janela e a bandeja. Indicar o que realmente foi aplicado e oferecer a confirmação das macros sem sobrescrever vínculos desconhecidos. |
+| 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
+| 3. Interface | As quatro abas, menus e diálogos foram revisados com as referências disponíveis. | Comparar lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
+| 4. Instalação e versões | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Avaliar como simplificar o primeiro acesso ao USB. Conferir o comportamento da tela de atualizações no M999 original antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
+
+Para começar pela troca de perfil, veja [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes existentes](Tests/TestesAutomatico.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
 
 ## Onde está o trabalho
 
@@ -21,10 +42,9 @@ O M999 configura o **Redragon King Ultra M999** diretamente no Linux, com o visu
 | [Preview 5 · 15a92c1](https://github.com/Kauanribeiro015/M999/commit/15a92c1c32d6d23ac5e6eac5253de5a39b3ffe44) | Importação e exportação de perfis e macros, exemplos e testes. |
 | [Preview 5 · 74eeb90](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | Revisão visual, novos fluxos do editor, bateria ao vivo na bandeja e correção do encaixe na base. |
 | [Preview 5 · 29/12](docs/VALIDACAO-PREVIEW-5.md#revisão-de-29-de-dezembro) | Conferência da base após respostas vazias, botão Pausar durante a leitura de bateria e imagem atual do início no KDE. |
+| [Preview 5 final · 29f470e](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5) | Recuperação automática do percentual quando o receptor sinaliza recarga antes de informar o nível. A revisão seguinte, `138c054`, registra a validação. |
 
 A base comum é `main`. A branch de desenvolvimento usada até aqui é `codex/interface-m999-windows`. Confira as pontas antes de trabalhar. O nome da branch vem da referência visual. A plataforma de destino continua sendo Linux x86-64.
-
-O repositório é privado. Uma nova sessão do Codex precisa ter acesso ao projeto pelo GitHub ou a uma cópia local. Ao trocar também de usuário do GitHub, o proprietário precisa conceder acesso à nova conta. A conversa anterior e os perfis pessoais do mouse são dispensáveis para desenvolver.
 
 ## Começar em uma cópia limpa
 

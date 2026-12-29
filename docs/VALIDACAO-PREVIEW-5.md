@@ -1,6 +1,6 @@
 # M999 Ultra • Registro de validação da Preview 5
 
-[Voltar ao guia de continuidade](../CONTINUAR.md) · [Pendências no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Como repetir os testes](../GUIA.md#compilar-e-testar)
+[Voltar ao guia de continuidade](../CONTINUAR.md) · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Como repetir os testes](../GUIA.md#compilar-e-testar)
 
 **Ambiente de referência** — CachyOS x86-64, KDE Plasma em Wayland, SDK .NET 10 e Avalonia 11.3.24. Aplicativo 3.0.0-preview.5. M999 físico de revisão USB 0104. Ensaios da Preview 5 em 28/12/2026 e conferência após inicialização em 29/12/2026.
 
@@ -115,7 +115,7 @@ Na instalação da Preview 5 em 2,4 GHz, selecionar o outro perfil no menu da ba
 
 - **Consulta.** A interface do fabricante é a 01. A consulta de bateria usa `1A 06` no receptor e `1A 02` no cabo. A revisão e os identificadores USB por si só não bastam para liberar a comunicação. Veja [HidLinux](../Linux/HidLinux.cs) e [Bateria](../Linux/Bateria.cs).
 - **Nível ao vivo.** Em um teste com o aplicativo fechado, sete consultas diretas pelo cabo informaram 94% carregando. Os dois primeiros pedidos após voltar ao receptor ficaram sem medição válida. As 12 respostas seguintes informaram 98% sem recarga, depois 97%, 96% e 95%. A diferença já vinha nas respostas USB. Mantenha o percentual da fonte atual, sem arredondar para o nível da outra conexão.
-- **Eco e zero provisório.** O receptor pode devolver o próprio pedido. A revisão 0104 também já respondeu 0% com recarga entre duas leituras de 88%. O diagnóstico preserva os dados brutos. A janela sinaliza o nível pendente quando cabível. O teste de recuperação automática do zero foi simulado. Veja [o tratamento e as limitações](../GUIA.md#testar-a-bateria).
+- **Eco e zero provisório.** O receptor pode devolver o próprio pedido. A revisão 0104 também já respondeu 0% com recarga entre duas leituras de 88%. O diagnóstico preserva os dados brutos. A janela sinaliza o nível pendente quando cabível. A suíte simula a recuperação do zero. No [ensaio físico do pacote final](#teste-no-m999-físico-em-24-ghz), o nível passou de pendente para 95% com o mouse na base. Veja [o tratamento e as limitações](../GUIA.md#testar-a-bateria).
 - **Troca sem reiniciar.** Na atualização instalada, a leitura chegou de 95% a 98% pelo cabo. Ao voltar ao receptor, o perfil foi lido automaticamente. O primeiro nível válido foi 100% após cerca de 30 s em uma das trocas. Pode haver um intervalo sem percentual.
 - **Repouso do mouse.** Em 2,4 GHz fora da base, as consultas periódicas param em repouso. No ensaio anterior à correção da base, após cerca de dois minutos a dica passou a indicar a última leitura. Após cerca de três minutos o mouse acordou com o movimento e a bandeja voltou a mostrar 94% sem recarga. O teste de suspensão e retomada do computador inteiro foi simulado.
 - **Atualização.** No cabo ou com o mouse em uso, o intervalo nominal é de cinco segundos. Fora da base, o aplicativo observa o contador de transferências USB sem capturar teclas ou movimentos. Em repouso no receptor, a leitura periódica continua somente se houver uma medição vigente, com carga confirmada e nível conhecido.
