@@ -1,0 +1,88 @@
+# M999 Ultra • Registro de validação da Preview 5
+
+[Voltar ao guia de continuidade](../CONTINUAR.md) · [Pendências no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Como repetir os testes](../GUIA.md#compilar-e-testar)
+
+**Ambiente de referência** — CachyOS x86-64, KDE Plasma em Wayland, SDK .NET 10 e Avalonia 11.3.24. Aplicativo 3.0.0-preview.5. M999 físico de revisão USB 0104. Ensaios da Preview 5 em 28/12/2026 e conferência após inicialização em 29/12/2026.
+
+Este registro reúne os resultados necessários para retomar o desenvolvimento sem expor os arquivos da instalação pessoal. As medições correspondem aos ensaios descritos e podem variar em outro mouse. As capturas em [Previews](../Previews/) ilustram a interface. As respostas USB físicas estão descritas nas seções de cada ensaio.
+
+## O que foi verificado em cada etapa
+
+| Etapa | Evidência | Alcance |
+| --- | --- | --- |
+| [Preview 4](https://github.com/Kauanribeiro015/M999/commit/bfbe43fb6fabc57fe4e4814eafb4cd3efe11de18) | Ensaios com o aparelho no cabo e no receptor | Base de comparação para desempenho, botões, troca de perfil, tempos de macro e repouso. |
+| [Início da Preview 5](https://github.com/Kauanribeiro015/M999/commit/15a92c1c32d6d23ac5e6eac5253de5a39b3ffe44) | 852 verificações automatizadas e testes físicos independentes | Arquivos locais, seleção de perfil e execução de macros importadas nas duas conexões. |
+| Revisões intermediárias da Preview 5 | 875 verificações após a revisão da interface e 883 após a mudança da frequência de leitura | Simulador, pacote portátil, comparação de respostas do aparelho e testes da bandeja. |
+| [Código com a correção da base](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | 888 verificações automatizadas, compilação sem erros nem avisos | A versão corrigida também foi instalada e testada na base. Os ensaios físicos anteriores não foram todos repetidos a cada alteração. |
+
+Os totais são de execuções sucessivas da suíte. A suíte usa dispositivos simulados. Não se deve somar os totais nem atribuí-los ao mouse físico.
+
+Em 29/12, a compilação de uma cópia limpa do código em `74eeb90` com o SDK 10.0.405 produziu zero avisos e zero erros. A execução completa de [Tests/Tests.csproj](../Tests/Tests.csproj) terminou novamente com 888 verificações aprovadas.
+
+## Perfis e botões no M999 0104
+
+| Ação | Receptor Telink 2,4 GHz · `320f:226f` | Cabo direto EVISION · `320f:22a4` |
+| --- | --- | --- |
+| Importar e depois selecionar o perfil de teste na janela | 800 → 1.600 DPI, 1.000 → 500 Hz, debounce de 6 → 12 ms. A base passou de luz pulsante para fixa. | Mesmas alterações de DPI, frequência e debounce. A luz da base foi testada com o receptor. |
+| Voltar ao perfil original | 800 DPI, 1.000 Hz e 6 ms. Os 213 bytes conferiram após a restauração. | Os 213 bytes também voltaram aos valores iniciais. |
+| Movimento importado de `.mac` | Uma e duas repetições executadas. Voltar e Avançar conferidos no final. | Mesmo resultado. Entre as duas conexões, o intervalo de 480 ms ficou entre 478,9 e 480,0 ms. |
+| Teclado e cliques importados | Oito eventos esperados. Desvio máximo de 1,1 ms. | Oito eventos esperados. Desvio máximo de 1,0 ms. |
+
+A mudança de velocidade do ponteiro foi percebida nas duas conexões. A frequência e o debounce acima são **valores relidos da configuração**. A medição dos eventos por segundo pertence ao ensaio da Preview 4, descrito mais adiante.
+
+Os arquivos de macro dos ensaios foram preparados no Linux. Os testes confirmaram a execução pelo aparelho e a restauração das funções laterais. A leitura dupla verifica os **87 bytes de ajustes e os 126 bytes da tabela de botões**. Não cobre o banco de eventos das macros. Não há como afirmar que todas as macros sem vínculo foram preservadas. Consulte [o formato do perfil](../Core/PerfilMouse.cs) e [a cópia local do banco](../Core/BancoEnviado.cs).
+
+### Troca pela bandeja na atualização
+
+Na instalação da Preview 5 em 2,4 GHz, selecionar o outro perfil no menu da bandeja levou de 800 para 1.600 DPI. O retorno a 800 DPI foi confirmado em duas leituras. Uma primeira tentativa de conferência coincidiu com a consulta de bateria e precisou ser repetida. Os 213 bytes conferiram no receptor e no cabo, incluindo os três cliques principais e Avançar/Voltar. Nenhum banco de macros foi enviado no teste de instalação.
+
+## Bateria e troca de conexão
+
+- **Consulta.** A interface do fabricante é a 01. A consulta de bateria usa `1A 06` no receptor e `1A 02` no cabo. A revisão e os identificadores USB por si só não bastam para liberar a comunicação. Veja [HidLinux](../Linux/HidLinux.cs) e [Bateria](../Linux/Bateria.cs).
+- **Nível ao vivo.** Em um teste com o aplicativo fechado, sete consultas diretas pelo cabo informaram 94% carregando. Os dois primeiros pedidos após voltar ao receptor ficaram sem medição válida. As 12 respostas seguintes informaram 98% sem recarga, depois 97%, 96% e 95%. A diferença já vinha nas respostas USB. Mantenha o percentual da fonte atual, sem arredondar para o nível da outra conexão.
+- **Eco e zero provisório.** O receptor pode devolver o próprio pedido. A revisão 0104 também já respondeu 0% com recarga entre duas leituras de 88%. O diagnóstico preserva os dados brutos. A janela sinaliza o nível pendente quando cabível. O teste de recuperação automática do zero foi simulado. Veja [o tratamento e as limitações](../GUIA.md#testar-a-bateria).
+- **Troca sem reiniciar.** Na atualização instalada, a leitura chegou de 95% a 98% pelo cabo. Ao voltar ao receptor, o perfil foi lido automaticamente. O primeiro nível válido foi 100% após cerca de 30 s em uma das trocas. Pode haver um intervalo sem percentual.
+- **Repouso do mouse.** Em 2,4 GHz fora da base, as consultas periódicas param em repouso. No ensaio anterior à correção da base, após cerca de dois minutos a dica passou a indicar a última leitura. Após cerca de três minutos o mouse acordou com o movimento e a bandeja voltou a mostrar 94% sem recarga. O teste de suspensão e retomada do computador inteiro foi simulado.
+- **Atualização.** No cabo ou com o mouse em uso, o intervalo nominal é de cinco segundos. Fora da base, o aplicativo observa o contador de transferências USB sem capturar teclas ou movimentos. Em repouso no receptor, a leitura periódica continua somente se houver uma medição vigente, com carga confirmada e nível conhecido.
+
+## Bateria na base
+
+**Falha reproduzida.** Uma consulta coincidiu com o encaixe. O receptor respondeu 100% sem recarga. O contador `urbnum` passou de 11.808 a 11.825, mas o programa descartou toda a amostra porque ela continha a própria consulta. Duas leituras independentes já informavam 99% carregando e a bandeja ainda mostrava o estado anterior.
+
+**Correção.** Em [SessaoUsb.cs](../Usb/SessaoUsb.cs), a primeira amostra válida do mesmo receptor pode indicar atividade adicional antes de completar três segundos desde o fim da consulta. A regra desconta o pedido e a resposta, além da margem de quatro transferências observadas no repouso. Se o aumento exceder seis, o aplicativo pode fazer uma nova conferência após cerca de sete segundos de pausa. [Automatico.cs](../Telas/Automatico.cs) coordena as consultas. [BateriaBandeja.cs](../Tests/BateriaBandeja.cs) cobre a sobreposição, a margem de repouso e uma amostra antiga após suspensão simulada.
+
+**Teste físico com a correção instalada, janela oculta e sem F7**
+
+| Observação | Resultado |
+| --- | --- |
+| Início pelo serviço do KDE | 99% sem recarga em 2,1 segundos. |
+| Última atividade às 22h54min06s | A bandeja passou para 99% carregando às 22h54min14s. |
+| Mouse parado na base | O horário da leitura avançou às 22h54min20s e 22h54min26s. |
+| Conferência do perfil | Duas leituras dos mesmos 213 bytes originais. |
+| Retirada do mouse | Às 22h55min02s a bandeja já mostrava 99% sem recarga. |
+
+O encaixe e a retirada foram observados no aparelho. A coincidência exata das 17 transferências foi reproduzida em simulação. Os valores do teste não devem ser usados como constantes de interface.
+
+## Instalação e início no KDE
+
+- A atualização da Preview 4 preservou dois perfis locais sem macros, as cópias anteriores e os vínculos de acesso às duas conexões. A entrada do menu e a engrenagem passaram a exibir Preview 5. O nome interno `m999-preview3` foi mantido.
+- Em pasta de usuário temporária, o instalador criou o atalho e o executável, recusou uma instalação duplicada e permitiu a remoção. Na sessão do KDE, o atalho trouxe a instância oculta para a frente. Houve um aviso sobre o controle de instância durante uma reabertura, sem duplicar o processo.
+- Em dados fictícios separados, a biblioteca da Preview 4 gravou dois perfis, um com uma macro de movimento. A Preview 5 abriu e salvou o mesmo arquivo sem mudar nenhum byte. Foram preservados o perfil selecionado, os tempos de 100 e 480 ms, o botão lateral e a opção de parar ao soltar.
+- Em 29/12, depois da inicialização do computador, o serviço de início automático do KDE estava ativo com uma única instância da Preview 5, oculta na bandeja, sem reinícios do serviço. Os arquivos do processo conferiram com o pacote corrigido. O registro do serviço confirmou a leitura do perfil pelo receptor e a gravação de ajustes ativa sem envio de macros. A bandeja indicava “Carga indisponível” no momento da conferência. Isso comprova a inicialização e a leitura do perfil. O percentual imediato após esse início ficou sem confirmação.
+
+O arquivo de teste corrigido de 28/12 se chamava `M999-3.0-preview5-Linux-x64.tar.gz`. O SHA-256 conferido foi `cd09fc79a8ed18d54c68413f901b4bab329ff9aea7336ee970080673b6c75ae0`. Esse valor identifica apenas o arquivo ensaiado. Gere e registre um novo resumo para a entrega final. O [script de empacotamento](../Linux/publicar.sh) está versionado.
+
+## O que a Preview 4 já comprovou
+
+- No cabo, as medições completas para 125, 250, 500 e 1.000 Hz deram médias de 125,00, 250,25, 501,25 e 995,00 eventos por segundo. Duas tentativas interrompidas por desconexão ficaram fora das médias. O aparelho voltou a 800 DPI e 1.000 Hz.
+- Com o receptor, foram ensaiados frequência, suspensão, debounce, três estados da luz da base, atalhos laterais e os modos de repetição. Consulte [os resultados de desempenho](../GUIA.md#testes-da-preview-4-em-24-ghz).
+- O modo **Parar ao soltar** interrompeu as repetições em duas rodadas válidas por conexão. A edição de uma macro já atribuída alterou o intervalo de 960 para 480 ms sem vincular o botão novamente. A segunda medição deu 479,997 ms pelo cabo e 479,981 ms pelo receptor. Voltar e Avançar foram restaurados.
+- A espera do editor ocorre antes do evento. O M999 0104 executa a espera depois dele. A conversão fica em [MacrosMouse](../Core/MacrosMouse.cs). Nos ensaios com cabo e receptor, a ida e volta ficou próxima de 480 ms e o intervalo entre ciclos em 101,1 ms. Veja os [resultados das macros](../README.md#intervalos-das-macros).
+
+## Limites da comparação com o aplicativo da Redragon
+
+A interface foi revisada com as referências visuais disponíveis. As quatro abas, a seleção em vermelho, o disquete, a captura REC/STOP, os menus e a engrenagem foram exercitados no Linux. Não houve conferência lado a lado de cada tela com o executável original em uma sessão do Windows.
+
+O programa original pelo Wine conseguiu criar um primeiro perfil com o exemplo. A importação pelo menu original do Windows e uma macro exportada pelo próprio programa ainda não foram validadas. São verificações opcionais para intercâmbio de arquivos. A prioridade acordada é o uso independente no Linux.
+
+Para registrar um ensaio novo, anote o commit, o tipo de teste (simulado ou físico), a conexão, o estado inicial, a ação, a resposta observada e a conferência da restauração. Mantenha logs pessoais, identificadores de portas e cópias do aparelho fora do Git.
