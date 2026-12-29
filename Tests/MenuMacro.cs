@@ -87,12 +87,14 @@ static partial class TestesConexao
                 "macro • insere o botão do meio após a linha apontada com a espera do perfil");
             Escolher(Abrir(1), "Gravar antes", "Ignorar espera");
             Tecla(Key.A);
-            Clicar(janela, 658, 407);
+            check(Tabela().ItemCount == 5 && macro.Steps.Count == 3, "macro • linhas provisórias na posição do menu");
+            Captura(janela, fotos, "M999-Macro-REC");
+            Clicar(janela, 446, 595);
             check(macro.Steps.SequenceEqual([inicio, new("A", Stroke.Down, 0), new("A", Stroke.Up, 0), meio, fim]),
                 "macro • grava antes da linha sem espera com tempo fixo ativo");
             Escolher(Abrir(3), "Gravar depois", "Gravar");
             Tecla(Key.B);
-            Clicar(janela, 658, 407);
+            Clicar(janela, 446, 595);
             check(macro.Steps.Count == 7 && macro.Steps[4] == new Step("B", Stroke.Down, 0) &&
                 macro.Steps[5] is { Key: "B", Event: Stroke.Up } && macro.Steps[6] == fim,
                 "macro • grava depois da linha sem substituir a ação seguinte");
@@ -102,6 +104,7 @@ static partial class TestesConexao
             Tecla(Key.Escape);
             check(!modal.IsVisible && macro.Steps.Count == 7 && File.ReadAllText(loja.FilePath) == salvo,
                 "macro • cancelar descarta as teclas da gravação");
+            check(Tabela().ItemCount == 7 && Tabela().SelectedIndex == 0, "macro • Esc recupera a seleção anterior");
             Escolher(Abrir(3), "Editar");
             var campos = modal.GetVisualDescendants().OfType<TextBox>().ToArray();
             check(modal.IsVisible && campos[0].Text == "MB", "macro • editar abre a linha apontada");
@@ -120,6 +123,42 @@ static partial class TestesConexao
             check(loja.Data.Selected.Macros.Last().Steps.SequenceEqual([
                 new Step("Backward", Stroke.Down, 85), new Step("Backward", Stroke.Up, 85)]),
                 "macro • pressionar e soltar o botão lateral inicia a nova sequência");
+            var ultima = loja.Data.Selected.Macros.Last();
+            loja.Data.Selected.Keys[4] = new Binding(Mode.Macro, ultima.Name);
+            loja.Data.Selected.RenameMacro(ultima, "Sequência anterior");
+            loja.Save();
+            Clicar(janela, 351, 590);
+            var nome = janela.GetVisualDescendants().OfType<TextBox>().Single(t => t.IsFocused);
+            check(nome.Text == "Sequência anterior" && nome.MaxLength == 10, "macro • lápis preserva o nome antigo completo");
+            nome.Text = "Cancelar";
+            Tecla(Key.Escape);
+            check(ultima.Name == "Sequência anterior" && loja.Data.Selected.Keys[4].Value == ultima.Name,
+                "macro • Esc preserva o nome e o vínculo");
+            Clicar(janela, 351, 590);
+            nome.Text = "Atalho";
+            Tecla(Key.Enter);
+            check(ultima.Name == "Atalho" && new Store(pasta).Data.Selected.Keys[4].Value == "Atalho",
+                "macro • renomear no editor conserva a atribuição no perfil");
+            Clicar(janela, 446, 595);
+            Tecla(Key.F8);
+            Tecla(Key.Tab);
+            janela.KeyPress(Key.A, RawInputModifiers.None, PhysicalKey.None, null);
+            janela.KeyPress(Key.A, RawInputModifiers.None, PhysicalKey.None, null);
+            Clicar(janela, 446, 595);
+            janela.KeyRelease(Key.A, RawInputModifiers.None, PhysicalKey.None, null);
+            check(!janela.LinuxTools && ultima.Steps.Skip(2).Select(s => s.Key).SequenceEqual(
+                ["F8", "F8", "Tab", "Tab", "A", "A"]) && ultima.Steps[^1].Event == Stroke.Up,
+                "macro • REC captura F8 e Tab, ignora repetições do teclado e STOP solta a tecla restante");
+            ultima.Steps.AddRange(Enumerable.Repeat(inicio, Store.MaxSteps - 2 - ultima.Steps.Count));
+            Clicar(janela, 115, 175);
+            Clicar(janela, 115, 211);
+            Clicar(janela, 446, 595);
+            janela.KeyPress(Key.B, RawInputModifiers.None, PhysicalKey.None, null);
+            Tecla(Key.C);
+            Clicar(janela, 446, 595);
+            janela.KeyRelease(Key.B, RawInputModifiers.None, PhysicalKey.None, null);
+            check(ultima.Steps.Count == Store.MaxSteps && ultima.Steps[^2] == new Step("B", Stroke.Down, 85)
+                && ultima.Steps[^1] == new Step("B", Stroke.Up, 85), "macro • limite de ações reserva espaço para soltar");
         }
         finally { janela.Close(); }
     }

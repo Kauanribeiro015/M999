@@ -9,13 +9,19 @@ Este guia acompanha o desenvolvimento da **3.0 Preview 5** para o Redragon King 
 | Executar pelo código-fonte | [Compilar e testar](#compilar-e-testar) · [Desenvolvimento no CachyOS](#desenvolver-e-executar-no-cachyos) |
 | Conectar o mouse | [Permissão temporária](#permissão-temporária) · [Receptor de 2,4 GHz](#vincular-a-porta-do-receptor-no-cachyos) · [Cabo direto](#gravar-ajustes-pelo-cabo-usb) |
 | Configurar o aplicativo | [Interface e idioma](#interface-do-m999) · [Inicialização pelo KDE](#reconhecer-o-mouse-ao-entrar-no-kde) · [Bateria](#testar-a-bateria) |
-| Trocar arquivos com o Windows | [Importar](#importar-do-windows) · [Exportar](#exportar-para-o-windows) · [Testar os exemplos](#testar-os-exemplos) |
+| Guardar perfis e macros | [Backup local](#backup-local) · [Importar arquivos](#importar-do-windows) · [Exportar em outros formatos](#exportar-para-o-windows) |
 | Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisão manual](#revisão-manual-de-ajustes) |
 | Ajustar o mouse | [Botões](#funções-dos-botões) · [DPI](#como-mudar-o-dpi-no-modo-manual) · [Macros](#salvar-e-editar-macros) · [Desempenho](#recursos-locais-e-desempenho) |
 
 ![Tela principal em português com dados simulados](Previews/M999-Principal.png)
 
 O percentual da captura vem de um dispositivo de teste. A seção de DPI inclui duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
+
+## Atualização para a Preview 5
+
+Na [atualização da Preview 4](LEIA-ME.txt), o aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos. Para conferir a versão instalada, abra a engrenagem e veja a linha **Software**. A linha **M999 Ultra** mostra a revisão USB do dispositivo.
+
+No teste de atualização no CachyOS, os dois perfis salvos permaneceram intactos. A troca de perfil na bandeja aplicou 1.600 DPI e o retorno a 800 DPI restaurou os 213 bytes de ajustes e botões. Em uma pasta de teste, a Preview 5 abriu e salvou um perfil da Preview 4 com uma macro de movimento. O arquivo permaneceu idêntico, inclusive os intervalos e o vínculo com o botão lateral.
 
 ## Novidades da Preview 4
 
@@ -27,7 +33,7 @@ Os caminhos de instalação e configuração da Preview 3 foram mantidos para pr
 
 Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente.
 
-**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. O percentual também aparece no menu do ícone. Em 2,4 GHz, as consultas periódicas param durante o repouso fora da base. Com recarga confirmada, o programa continua consultando o receptor a cada minuto. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
+**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual e o horário da resposta. O menu também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
 
 ## Reconhecer o mouse ao entrar no KDE
 
@@ -84,7 +90,8 @@ A interface reproduz as quatro abas e os menus observados diretamente no Redrago
 - **Engrenagem** abre [versões e idioma](Previews/06-Configuracoes.png). Em **Language**, escolha **Português (Brasil)** e confirme em **OK**. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
 - **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
-- Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique no lápis de novo. **Esc** cancela a edição.
+- Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique novamente no lápis. **Esc** cancela a edição. Abra a lista e use o botão esquerdo ou **Enter** para trocar de perfil. O clique direito não aplica uma escolha.
+- No menu da bandeja do KDE, **Sobre** mostra a versão do M999 para Linux. A engrenagem mostra também a revisão USB quando ela está disponível. A revisão USB não identifica a versão do firmware.
 
 | Aba | O que conferir |
 | --- | --- |
@@ -235,11 +242,21 @@ No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de m
 
 ![Macro Movimento com as esperas de 100 e 480 ms no simulador](Previews/M999-Macro-Editor.png)
 
-- **[Menu da tabela](Previews/M999-Macro-Menu.png)** — Clique com o botão direito numa linha. **Gravar antes** e **Gravar depois** inserem as teclas na posição escolhida. **Gravar** mede os intervalos e **Ignorar espera** usa zero. O botão **REC** continua usando a opção de tempo fixo do perfil. A gravação recebe apenas teclas digitadas no campo da janela.
+1. Digite o nome da macro e clique em **+**. Se o campo estiver vazio, o botão sugere um nome. Confirme com **Enter**. Use o lápis para renomear. Nomes novos ou editados aceitam até 10 caracteres. Nomes maiores de arquivos anteriores são preservados, inclusive nos botões já atribuídos.
+2. Clique em **REC** e digite na janela do M999. Cada linha aparece na tabela durante a gravação. Com **Tempo fixo** marcado, o editor usa o valor em milissegundos. Desmarque para medir os intervalos.
+3. Clique em **STOP** no lugar do **REC** para inserir os eventos. O editor completa a liberação das teclas que ainda estavam pressionadas. **Esc** ou a perda de foco da janela descarta a gravação em andamento.
+
+![Gravação de uma sequência no próprio editor, com dados simulados](Previews/M999-Macro-REC.png)
+
+- No [menu da tabela](Previews/M999-Macro-Menu.png), clique com o botão direito numa linha e escolha **Gravar antes** ou **Gravar depois**. **Gravar** mede os intervalos e **Ignorar espera** usa zero.
 - **Inserir ação do mouse** — Escolha um dos cinco botões e a ação de pressionar, soltar ou clicar. O passo entra depois da linha escolhida. Na tabela vazia, ele inicia a sequência. Use **Editar** ou dê dois cliques na linha para mudar a ação ou a espera.
 - **Exemplo** — Na aba **Macros**, importe [Movimento-M999.json](Exemplos/Movimento-M999.json) ou crie uma sequência com **+**. O exemplo move 80 unidades à direita e de volta com uma pausa de 480 ms. Confira as ações antes de atribuí-las.
 - **Intervalos** — No editor e na execução local, a espera vem antes da ação. O M999 aguarda depois de cada evento. No envio, o app usa a espera da ação seguinte e reserva a primeira para a transição entre ciclos. No exemplo, a repetição começa 100 ms após a volta. A espera inicial antes do primeiro movimento só é garantida na execução local. Os arquivos JSON e `.mac` mantêm os tempos do editor.
-- **Envio automático** — Habilite a opção de macros ao iniciar a sessão. Em **Botões**, escolha um botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Edições válidas das sequências vinculadas também atualizam o dispositivo. Sequências sem atribuição ficam no computador.
+- **Envio automático** — Em **Botões**, escolha o botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Se a gravação de ajustes estiver ativa, ainda sem autorização de macros e sem vínculos de macro no mouse, você poderá escolher **Somente no perfil** ou autorizar **Salvar no mouse**. É possível voltar ao disquete depois de salvar só no perfil.
+- **Autorização das macros** — Marcar a caixa habilita o botão de envio. Só confirme se puder substituir macros inativas, cujos eventos anteriores o M999 não consegue ler. A autorização inclui futuras edições de macros atribuídas até pausar, desconectar, trocar de perfil ou encerrar a sessão. Sequências sem atribuição ficam no computador. Se o mouse já tiver vínculos protegidos, confira a cópia anterior pelo **F8**.
+
+![Escolha entre o perfil local e o mouse em uma sessão simulada](Previews/M999-Salvar-Macro.png)
+
 - **Envio manual** — Em **F8 → Aplicar no mouse**, marque juntos os botões que devem usar macros. Aceite a substituição do banco somente quando conhecer a origem das sequências. Uma função desconhecida ou uma macro fora dos cinco botões protege o banco contra substituição.
 
 ![Gravação de botões em um receptor de teste](Previews/M999-Botoes-USB.png)
@@ -254,6 +271,10 @@ Ao atualizar um banco reconhecido, o aplicativo preserva a cópia local anterior
 
 O envio aceita até 60 eventos por sequência. Um clique ocupa dois eventos. As esperas acumuladas antes de uma ação vão até 65.535 ms. Teclas sem soltura, ações sem código e esperas finais avulsas são recusadas.
 
+### Backup local
+
+Com as ferramentas do F8 ocultas, clique em **Exportar perfil** no canto inferior esquerdo. Escolha o destino do JSON completo, que guarda os ajustes, as macros e as atribuições. Para guardar apenas uma sequência, selecione-a em **Macros** e clique em **Exportar macro**. Os dois botões abrem diretamente o seletor de arquivos. Para recuperar a cópia, use o ícone de importação na mesma barra.
+
 ### Importar do Windows
 
 1. Copie o perfil `.json` e as macros `.mac` do M999 da Redragon para o Linux. Na instalação de referência, os perfis ficam em `%LOCALAPPDATA%\M999\mouse`. Guarde os originais.
@@ -265,8 +286,8 @@ Importar cria uma cópia local. Essa ação não executa macros nem aplica o per
 
 ### Exportar para o Windows
 
-1. Para guardar uma cópia completa, clique no último ícone da barra lateral, **Exportar perfil**, e escolha **Linux (.json)**. Essa cópia inclui as macros e suas atribuições.
-2. Repita usando **Windows (.json)**. O nome sugerido termina em `.windows.json`. O arquivo leva os cinco níveis de DPI com eixo único, a taxa USB, o debounce, os tempos de suspensão, a luz da base e os botões compatíveis. As preferências locais do ponteiro e vínculos com aplicativos ficam de fora.
+1. Faça um [backup local](#backup-local). Pressione **F8** para mostrar as opções de formato e clique em **Exportar perfil**.
+2. Escolha **Windows (.json)**. O nome sugerido termina em `.windows.json`. O arquivo leva os cinco níveis de DPI com eixo único, a taxa USB, o debounce, os tempos de suspensão, a luz da base e os botões compatíveis. As preferências locais do ponteiro e vínculos com aplicativos ficam de fora.
 3. Confira a lista de botões sem equivalente. Se concordar, marque a caixa para usar as funções padrão desses botões só na cópia para Windows. Uma posição na memória de um mouse pode apontar para outra sequência em outro dispositivo.
 4. Em **Macros**, selecione a sequência, clique no último ícone abaixo dos nomes e escolha **Windows (.mac)**. No Windows, importe o perfil e as macros separadamente e refaça as atribuições. Escolher o formato é importante porque os dois tipos de perfil terminam em `.json`.
 
@@ -318,19 +339,29 @@ Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem rec
 
 **F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia ou um nível pendente pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
 
-**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor para consultar novamente, com pelo menos 20 segundos entre consultas. O intervalo volta a um minuto assim que chega um nível válido ou após 15 dessas tentativas adicionais.
+**Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível, o programa espera atividade do receptor para consultar novamente, com pelo menos 20 segundos entre consultas. Depois de 15 tentativas adicionais sem nível, o intervalo aumenta para um minuto durante o uso. Uma resposta válida restabelece o intervalo normal.
 
 **Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 
-O intervalo habitual é de um minuto. Pelo cabo, as consultas continuam na bandeja. Em 2,4 GHz, fora da base, o programa espera sinais de uso nos últimos dez segundos. Quando a consulta já está no prazo, a próxima varredura com atividade dispara a leitura. O Linux fornece o contador de transferências USB da porta em `urbnum`. A varredura ignora os comandos do próprio M999 e variações de até quatro transferências por amostra. Esse filtro leva em conta um pequeno aumento observado no receptor parado. É um indício de uso do receptor. O programa não lê movimentos, cliques ou teclas para essa finalidade. Sem o contador, use **F7** para atualizar em 2,4 GHz.
+O intervalo normal é de cinco segundos após a resposta, mais o tempo até a próxima verificação USB. Pelo cabo, as consultas continuam na bandeja. Em 2,4 GHz, fora da base, a próxima varredura com atividade dispara a leitura quando o intervalo já passou. O Linux fornece o contador de transferências USB da porta em `urbnum`. A varredura ignora os comandos do próprio M999 e variações de até quatro transferências por amostra. Esse filtro leva em conta um pequeno aumento observado no receptor parado. É um indício de uso do receptor. O programa não lê movimentos, cliques ou teclas para essa finalidade. Sem o contador, use **F7** para atualizar em 2,4 GHz.
 
-**Recarga na base.** A base não tem identificação USB independente. Depois de detectar uso do receptor, o programa pode antecipar uma consulta quando o movimento para por cerca de sete segundos. A consulta consome o sinal de atividade, evitando repetições durante o repouso. Enquanto a leitura válida do próprio receptor confirmar recarga com percentual conhecido, as consultas de um minuto continuam mesmo sem movimento. Ao retirar o mouse, mova o ponteiro. Se o receptor repetir o estado anterior ou o Linux não registrar atividade na troca, use F7 para conferir.
+**Recarga na base.** A base não tem identificação USB independente. Após cerca de sete segundos de pausa no movimento, o programa verifica o encaixe. Se o mouse se mover durante essa consulta e o receptor ainda indicar que está fora da base, o aplicativo espera uma nova pausa para conferir a recarga. A primeira amostra do contador USB após a consulta desconta o pedido e a resposta, além da margem de quatro transferências do receptor em repouso.
+
+Enquanto o receptor confirmar recarga com percentual conhecido, as consultas continuam a cada cinco segundos aproximadamente, mesmo sem movimento. Ao retirar o mouse, mova o ponteiro. Se o receptor repetir o estado anterior ou o Linux não registrar atividade na troca, use F7 para conferir.
 
 **Teste da base no CachyOS com KDE.** Na versão anterior, a bandeja ficou na última leitura de 95% enquanto uma consulta independente já indicava 96% carregando. Com a correção, a janela ficou oculta e o receptor 0104 informou **96% → 99% → 100% carregando** em três leituras automáticas, separadas por cerca de um minuto. A primeira leitura já indicava carga. Na retirada, a bandeja mudou para **100% sem recarga** cerca de 7,5 segundos após a última atividade. O aplicativo não abriu o canal novamente durante o restante do repouso. Com a suspensão mantida em 3 e 3 minutos, uma verificação independente aos 200 segundos confirmou que o mouse dormia.
 
 Após dois minutos, se o Linux não informar um nível atual, a bandeja pode mostrar o último percentual confirmado do receptor com horário. Esse histórico não alimenta as consultas periódicas, o indicador de recarga nem os avisos de bateria baixa. Desconectar, mudar a conexão ou retirar a confirmação descarta o histórico.
 
-**Teste na bandeja do KDE em 2,4 GHz.** Com a suspensão temporariamente em 1 e 2 minutos, o M999 físico informou **100% • Sem recarga** durante o uso. A janela ficou oculta. Aos 60 segundos, o contador USB avançou quatro unidades e o programa ignorou a variação. Não houve abertura da interface de configuração durante os 132 segundos de repouso. A bandeja passou a exibir **Última leitura** com horário. Ao final, uma verificação independente confirmou que o mouse dormia. Ao mover o mouse, a bandeja voltou a mostrar a medição atual sem F7. Após restaurar 3 e 10 minutos, os 213 bytes do perfil e dos botões coincidiram com a leitura original. A atualização com a janela oculta pelo cabo foi verificada em simulação.
+**Teste na bandeja do KDE em 2,4 GHz.** Com a suspensão temporariamente em 1 e 2 minutos, o M999 físico informou **100% • Sem recarga** durante o uso. A janela ficou oculta. Aos 60 segundos, o contador USB avançou quatro unidades e o programa ignorou a variação. Não houve abertura da interface de configuração durante os 132 segundos de repouso. A bandeja passou a exibir **Última leitura** com horário. Ao final, uma verificação independente confirmou que o mouse dormia. Ao mover o mouse, a bandeja voltou a mostrar a medição atual sem F7. Após restaurar 3 e 10 minutos, os 213 bytes do perfil e dos botões coincidiram com a leitura original. A atualização pelo cabo com a janela oculta foi simulada nessa etapa.
+
+**Primeiro teste da Preview 5 na bandeja do KDE, com o intervalo antigo.** Com o M999 físico, o indicador passou de **91% sem recarga** na mesa para **91% carregando** na base. Pelo cabo direto, passou de **91% para 92% carregando** em cerca de um minuto. Ao reconectar o receptor, a bandeja exibiu **98% sem recarga** em 8,4 segundos, após uma nova tentativa automática. A janela permaneceu oculta durante todo o teste, sem F7 nem reinicialização. Houve uma diferença de seis pontos percentuais entre a última leitura pelo cabo e a primeira pelo receptor. Em um novo teste com o aplicativo fechado, a última resposta do cabo indicou 94% com recarga. O receptor retornou 98% sem recarga e depois 97%, 96% e 95%. A diferença já aparece nas respostas USB. A Preview 5 exibe o número recebido de cada conexão, sem compensação fixa nem estimativa. A hora indica quando o aplicativo recebeu a resposta. O mouse pode levar mais tempo para mudar o nível informado.
+
+No mesmo teste da Preview 5, com o mouse parado fora da base, a bandeja passou a exibir **Última leitura • 94% • 22:08** após dois minutos. A interface de configuração ficou sem novos acessos por cerca de três minutos, até uma consulta independente confirmar que o rádio estava sem conexão ativa. Ao mover o mouse, a bandeja voltou a mostrar **94% • Sem recarga** na primeira atualização, sem F7. Os tempos de suspensão foram preservados.
+
+**Teste da atualização em uso na Preview 5.** Na cópia com o intervalo de cinco segundos, o KDE recebeu a leitura do cabo a cada 5,6 a 6,1 segundos e passou de 94% para 95% carregando. Após a troca, a primeira leitura válida do receptor foi de 98% sem recarga. A bandeja atualizou para 97% e uma consulta independente após encerrar o aplicativo confirmou 97%. O horário da dica muda a cada resposta válida mesmo quando o nível continua igual.
+
+**Teste da base na Preview 5 instalada.** Quando o encaixe coincidiu com a consulta, a bandeja ficou em 100% sem recarga enquanto o receptor já informava 99% carregando. O teste em `Tests/BateriaBandeja.cs` reproduziu essa sequência e confirmou a correção. No novo teste físico, com a janela oculta, a bandeja passou de **99% sem recarga** para **99% carregando** em cerca de oito segundos. O horário avançou a cada seis segundos na base. Ao retirar o mouse, o indicador voltou a **99% sem recarga** sem usar F7.
 
 Se a consulta falhar ou a amostra expirar, o aplicativo volta a usar a bateria do próprio mouse publicada pelo Linux, caso exista. Sem uma fonte válida, o diagnóstico indica **Não informada**. Leituras guardadas para exportação permanecem como registros históricos com horário.
 
@@ -401,6 +432,7 @@ A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a 
 
 ```bash
 dotnet run --project Tests/Tests.csproj -- ./Capturas
+dotnet run --project Tests/Tests.csproj -- ./Capturas --so-interface
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-usb
 dotnet run --project Tests/Tests.csproj -- --so-perfil
 bash Linux/publicar.sh

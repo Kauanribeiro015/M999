@@ -23,10 +23,11 @@
       <Setter Property="Background" Value="#B71B19"/>
     </Style>
     <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.43"/></Style>
+    <Style Selector="Button.disabledArt:disabled"><Setter Property="Opacity" Value="1"/></Style>
     <Style Selector="Button.opened Image">
       <Setter Property="RenderTransform" Value="scale(1,-1)"/>
     </Style>
-    <Style Selector="Canvas#Root.versions Button:disabled">
+    <Style Selector="Canvas#Root.versions Button:disabled, Canvas#Root.recording Button:disabled">
       <Setter Property="Opacity" Value="1"/>
     </Style>
     <Style Selector="Button.art Image.hover"><Setter Property="IsVisible" Value="False"/></Style>
@@ -77,14 +78,34 @@
     </Style>
     <Style Selector="ListBox.macroNames ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="Height" Value="26"/>
+    </Style>
+    <Style Selector="ListBox.macroNames ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background">
+        <ImageBrush Source="/Assets/Control/list_item_normal.png" Stretch="Fill"/>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.macroNames ListBoxItem:selected /template/ ContentPresenter, ListBox.macroNames ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background">
+        <ImageBrush Source="/Assets/Control/list_item_hot.png" Stretch="Fill"/>
+      </Setter>
     </Style>
     <Style Selector="ListBox.macroSteps ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Height" Value="30"/>
     </Style>
-    <Style Selector="ListBox.macroNames ListBoxItem:selected /template/ ContentPresenter, ListBox.macroSteps ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="#AE0000"/>
+    <Style Selector="ListBox.macroSteps ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Foreground" Value="#DADADA"/>
+    </Style>
+    <Style Selector="ListBox.macroSteps ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FE0000"/>
+      <Setter Property="Foreground" Value="#2F2F2F"/>
+    </Style>
+    <Style Selector="ListBox.macroSteps ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FE0000"/>
+      <Setter Property="Foreground" Value="White"/>
     </Style>
     <Style Selector="ListBox.options ListBoxItem:selected /template/ ContentPresenter, ListBox.options ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="Red"/>

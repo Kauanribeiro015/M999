@@ -116,11 +116,12 @@ public class App : Application
                     ShowWindow();
             };
             timer.Start();
-            void Refresh()
+            void Refresh(bool onlyTime = false)
             {
                 try
                 {
-                    UpdateMenu();
+                    if (onlyTime && tray != null) tray.ToolTipText = window.DicaBandeja;
+                    else UpdateMenu();
                 }
                 catch (Exception e)
                 {
@@ -130,7 +131,8 @@ public class App : Application
                 }
             }
 
-            window.StateSaved += Refresh;
+            window.StateSaved += () => Refresh();
+            window.HoraBateriaAtualizada += () => Refresh(onlyTime: true);
             Refresh();
             bool CanHide() => window.Data.Tray && tray != null && Desktop.HasTray();
             window.RequestedMinimize += () =>
@@ -202,7 +204,7 @@ public class App : Application
 
         string T(string a, string b) => window.T(a, b);
         string status=window.EstadoBandeja;
-        tray.ToolTipText = $"M999 • {status} • {d.Selected.Name}";
+        tray.ToolTipText = window.DicaBandeja;
         NativeMenu menu = new();
         void Command(NativeMenu root, string title, Action run)
         {
@@ -221,6 +223,11 @@ public class App : Application
         {
             ShowWindow();
             window.ShowSettings();
+        });
+        Command(menu, T("About", "Sobre"), () =>
+        {
+            ShowWindow();
+            window.ShowAbout();
         });
         if (window.LinuxTools)
             Command(menu, T("USB diagnostics", "Diagnóstico USB"), () =>

@@ -18,6 +18,7 @@ public partial class Botoes : UserControl
         {
             main.DrawKey(Detalhes, key);
             Detalhes.IsVisible = true;
+            Destacar(null);
         }
     }
     public Botoes()
@@ -36,6 +37,8 @@ public partial class Botoes : UserControl
 
     private void Destacar(Parte? destaque)
     {
+        if (destaque == null && main?.SelectedKey is int key)
+            destaque = partes.FirstOrDefault(parte => parte.Acao == Profile.MouseKeys[key]);
         foreach (Parte parte in partes)
             parte.Imagem.IsVisible = parte == destaque;
     }

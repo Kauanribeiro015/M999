@@ -89,12 +89,19 @@ public partial class MainWindow
             7, 11, 300, compact: true, classicCount: 9);
         var status = Put(pane, "", 320, 11, 246, 30, 12);
         status.Foreground = Brush.Parse("#DADADA");
-        var salvar = IconButton(T("Save mapping", "Salvar atribuição"), "common/profile_save_normal", () =>
+        bool OferecerEnvio() => value.Type == Mode.Macro && automatico is { Macros: false, Leitura.TemMacros: false };
+        void Gravar(bool local)
         {
             p.Keys[key] = value is { Type: Mode.Fire, Interval: < 10 } ? value with { Interval = 10 } : value;
-            Save(Parte.Botoes, 1 << key);
+            if (local) Save();
+            else Save(Parte.Botoes, 1 << key);
             DrawKey(pane, key);
-        }, "common/profile_save_hot");
+        }
+        var salvar = ProfileIcon(T("Save mapping", "Salvar atribuição"), "save", () =>
+        {
+            if (OferecerEnvio()) ConfirmarPrimeiraMacro(key, value, Gravar);
+            else Gravar(false);
+        });
         At(pane, salvar, 713, 11, 30, 30);
 
         Profile? amostra = null;
@@ -127,16 +134,17 @@ public partial class MainWindow
             StopPreview();
             status.Classes.Remove("linux");
             testar.IsEnabled = valido && value.Value.Length != 0 && value.Type != Mode.Preserved;
-            salvar.IsEnabled = testar.IsEnabled && value != salvo;
-            salvar.Opacity = salvar.IsEnabled ? 1 : .65;
+            salvar.IsEnabled = testar.IsEnabled && (value != salvo || OferecerEnvio());
             status.Text = !valido ? T("Enter 1 to 255.", "Informe de 1 a 255.")
                 : !testar.IsEnabled ? ""
-                : value.Type == Mode.Macro ? automatico?.Macros == true
-                    ? T("Save macro to mouse", "Salvar macro no mouse") : T("Macro saved locally only", "Macro apenas no perfil local")
+                : value.Type == Mode.Macro && automatico is { Leitura.TemMacros: true, Banco: null }
+                    ? T("Protected macros • F8", "Macros protegidas • F8")
+                : value.Type == Mode.Macro ? ""
                 : value.Type == Mode.SystemKey ? T("System power control", "Controle de energia")
                 : value.Type == Mode.Fire && value.Interval < 10 ? T("Will save as 10 ms", "Será salvo como 10 ms")
                 : !ComandosMouse.Suporta(value) ? T("Local profile only", "Apenas no perfil local") : "";
             ToolTip.SetTip(salvar, status.Text.Length > 0 ? status.Text :
+                OferecerEnvio() ? T("Save to the profile or mouse", "Salvar no perfil ou no mouse") :
                 automatico != null ? T("Save to mouse", "Gravar no mouse") : T("Save locally", "Salvar no perfil"));
         }
         Atualizar();
@@ -171,8 +179,8 @@ public partial class MainWindow
             case Funcao.Disparo:
                 Put(pane, T("Please enter interval time(ms)", "Informe o intervalo (ms)"), 17, 51, 250, 30);
                 Put(pane, T("Please enter the number of keys", "Informe o número de cliques"), 17, 89, 250, 30);
-                var tempo = At(pane, Input(value.Type == Mode.Fire ? value.Interval.ToString() : "50", 3, true), 267, 51, 140, 30);
-                var cliques = At(pane, Input(value.Type == Mode.Fire ? value.Count.ToString() : "2", 3, true), 267, 89, 140, 30);
+                var tempo = At(pane, Numero(value.Type == Mode.Fire ? value.Interval.ToString() : "50", 3, true), 267, 51, 140, 30);
+                var cliques = At(pane, Numero(value.Type == Mode.Fire ? value.Count.ToString() : "2", 3, true), 267, 89, 140, 30);
                 void Disparo()
                 {
                     if (byte.TryParse(tempo.Text, out byte ms) && ms > 0 && byte.TryParse(cliques.Text, out byte n) && n > 0)
@@ -209,7 +217,7 @@ public partial class MainWindow
         Put(pane, T("Please choose a way of releasing", "Escolha como liberar a macro"), 17, 99, 300, 30);
         var repetir = At(pane, new Canvas(), 17, 139, 630, 30);
         Put(repetir, T("Repeat this macro", "Repetir esta macro"), 0, 0, 300, 30);
-        var vezes = At(repetir, Input(Math.Max(1, value.Count).ToString(), 3, true), 300, 0, 140, 30);
+        var vezes = At(repetir, Numero(Math.Max(1, value.Count).ToString(), 3), 300, 0, 140, 30);
         Put(repetir, T("Rate", "Vezes"), 445, 0, 145, 30);
         void Atualizar()
         {
@@ -251,7 +259,7 @@ public partial class MainWindow
             if (Enum.TryParse<KeyModifiers>(parte, out var mod)) mods |= mod;
         KeyModifiers[] flags = [KeyModifiers.None, KeyModifiers.Shift, KeyModifiers.Control, KeyModifiers.Alt, KeyModifiers.Meta];
         string[] titulos = [T("None", "Nenhum"), "SHIFT", "CTRL", "ALT", "WIN"];
-        var marcas = flags.Select(_ => Circle(false, Brushes.White, 14)).ToArray();
+        var marcas = flags.Select(_ => Marca(false, 14)).ToArray();
         Put(pane, "+", 252, 106, 22, 30, 17, true);
         Put(pane, T("Please enter a button", "Pressione uma tecla"), 297, 86, 280, 30);
         var campo = At(pane, Input(tecla, 32, true), 297, 116, 230, 30);
@@ -261,7 +269,8 @@ public partial class MainWindow
         void Mostrar(bool alterar)
         {
             for (int i = 0; i < flags.Length; i++)
-                marcas[i].Fill = (i == 0 ? mods == KeyModifiers.None : mods.HasFlag(flags[i])) ? Brushes.White : Brushes.Transparent;
+                marcas[i].Source = Source((i == 0 ? mods == KeyModifiers.None : mods.HasFlag(flags[i]))
+                    ? "Control/checked" : "Control/unchecked");
             campo.Text = tecla;
             if (alterar)
             {

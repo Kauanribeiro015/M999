@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="#como-executar">Como executar</a> ·
-  <a href="#arquivos-do-windows">Arquivos do Windows</a> ·
+  <a href="#perfis-e-macros">Perfis e macros</a> ·
   <a href="#primeira-conexão">Primeira conexão</a> ·
   <a href="#intervalos-das-macros">Testes no mouse</a> ·
   <a href="GUIA.md">Guia completo</a>
@@ -21,23 +21,19 @@ Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M99
 
 *As quatro telas mostram o simulador em português. Clique nas miniaturas para ampliar.*
 
-## Arquivos do Windows
+## Perfis e macros
 
-A Preview 5 permite [trocar perfis e macros com o aplicativo da Redragon](GUIA.md#importar-do-windows). Use os ícones de importar e exportar que já ficam na barra lateral e na aba **Macros**.
+A Preview 5 configura o M999 diretamente no Linux. O programa da Redragon para Windows é a referência de aparência e funcionamento. O uso diário dispensa o executável original.
 
-| Quero guardar | Opção ao exportar | Exemplo |
-| --- | --- | --- |
-| Perfil completo do Linux, com macros e vínculos | **Linux (.json)** na barra lateral | Backup para restaurar no M999 Linux |
-| DPI, frequência, desempenho e botões compatíveis | **Windows (.json)** na barra lateral | [Perfil de 800 DPI e 500 Hz](Exemplos/TesteM999.windows.json) |
-| Uma sequência para levar ao Windows | **Windows (.mac)** na aba Macros | [Movimento](Exemplos/Movimento.mac) |
+- **Botões** mantém a seleção em vermelho enquanto você escolhe a função. O disquete salva a atribuição. Com a gravação de ajustes ativa, você pode [autorizar o primeiro envio de uma macro](GUIA.md#salvar-e-editar-macros) nessa mesma tela.
+- **Macros** permite criar e renomear sequências na própria aba. Clique em **REC** para acompanhar as teclas na tabela e em **STOP** para inserir. **Esc** descarta a gravação em andamento.
+- **Exportar perfil** salva um arquivo JSON completo com ajustes, macros e atribuições. **Exportar macro** guarda só a sequência selecionada. O [guia de arquivos](GUIA.md#importar-do-windows) explica os formatos opcionais disponíveis com **F8**.
 
-As macros vão em arquivos separados. Se um botão precisar voltar à função padrão na cópia para Windows, o aplicativo mostra qual é e pede sua confirmação. O perfil original fica intacto. A importação pela interface da Redragon no Windows ainda precisa ser testada.
-
-## Recursos da Preview 4
+## Uso diário
 
 - **Perfis no mouse.** Com a gravação automática ativa, selecionar um perfil na janela ou na bandeja aplica os ajustes compatíveis. Ao abrir ou reconectar, o app começa lendo o mouse.
 - **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
-- **Bateria na bandeja.** O indicador acompanha a carga na base e a troca entre cabo e receptor. Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
+- **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se o encaixe coincidir com uma consulta, o aplicativo [confere a base após a nova pausa](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
 - **Pausas corrigidas.** A macro de exemplo agora espera cerca de 480 ms antes de voltar e 100 ms para começar a próxima repetição. A correção preserva as sequências salvas no computador.
 
 ## Como executar
@@ -66,7 +62,7 @@ Para gerar o pacote portátil com o runtime incluído, execute `bash Linux/publi
 2. Na engrenagem, escolha **Language → Português (Brasil)**. Pressione **F8** para mostrar as ferramentas de conexão. Se aparecer **Sem acesso**, consulte as [permissões USB](GUIA.md#permissão-temporária). Execute o aplicativo como usuário comum.
 3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. **F7** consulta a bateria. Para enviar as próximas edições, siga o [guia de gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** outra vez para ocultar as ferramentas.
 
-A Preview 4 foi testada na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.
+A Preview 5 foi testada na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.
 
 ## Intervalos das macros
 

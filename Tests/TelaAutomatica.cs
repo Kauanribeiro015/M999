@@ -62,6 +62,7 @@ static partial class TestesConexao
                 "tela auto • banco tem autorização separada");
             Tocar("AutoMacros");
             Captura(tela, fotos, "M999-Ativar");
+            Tocar("AutoMacros");
             Tocar("StartAuto");
             check(Esperar(() => consultas == 1 && sessao.Monitor.Ativo?.Percentual == 78 && !modal.IsVisible) &&
                 loja.Data.Selected.Rate == 1000 && loja.Data.Profiles[0].Rate == 125 && m.Escritas == 0,
@@ -83,6 +84,22 @@ static partial class TestesConexao
             check(m.Escritas == 0 && loja.Data.Selected.Keys[4].Value == "Backward",
                 "tela auto • rascunho de macro espera o disquete");
             Clicar(tela, 952, 467);
+            check(modal.IsVisible && !Obter("SendMacro").IsEnabled && m.Escritas == 0,
+                "disquete • gravação de ajustes não concede permissão para macros");
+            Captura(tela, fotos, "M999-Salvar-Macro");
+            Tocar("AllowMacro");
+            Tocar("CancelMacro");
+            check(!modal.IsVisible && m.Escritas == 0 && loja.Data.Selected.Keys[4].Value == "Backward",
+                "disquete • cancelar após marcar a caixa não muda o vínculo");
+            Clicar(tela, 952, 467);
+            check(!Obter("SendMacro").IsEnabled, "disquete • o novo pedido começa sem permissão");
+            Tocar("LocalMacro");
+            check(m.Escritas == 0 && new Store(loja.DirectoryPath).Data.Selected.Keys[4].Type == Mode.Macro &&
+                m.Botoes[9] != 0x70, "disquete • somente no perfil conserva o botão físico");
+            Clicar(tela, 952, 467);
+            Tocar("AllowMacro");
+            check(m.Escritas == 0 && Obter("SendMacro").IsEnabled, "disquete • marcar a caixa não transmite eventos");
+            Tocar("SendMacro");
             check(Esperar(() => m.Botoes[9] == 0x70 && Pronto()) && m.Banco[4] == 1 &&
                 File.Exists(Path.Combine(loja.DirectoryPath, "macros-enviadas.json")),
                 "tela auto • disquete envia macro e vínculo sem Aplicar no mouse");

@@ -43,6 +43,30 @@ public partial class MainWindow
         Offline.Children.Add(stack);
     }
 
+    internal void ShowAbout()
+    {
+        if (ocupadoPerfil || Modal.IsVisible || Choices.IsVisible) return;
+        StopInteractions();
+        Notice.IsVisible = false;
+        var content = new Canvas { Background = Brushes.Black };
+        AbrirModal(new Border
+        {
+            Width = 472, Height = 292, BorderThickness = new Thickness(1), BorderBrush = Brushes.Red,
+            Child = content
+        });
+        At(content, new Border { BorderThickness = new Thickness(1), BorderBrush = Brush.Parse("#3A3A3A") },
+            0, 0, 470, 290);
+        var cor = Brush.Parse("#BBBBBB");
+        Put(content, T("About", "Sobre"), 12, 14, 400, 30, 15).Foreground = cor;
+        At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
+            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 434, 14, 20, 20);
+        At(content, Pic("main/logo"), 101, 65, 268, 80);
+        Put(content, "M999 Ultra   •   " + Program.Edicao, 1, 167, 468, 24, 14, true).Foreground = cor;
+        Put(content, T("Independent application for Linux", "Aplicativo independente para Linux"),
+            1, 208, 468, 24, 13, true).Foreground = cor;
+        Put(content, "Redragon King Ultra M999", 1, 238, 468, 24, 13, true).Foreground = cor;
+    }
+
     // A engrenagem do M999 mostra as versões. A revisão USB não é uma
     // consulta de firmware e não informa se há atualizações disponíveis.
     void ShowVersions()
@@ -61,11 +85,9 @@ public partial class MainWindow
         var fundo = Modal.Background;
         Root.Classes.Add("versions");
         Modal.Background = Brushes.Transparent;
-        Modal.Children.Add(frame);
-        Modal.IsVisible = true;
-        Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
+        AbrirModal(frame);
         At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
-            "sysbtn/btn_close_hot"), 594, 14, 20, 20);
+            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 594, 14, 20, 20);
         Put(content, T("Settings", "Configurações"), 21, 12, 460, 30, 16);
         Put(content, "Software/Hardware", 21, 42, 420, 23, 14);
         At(content, new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) }, 21, 65, 570, 40);

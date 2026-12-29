@@ -115,7 +115,11 @@ static class TestesAutomatico
             "Windows • evento desconhecido não é convertido");
         var manual = new EdicoesMouse(p, fila.Leitura, false, null);
         manual.Editar(Parte.Botoes, 16);
+        check(!manual.AutorizarPrimeiraMacro() && !manual.Macros,
+            "disquete • a autorização não libera uma edição que já estava na fila");
         check(manual.Preparar(pasta) == null && manual.Locais == 16, "auto • banco não autorizado permanece local");
+        check(manual.AutorizarPrimeiraMacro() && manual.Macros && manual.Preparar(pasta) == null,
+            "disquete • a autorização sozinha não reenvia o vínculo local");
         m.Comandos.Clear();
         fila.Editar(Parte.Botoes, 16);
         Aplicar();
@@ -156,6 +160,9 @@ static class TestesAutomatico
         check(reenvio is { ConfirmarBanco: true } &&
             leitura.Planejar(reenvio.Destino, reenvio.Partes, reenvio.Botoes, reenvio.BancoAnterior)
                 .Banco!.SequenceEqual(esperado), "auto • salvar o vínculo antigo autoriza a correção dos intervalos");
+        var semCopia = new EdicoesMouse(p, leitura, false, null);
+        check(!semCopia.AutorizarPrimeiraMacro() && !semCopia.Macros,
+            "disquete • um vínculo já ativo exige o reconhecimento da cópia");
         var protegido = new EdicoesMouse(p, leitura, true, null);
         protegido.Editar(Parte.Botoes, 16);
         check(protegido.Preparar(pasta) == null && protegido.Locais == 16,

@@ -2,6 +2,7 @@ using Avalonia.Threading;
 
 namespace M999;
 internal enum EstadoPorta { SemVinculo, SemAcesso, Pronta }
+internal enum AtividadeUsb { Recente, EmMovimento, AposPausa }
 
 // A janela principal, a bandeja e o diagnóstico veem a mesma leitura.
 // A simulação sozinha não inicia uma varredura USB em segundo plano.
@@ -19,6 +20,8 @@ public sealed class SessaoUsb
     private int operacoes;
     private uint? contador;
     private DateTimeOffset? atividade;
+    private DateTimeOffset? pausaPendente;
+    private (uint Antes, DateTimeOffset Fim)? consultaDaBase;
     internal bool Ocupada => pedido != null;
     internal Func<DispositivoUsb, CancellationToken, CargaUsb?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
@@ -30,40 +33,64 @@ public sealed class SessaoUsb
 
     // O receptor pode continuar conectado com o mouse dormindo. Só o aumento
     // entre duas amostras passivas da mesma conexão sugere uso recente.
-    internal bool PodeConsultarNovamente(DispositivoUsb alvo, bool aposPausa = false)
+    internal bool PodeConsultarNovamente(DispositivoUsb alvo, AtividadeUsb uso = AtividadeUsb.Recente)
     {
-        if (HidLinux.CaboApto(alvo)) return !aposPausa;
-        if (atividade is not { } hora) return false;
-        var idade = Monitor.Agora() - hora;
-        // A última consulta em movimento pode preceder o encaixe na base.
-        // Use uma vez o fim da mesma janela de atividade. EncerrarPedido
-        // descarta o sinal, inclusive se a consulta não receber resposta.
-        return idade >= TimeSpan.FromSeconds(aposPausa ? 7 : 0) && idade < TimeSpan.FromSeconds(10) &&
-            HidLinux.MesmoReceptor(alvo, Monitor.Visiveis);
+        if (HidLinux.CaboApto(alvo)) return uso != AtividadeUsb.AposPausa;
+        var sinal = uso == AtividadeUsb.AposPausa ? atividade ?? pausaPendente : atividade;
+        if (sinal is not { } hora) return false;
+        double segundos = (Monitor.Agora() - hora).TotalSeconds;
+        // Uma consulta durante o movimento não deve consumir a futura
+        // verificação da base. Esse sinal só vale uma vez, após a pausa.
+        if (segundos < 0 || segundos >= 10 || !HidLinux.MesmoReceptor(alvo, Monitor.Visiveis)) return false;
+        return uso switch
+        {
+            AtividadeUsb.EmMovimento => segundos < timer.Interval.TotalSeconds,
+            AtividadeUsb.AposPausa => segundos >= 7,
+            _ => true
+        };
+    }
+
+    private void LimparAtividade()
+    {
+        atividade = pausaPendente = null;
+        consultaDaBase = null;
+        contador = null;
     }
 
     private void ObservarAtividade(IReadOnlyList<DispositivoUsb> dados, int antes)
     {
+        const uint margemRepouso = 4, pedidoEResposta = 2;
         if (dados is not [var d] || d.Transferencias is not uint atual || !HidLinux.ReceptorApto(d))
         {
-            atividade = null;
-            contador = null;
+            LimparAtividade();
             return;
         }
         if (Ocupada || antes != operacoes) return;
-        if (contador is not uint anterior || atual < anterior || !HidLinux.MesmoReceptor(d, Monitor.Visiveis))
-            atividade = null;
+        var consulta = consultaDaBase;
+        consultaDaBase = null;
+        if (!HidLinux.MesmoReceptor(d, Monitor.Visiveis) || atual < contador)
+            atividade = pausaPendente = null;
         // No 0104 parado, a transição de repouso gerou quatro transferências.
         // Um pedido e a resposta de outro programa também podem gerar um par.
-        else if (atual - anterior > 4) atividade = Monitor.Agora();
+        else if (contador is uint anterior && atual - anterior > margemRepouso) atividade = Monitor.Agora();
+        // O encaixe pode coincidir com a última consulta antes do repouso.
+        // Só a primeira amostra seguinte pode recuperar esse movimento.
+        // Desconte o pedido e a resposta do app, além das quatro do repouso.
+        else if (consulta is { } c && atual >= c.Antes && atual - c.Antes > margemRepouso + pedidoEResposta)
+        {
+            var agora = Monitor.Agora();
+            if ((agora - c.Fim).TotalSeconds is >= 0 and < 3)
+                pausaPendente = agora;
+        }
         contador = atual;
     }
 
-    // Uma consulta HID também aumenta urbnum. Descarte a amostra anterior
-    // e qualquer varredura que tenha coincidido com a operação.
-    private void EncerrarPedido()
+    // O tráfego do app nunca conta como atividade para as leituras periódicas.
+    private void EncerrarPedido(bool conferirEncaixe = false, bool verificarMovimento = false)
     {
         pedido = null;
+        consultaDaBase = verificarMovimento && contador is uint n ? (n, Monitor.Agora()) : null;
+        pausaPendente = conferirEncaixe ? atividade : null;
         atividade = null;
         contador = null;
         operacoes++;
@@ -105,8 +132,7 @@ public sealed class SessaoUsb
             return;
         timer.Stop();
         pedido?.Cancel();
-        atividade = null;
-        contador = null;
+        LimparAtividade();
         ciclo++;
         Monitor.Interromper(false);
         Monitor.LimparHistorico();
@@ -117,6 +143,8 @@ public sealed class SessaoUsb
         if (Monitor.Confirmar(chave, valor))
         {
             pedido?.Cancel();
+            pausaPendente = null;
+            consultaDaBase = null;
             Mudou?.Invoke();
         }
     }
@@ -160,11 +188,14 @@ public sealed class SessaoUsb
         finally { EncerrarPedido(); }
     }
 
-    internal async Task<string> ConsultarBateriaAsync(DispositivoUsb d, CancellationToken janela, bool exigirVinculo = false)
+    internal async Task<string> ConsultarBateriaAsync(DispositivoUsb d, CancellationToken janela,
+        bool exigirVinculo = false, bool aposPausa = false)
     {
         if (pedido != null)
             return "Consulta de bateria em andamento.";
         var origem = Monitor.Origem(d);
+        bool conferirEncaixe = false;
+        bool verificarMovimento = false;
         using var fonte = CancellationTokenSource.CreateLinkedTokenSource(janela);
         pedido = fonte;
         try
@@ -174,12 +205,20 @@ public sealed class SessaoUsb
             if (fonte.IsCancellationRequested)
                 return "Consulta cancelada.";
             if (Monitor.Anotar(d, resposta.Carga))
+            {
+                if (resposta.Carga is { Carregando: false })
+                {
+                    verificarMovimento = aposPausa;
+                    conferirEncaixe = !aposPausa && atividade != null &&
+                        !PodeConsultarNovamente(d, AtividadeUsb.AposPausa);
+                }
                 Mudou?.Invoke();
+            }
             else if (resposta.Carga != null)
                 return "A conexão mudou. A leitura foi descartada.";
             return resposta.Mensagem;
         }
-        finally { EncerrarPedido(); }
+        finally { EncerrarPedido(conferirEncaixe, verificarMovimento); }
     }
 
     public async Task AtualizarAsync()
@@ -206,8 +245,7 @@ public sealed class SessaoUsb
             if (atual != ciclo)
                 return;
             pedido?.Cancel();
-            atividade = null;
-            contador = null;
+            LimparAtividade();
             Monitor.Interromper(true);
         }
         finally

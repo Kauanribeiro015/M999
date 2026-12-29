@@ -10,7 +10,7 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     internal Profile Perfil { get; } = perfil;
     internal PerfilMouse Leitura { get; private set; } = leitura;
     internal BancoEnviado? Banco { get; private set; } = banco;
-    internal bool Macros { get; } = incluirMacros;
+    internal bool Macros { get; private set; } = incluirMacros;
     internal bool Pendente => destino != null;
     internal bool PerfilCompleto { get; private set; }
     internal int Locais { get; private set; }
@@ -18,6 +18,15 @@ internal sealed class EdicoesMouse(Profile perfil, PerfilMouse leitura, bool inc
     Action<Profile>? ajustes;
     Parte grupos;
     int botoes;
+
+    // Uma autorização no disquete não pode liberar uma edição anterior nem
+    // substituir vínculos que exigem reconhecer a cópia local em separado.
+    internal bool AutorizarPrimeiraMacro()
+    {
+        if (Pendente || Leitura.TemMacros || Macros) return false;
+        Macros = true;
+        return true;
+    }
 
     internal void SelecionarPerfil()
     {

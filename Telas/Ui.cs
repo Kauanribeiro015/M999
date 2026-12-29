@@ -63,6 +63,22 @@ public partial class MainWindow
         MaxLength = limit,
         TextAlignment = center ? TextAlignment.Center : TextAlignment.Left
     };
+
+    static TextBox Numero(string text, int limit, bool center = true)
+    {
+        var field = Input(text, limit, center);
+        // Recuse a entrada inteira, inclusive ao colar. "1,5" não pode virar 15 DPI.
+        string anterior = text;
+        field.TextChanging += (_, _) =>
+        {
+            string atual = field.Text ?? "";
+            if (atual.Length <= limit && atual.All(char.IsAsciiDigit))
+                anterior = atual;
+            else
+                field.Text = anterior;
+        };
+        return field;
+    }
     static Button Btn(string text, Action click)
     {
         var b = new Button
@@ -114,17 +130,40 @@ public partial class MainWindow
         return layer;
     }
 
-    static Button IconButton(string title, string name, Action click, string? over = null) => Art(title, Pair(name, over), click);
+    static Button IconButton(string title, string name, Action click, string? over = null,
+        string? pressed = null, string? disabled = null)
+    {
+        var image = Pic(name);
+        var button = Art(title, image, click);
+        if (disabled != null) button.Classes.Add("disabledArt");
+        button.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != IsPointerOverProperty && e.Property != Button.IsPressedProperty &&
+                e.Property != IsEnabledProperty) return;
+            image.Source = Source(!button.IsEnabled ? disabled ?? name :
+                button.IsPressed ? pressed ?? over ?? name : button.IsPointerOver ? over ?? name : name);
+        };
+        return button;
+    }
+
+    static Button ProfileIcon(string title, string key, Action click)
+    {
+        string stem = "common/profile_" + key + "_";
+        // O sinal + da barra de macros usa as duas imagens na ordem inversa.
+        return IconButton(title, stem + (key == "add1" ? "hot" : "normal"), click,
+            stem + (key == "add1" ? "normal" : "hot"), stem + "down", stem + "disable");
+    }
+
+    static Image Marca(bool selected, int size = 12)
+    {
+        var mark = Pic(selected ? "Control/checked" : "Control/unchecked");
+        mark.Width = mark.Height = size;
+        return mark;
+    }
     static Border Rule(IBrush? brush = null) => new()
     {
         Background = brush ?? Brush.Parse("#444")
     };
-    static Avalonia.Controls.Shapes.Ellipse Circle(bool filled, IBrush color, int size = 12) => new()
-    {
-        Width = size, Height = size, Stroke = color, StrokeThickness = 1.5,
-        Fill = filled ? color : Brushes.Transparent
-    };
-
     Canvas Pane()
     {
         var panel = new Canvas
@@ -174,7 +213,7 @@ public partial class MainWindow
         lastMenu = source;
         source?.Classes.Add("opened");
         bool centered = width is 300 or 350;
-        int limit = width == 155 && !white ? 135 : 240;
+        int limit = white ? 300 : width == 155 ? 135 : 240;
         double h = Math.Min(limit, entries.Length * (compact ? 30 : 35) + (compact ? 0 : 4));
         double top = y + height + h > 640 && y >= h ? y - h : y + height;
         Choices.Children.Clear();
@@ -205,7 +244,8 @@ public partial class MainWindow
 
         list.PointerReleased += (_, e) =>
         {
-            if (FindParent<ListBoxItem>(e.Source as Visual) != null)
+            if (e.InitialPressMouseButton == MouseButton.Left &&
+                FindParent<ListBoxItem>(e.Source as Visual) is { } item && item.IsSelected)
             {
                 e.Handled = true;
                 Pick();
@@ -289,11 +329,17 @@ public partial class MainWindow
         At(panel, new Border { Background = Brush.Parse("#292929") }, 0, 0, w - 2, 42);
         var label = Put(panel, title, 16, 0, w - 70, 42, 15);
         label.FontWeight = FontWeight.SemiBold;
-        At(panel, IconButton("Fechar", "sysbtn/btn_close_normal", EndDialog, "sysbtn/btn_close_hot"), w - 32, 12, 17, 17);
-        Modal.Children.Add(new Border { Width = w, Height = h, BorderThickness = new Thickness(1), BorderBrush = Red, Child = panel });
+        At(panel, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
+            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), w - 32, 12, 17, 17);
+        AbrirModal(new Border { Width = w, Height = h, BorderThickness = new Thickness(1), BorderBrush = Red, Child = panel });
+        return panel;
+    }
+
+    void AbrirModal(Control content)
+    {
+        Modal.Children.Add(content);
         Modal.IsVisible = true;
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
-        return panel;
     }
 
     void EndDialog()

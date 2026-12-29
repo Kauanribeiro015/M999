@@ -4,7 +4,7 @@ foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
-TESTE DOS ARQUIVOS DO WINDOWS
+TESTE COM PERFIS LOCAIS
 
 Para usar dados separados da instalação, abra o terminal na pasta
 extraída e execute
@@ -17,7 +17,8 @@ env XDG_CONFIG_HOME="$PWD/dados-de-teste" ./M999 --simulador
 2. Na aba Macros, clique em Importar macro. Escolha Exemplos/Movimento.mac.
    A sequência tem dois movimentos, com esperas de 100 e 480 ms.
 3. Para guardar uma cópia completa do perfil e das macros, clique em
-   Exportar perfil e escolha Linux (.json).
+   Exportar perfil e escolha onde salvar o JSON. Com F8 visível,
+   escolha Linux (.json).
 
 O programa da Redragon pelo Wine criou um perfil a partir do exemplo.
 A importação pela interface original do Windows ainda está em teste.
@@ -48,7 +49,7 @@ Na bandeja, aguarde a leitura dos ajustes e da bateria. Se aparecer
 Aguardando o mouse, mova o M999 na mesa. Se Aguardando acesso USB
 persistir, confira a permissão da interface 01 na porta vinculada.
 O app grava as edições e o perfil que você escolher depois da leitura.
-O envio de macros continua desligado.
+O envio de macros exige autorização separada a cada sessão.
 Pausar interrompe a sessão. Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
 O GUIA.md do projeto explica como instalar e retirar a regra do udev.
@@ -79,21 +80,23 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    em 2,4 GHz e mova o ponteiro. O programa descarta a carga do cabo e
    pede uma nova medição ao receptor. Se ainda faltar o percentual,
    tenta de novo a cada 20 segundos enquanto houver uso, por até 15
-   tentativas. Ao receber o nível, volta ao intervalo de um minuto.
+   tentativas. Uma leitura válida restabelece o intervalo normal.
 5. Para testar a recarga automática, mova o mouse na mesa e coloque-o
    na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
    O estado pode mudar antes de o percentual subir.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
 
 Com a sessão automática ativa, minimize o programa e passe o ponteiro
-sobre o ícone da bandeja. A bateria é consultada ao iniciar e a cada
-minuto de uso. Em 2,4 GHz, cerca de sete segundos depois de detectar
-uma pausa no uso, o aplicativo verifica se o mouse entrou ou saiu da
-base. Com recarga confirmada, verifica a cada minuto mesmo sem movimento.
-Fora da base, as consultas periódicas param em repouso.
-Após dois minutos sem nova medição,
-“Última leitura” indica o percentual anterior e o horário. Ele não é
-usado para alertas. Se o Linux não informar atividade, use F7.
+sobre o ícone da bandeja para ver a hora da resposta. A consulta ocorre
+ao iniciar e aproximadamente a cada cinco segundos de uso. Em 2,4 GHz,
+cerca de sete segundos após uma pausa no movimento, o aplicativo verifica
+se o mouse entrou ou saiu da base. Enquanto o receptor confirmar recarga
+e nível, as consultas continuam mesmo sem movimento. Fora da base, as
+consultas periódicas param em repouso.
+
+Após dois minutos sem nova medição, “Última leitura” indica o percentual
+anterior e o horário. Ele não é usado para alertas. Se o Linux não
+informar atividade, use F7.
 
 GRAVAÇÃO AUTOMÁTICA
 
@@ -164,8 +167,10 @@ sessão automática.
 Para consultar a bateria pelo cabo, clique no indicador USB ou aperte F7.
 Confirme a conexão se o programa pedir. O percentual e o sinal de recarga
 também aparecem na bandeja. Pelo cabo, a sessão automática atualiza
-a bateria a cada minuto, mesmo minimizada. A consulta de bateria não
-grava ajustes. Ao trocar de conexão, o programa descarta a leitura anterior.
+a bateria a cada cinco segundos aproximadamente, mesmo minimizada.
+A consulta de bateria não grava ajustes. Ao trocar de conexão, o programa
+descarta a leitura anterior. O receptor pode informar um nível diferente
+do último valor pelo cabo. O indicador mostra o que o aparelho enviou.
 
 REVISÃO MANUAL DE AJUSTES
 
@@ -195,8 +200,11 @@ pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 MACROS
 
-1. Na aba Macros, use + para criar uma sequência. Clique com o botão
-   direito na tabela para inserir ações do mouse. Em uma linha, use
+1. Na aba Macros, clique em +, digite até 10 caracteres e aperte Enter.
+   O lápis altera o nome. Os nomes longos já salvos são preservados.
+   Clique em REC, digite na janela e clique em STOP para inserir.
+   Esc ou sair da janela durante a gravação descarta as novas teclas.
+   Clique com o botão direito na tabela para inserir ações do mouse. Use
    Gravar antes, Gravar depois ou Editar. A opção Ignorar espera zera
    os intervalos da nova gravação. Pressione F8 para ver a prévia no
    triângulo e inserir ações manualmente. Confira os eventos antes de
@@ -205,7 +213,10 @@ MACROS
    1 a 255 repetições. Com gravação automática de macros ativada, o
    disquete envia a sequência e a função do botão. Editar os eventos de
    uma macro atribuída também atualiza o mouse. Sequências sem botão
-   ficam no computador. No modo manual, use F8 e Aplicar no mouse.
+   ficam no computador. Com a gravação de ajustes ativa e sem macros
+   vinculadas no mouse, o disquete permite escolher Somente no perfil
+   ou autorizar Salvar no mouse. O envio pode substituir macros inativas.
+   No modo manual, use F8 e Aplicar no mouse.
 3. O arquivo macros-enviadas.json guarda as sequências do último envio
    local. Se os vínculos coincidirem ao reabrir, só escolha Usar cópia
    local se reconhecer os nomes. O mouse não fornece uma leitura dos
@@ -294,7 +305,7 @@ aceita 1 a 255 cliques e intervalos de 10 a 255 ms. Ao salvar, valores
 de 1 a 9 ms sobem para 10 ms. Rolagem e desativação ficam locais.
 Uma função desconhecida no mouse é preservada.
 
-Para levar os ajustes ao Windows, clique em Exportar perfil e escolha
+Para usar os formatos opcionais, aperte F8, clique em Exportar perfil e escolha
 Windows (.json). Se houver botões sem equivalente, confira a lista e
 confirme o uso das funções padrão só na cópia. Na aba Macros, exporte
 cada sequência separadamente em Windows (.mac), até 60 eventos. Importe

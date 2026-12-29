@@ -12,6 +12,7 @@ public partial class MainWindow
     Button? chaveAutomatica;
     TextBlock? statusAutomatico;
     readonly DispatcherTimer pausaEnvio = new() { Interval = TimeSpan.FromMilliseconds(650) };
+    const int IntervaloBateriaSegundos = 5;
     DateTimeOffset? proximaCarga;
     int falhasCarga;
     bool enviandoAuto;
@@ -97,26 +98,29 @@ public partial class MainWindow
             diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
             !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis)) return;
         // A primeira leitura e a recuperação curta independem da janela.
+        bool conferirBase = false;
         if (proximaCarga is { } prazo)
         {
             var agora = Usb.Agora();
-            // A base não tem um endereço USB separado. Confira uma vez após
-            // parar e mantenha o minuto sem movimento só com recarga confirmada
-            // pela leitura vigente deste receptor. O histórico não autoriza HID.
+            // A base não tem endereço USB separado. Após a pausa, confira
+            // uma vez o encaixe. Só o sinal de carga vigente permite manter
+            // as consultas periódicas do receptor parado.
             var carga = Usb.Ativo?.BateriaReceptor;
-            bool conferirBase = falhasCarga == 0 && carga != null &&
-                sessao.PodeConsultarNovamente(leitura.Alvo, aposPausa: true);
+            conferirBase = falhasCarga == 0 && carga != null &&
+                sessao.PodeConsultarNovamente(leitura.Alvo, AtividadeUsb.AposPausa);
             if (agora < prazo && !conferirBase) return;
             // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
             bool recuperando = RecuperandoCarga(agora, prazo);
             bool naBase = carga is { Carregando: true } && !Usb.FaltaNivelUsb;
-            if (!recuperando && !naBase && !sessao.PodeConsultarNovamente(leitura.Alvo)) return;
+            var uso = falhasCarga == 0 && carga != null ? AtividadeUsb.EmMovimento : AtividadeUsb.Recente;
+            if (!recuperando && !naBase && !conferirBase && !sessao.PodeConsultarNovamente(leitura.Alvo, uso)) return;
         }
         consultandoBateria = true;
         proximaCarga = Usb.Agora().AddMinutes(1);
         try
         {
-            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None, iniciouPelaPorta);
+            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None, iniciouPelaPorta,
+                aposPausa: conferirBase);
             if (!atualizarCarga || perfilLido != leitura || !Usb.Marcado(leitura.Alvo)) return;
 
             // Só o monitor automático repete a consulta. Uma leitura manual
@@ -129,6 +133,7 @@ public partial class MainWindow
             falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, limiteRecuperacao + 1) : 0;
             proximaCarga = Usb.Agora().AddSeconds(falhasCarga switch
             {
+                0 => IntervaloBateriaSegundos,
                 1 => 5, 2 => 10, 3 => 20,
                 >= 4 and <= limiteRecuperacao when HidLinux.ReceptorApto(leitura.Alvo) => 20,
                 _ => 60
@@ -214,13 +219,79 @@ public partial class MainWindow
         Put(painel, T("This can replace inactive macros. Previous events cannot be read from the mouse.",
             "Isso pode substituir macros inativas. O app não consegue ler os eventos antigos do mouse."),
             24, 216, 595, 24, 12).Foreground = Brush.Parse("#FFB39D");
-        var bateria = Check(T("Refresh battery every minute while in use, even in the tray.",
-            "Atualizar a bateria a cada minuto em uso, inclusive na bandeja."), true, valor => carga = valor);
+        var bateria = Check(T($"Refresh battery every {IntervaloBateriaSegundos} seconds during use or charging.",
+            $"Atualizar bateria a cada {IntervaloBateriaSegundos} segundos em uso ou em recarga."), true, valor => carga = valor);
         bateria.Name = "AutoBattery";
         At(painel, bateria, 24, 247, 597, 30);
         At(painel, Rule(), 24, 294, 590, 1);
         At(painel, Btn(T("Cancel", "Cancelar"), EndDialog), 320, 314, 132, 34);
         At(painel, ativar, 466, 314, 148, 34);
+    }
+
+    void ConfirmarPrimeiraMacro(int key, Binding value, Action<bool> gravar)
+    {
+        if (automatico is not { Pendente: false } fila || perfilLido is not { } leitura ||
+            fila.Perfil != P || ocupadoPerfil || enviandoAuto)
+        {
+            Toast(T("Wait for the current save, then try again.", "Aguarde a gravação atual e tente novamente."));
+            return;
+        }
+        string? erro = null;
+        try
+        {
+            var proposta = Store.Copy(P);
+            proposta.Keys[key] = value;
+            fila.Leitura.Planejar(proposta, Parte.Botoes, 1 << key);
+        }
+        catch (InvalidDataException ex) { erro = ex.Message; }
+
+        var painel = Dialog(T("Save macro", "Salvar macro"), 606, 270);
+        var alvo = leitura.Alvo;
+        confirmandoUsb = alvo;
+        modalCleanup = () => confirmandoUsb = null;
+        string conexao = HidLinux.ReceptorApto(alvo) ? "2.4 GHz" : "USB";
+        Put(painel, $"M999 Ultra   •   {conexao}   •   {NomeBotao(key)}   →   {value.Value}", 20, 53, 562, 26, 15);
+        var aviso = Put(painel, erro ?? T(
+            "This can replace inactive macros. The mouse cannot return their previous events.",
+            "O envio pode substituir macros inativas. O mouse não permite recuperar os eventos antigos."),
+            20, 84, 562, 42, 12);
+        aviso.Foreground = Brush.Parse("#FFB39D");
+        aviso.TextWrapping = TextWrapping.Wrap;
+        var cancelar = Btn(T("Cancel", "Cancelar"), EndDialog);
+        cancelar.Name = "CancelMacro";
+        At(painel, cancelar, 20, 218, 121, 32);
+        var local = Btn(T("Profile only", "Somente no perfil"), () =>
+        {
+            EndDialog();
+            if (P == fila.Perfil) gravar(true);
+        });
+        local.Name = "LocalMacro";
+        At(painel, local, 253, 218, 158, 32);
+        if (erro != null) return;
+
+        var enviar = Btn(T("Save to mouse", "Salvar no mouse"), () =>
+        {
+            EndDialog();
+            if (!observando || !Data.Real || automatico != fila || P != fila.Perfil || perfilLido != leitura ||
+                ocupadoPerfil || enviandoAuto || !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis) ||
+                (iniciouPelaPorta && (!Data.AutoConnect || !sessao.Reconhece(alvo))) ||
+                !fila.AutorizarPrimeiraMacro())
+            {
+                Toast(T("Check the profile and connection.", "Confira o perfil e a conexão."));
+                return;
+            }
+            gravar(false);
+        });
+        enviar.IsEnabled = false;
+        enviar.Name = "SendMacro";
+        At(painel, enviar, 426, 218, 158, 32);
+        var permitir = Check(T("Send this macro and future edits to assigned macros.",
+            "Enviar esta macro e as próximas edições de macros atribuídas."), false,
+            valor => enviar.IsEnabled = valor);
+        permitir.Name = "AllowMacro";
+        At(painel, permitir, 20, 134, 562, 30);
+        Put(painel, T("Permission ends on profile change, pause or disconnect.",
+            "A autorização termina ao trocar de perfil, pausar ou desconectar."), 26, 166, 552, 26);
     }
 
     void IniciarComLeitura(DispositivoUsb alvo, PerfilMouse dados, bool? incluir)

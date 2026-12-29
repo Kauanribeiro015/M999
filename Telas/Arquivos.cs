@@ -10,7 +10,7 @@ public partial class MainWindow
         Patterns = ["*.json", "*.Json", "*.JSON"],
         MimeTypes = ["application/json"]
     };
-    static readonly FilePickerFileType MacroWindows = new("Redragon • Windows (.mac)")
+    static readonly FilePickerFileType MacroWindows = new("Redragon (.mac)")
     {
         Patterns = ["*.mac", "*.MAC"]
     };
@@ -88,6 +88,12 @@ public partial class MainWindow
         var macro = perfil ? null : copia.Macros[macroIndex];
         var nome = macro?.Name ?? copia.Name;
         string titulo = perfil ? T("Export profile", "Exportar perfil") : T("Export macro", "Exportar macro");
+        if (!LinuxTools)
+        {
+            Guard(() => _ = SalvarArquivo(titulo, nome + ".json", "json",
+                macro == null ? Store.Export(copia) : Store.Export(macro)));
+            return;
+        }
         var padroes = perfil ? ArquivosWindows.BotoesSemEquivalente(copia) : [];
         bool avisar = padroes.Length > 0;
         var painel = Dialog(titulo + "  •  " + nome, 554, avisar ? 300 : 234);

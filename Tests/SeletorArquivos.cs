@@ -54,6 +54,14 @@ static partial class TestesConexao
         {
             Flush();
             Clicar(janela, 188, 602);
+            check(!modal.IsVisible && janela.Nome == "TesteM999.json" && janela.Dados!.SequenceEqual(Store.Export(p)),
+                "perfil • exportação direta inclui macro e vínculo com o F8 oculto");
+            Clicar(janela, 115, 211);
+            Clicar(janela, 386, 590);
+            check(!modal.IsVisible && janela.Nome == "Movimento.json" && janela.Dados!.SequenceEqual(Store.Export(p.Macros[0])),
+                "macro • exportação direta conserva todos os eventos com o F8 oculto");
+            F8(janela);
+            Clicar(janela, 188, 602);
             var aceitar = modal.GetVisualDescendants().OfType<CheckBox>().Single();
             check(modal.IsVisible && Botao("Linux (.json)").IsEnabled && !Botao("Windows (.json)").IsEnabled &&
                 modal.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text!.Contains("Voltar")),

@@ -11,6 +11,8 @@ public partial class MainWindow
     private UsbWindow? diagnostico;
     private Action? atualizarPreferencias;
     private string? ultimaLeitura;
+    private DateTimeOffset? horaLeitura;
+    internal event Action? HoraBateriaAtualizada;
     private string? avisoCarga;
     private MonitorUsb Usb => sessao.Monitor;
     // O perfil pode ser editado antes da confirmação. A bateria continua sem valor.
@@ -23,6 +25,17 @@ public partial class MainWindow
 
     private string OrigemBandeja(DispositivoUsb d) =>
         Identificacao.Receptor(d) ? T("USB receiver", "Receptor USB") : "USB";
+
+    // É a hora da resposta HID. O histórico já tem horário próprio.
+    internal string DicaBandeja
+    {
+        get
+        {
+            string hora = Data.Real && Usb.Ativo is { NivelPendente: false, BateriaHid: { } carga }
+                ? $" • {carga.Hora.ToLocalTime():HH:mm:ss}" : "";
+            return $"M999 • {EstadoBandeja}{hora} • {Data.Selected.Name}";
+        }
+    }
 
     public string EstadoBandeja
     {
@@ -134,11 +147,13 @@ public partial class MainWindow
         var estado = Usb.Estado;
         string chave = (d ?? UsbPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
         var historico = atualizarCarga ? Usb.UltimaCargaReceptor : null;
-        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{d?.BateriaHid?.Hora:O}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}/{EstadoBandeja}";
-        if (ultimaLeitura == marca)
+        string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}/{EstadoBandeja}";
+        bool mesmoEstado = ultimaLeitura == marca;
+        if (mesmoEstado && horaLeitura == d?.BateriaHid?.Hora)
             return;
         bool antes = fullscreenStatus;
         ultimaLeitura = marca;
+        horaLeitura = d?.BateriaHid?.Hora;
         fullscreenStatus = SemConexao;
         if (fullscreenStatus && !antes && !Modal.IsVisible)
         {
@@ -154,7 +169,9 @@ public partial class MainWindow
         if (fullscreenStatus)
             DrawOffline();
         atualizarPreferencias?.Invoke();
-        StateSaved?.Invoke();
+        // Não recrie o menu que o usuário pode estar usando só para trocar o horário.
+        if (mesmoEstado) HoraBateriaAtualizada?.Invoke();
+        else StateSaved?.Invoke();
         if (d?.Percentual is int n && n <= 15 && d.Carregando != true && Data.NotifyLow)
         {
             if (avisoCarga == chave)
@@ -227,7 +244,7 @@ public partial class MainWindow
             if (atualizarCarga && Usb.Marcado(alvo))
             {
                 falhasCarga = 0;
-                proximaCarga = Usb.Agora().AddMinutes(1);
+                proximaCarga = Usb.Agora().AddSeconds(Usb.FaltaNivelUsb ? 60 : IntervaloBateriaSegundos);
             }
             if (observando && Usb.Marcado(alvo) && Usb.Ativo?.BateriaHid == null)
                 Toast(resultado);

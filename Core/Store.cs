@@ -191,7 +191,7 @@ public sealed class Store
         else if (pkg.Data is Sequence macro && pkg.Format == "M999-macro-2.3")
             Validate(macro);
         else
-            throw new InvalidDataException("Selecione um JSON exportado pelo M999 2.3 para este tipo de item.");
+            throw new InvalidDataException("Selecione um JSON exportado pelo M999 para este tipo de item.");
         return pkg.Data;
     }
 
@@ -216,14 +216,14 @@ public sealed class Store
         }
         catch (JsonException)
         {
-            throw new InvalidDataException("JSON inválido ou incompatível com M999 2.3.");
+            throw new InvalidDataException("JSON inválido ou incompatível com o M999.");
         }
     }
 
     static void Valid(bool ok)
     {
         if (!ok)
-            throw new InvalidDataException("Dados inválidos ou incompatíveis com M999 2.3.");
+            throw new InvalidDataException("Dados inválidos ou incompatíveis com o M999.");
     }
 
     static bool TextOk(string? s, int max) => !string.IsNullOrWhiteSpace(s) && s.Length <= max && !s.Any(char.IsControl);

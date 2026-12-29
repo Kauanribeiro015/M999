@@ -4,6 +4,7 @@ static partial class TestesConexao
 {
     internal static void TestarBateriaBandeja(string temp, Action<bool, string> check)
     {
+        TestarTrocaDeFonte(temp, check);
         TestarBaseNaBandeja(temp, check);
         var agora = DateTimeOffset.Now;
         var radio = TestesBateria.Receptor();
@@ -60,13 +61,13 @@ static partial class TestesConexao
             check(consultas == 2 && janela.EstadoBandeja.Contains("88% • Sem recarga") && !janela.IsVisible,
                 "bandeja • atividade após o repouso atualiza na próxima varredura");
             Avancar(1, 144);
-            Avancar(58, 188);
-            check(consultas == 2, "bandeja • respeita o minuto entre leituras durante o uso");
+            Avancar(3, 188);
+            check(consultas == 2, "bandeja • aguarda cinco segundos mesmo em movimento");
             Avancar(1, 210);
             check(consultas == 3 && janela.EstadoBandeja.Contains("87%"), "bandeja • atualização periódica em uso");
             Avancar(1, 212);
-            Avancar(30, 260);
-            Avancar(29, 260);
+            Avancar(1, 260);
+            Avancar(2, 260);
             Avancar(1, null);
             Avancar(1, 300);
             Avancar(1, 2);
@@ -97,9 +98,11 @@ static partial class TestesConexao
             Avancar(1, null);
             check(Esperar(() => sessao.Monitor.Ativo?.BateriaCabo?.Percentual == 81),
                 "bandeja • cabo inicia com a própria medição");
-            Avancar(60, null);
+            Avancar(4, null);
+            check(consultas == 9, "bandeja • o cabo também aguarda cinco segundos");
+            Avancar(1, null);
             check(sessao.Monitor.Ativo?.BateriaCabo?.Percentual == 80 && consultas == 10 && mouse.Escritas == 0 &&
-                !janela.IsVisible, "bandeja • cabo mantém a leitura por minuto sem gravar configurações");
+                !janela.IsVisible, "bandeja • cabo atualiza após cinco segundos sem gravar configurações");
             radio = TestesBateria.Receptor() with { Instancia = 22 };
             semNivel = true;
             Avancar(1, 300);
@@ -136,10 +139,10 @@ static partial class TestesConexao
                 mouse.Comandos.Count == comandosAposTroca && mouse.Escritas == 0,
                 "bandeja • recupera ao detectar uso sem reler perfil, gravar ou reiniciar");
             Avancar(1, 452);
-            Avancar(20, 480);
-            check(consultas == 18, "bandeja • o primeiro nível válido encerra a recuperação");
+            Avancar(3, 480);
+            check(consultas == 18, "bandeja • o primeiro nível válido encerra a recuperação sem repetir de imediato");
             semNivel = true;
-            Avancar(39, 500);
+            Avancar(1, 500);
             Avancar(5, 502);
             Avancar(10, 504);
             Avancar(20, 506);
@@ -156,6 +159,94 @@ static partial class TestesConexao
             Avancar(40, transferencias + 30);
             check(consultas == 38 && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
                 "bandeja • se o nível continuar ausente, consulta por minuto sem repetir o perfil");
+        }
+        finally { janela.Close(); }
+    }
+
+    // Reproduz os níveis que o M999 0104 enviou na troca. Cada leitura é
+    // independente, mesmo se o receptor repetir o nível ou subir vários pontos.
+    static void TestarTrocaDeFonte(string temp, Action<bool, string> check)
+    {
+        var agora = DateTimeOffset.Now;
+        var radio = TestesBateria.Receptor() with { Transferencias = 20 };
+        var cabo = TestesBateria.Cabo(radio) with { Porta = radio.Porta };
+        List<DispositivoUsb> aparelhos = [cabo];
+        int nivel = 93, consultas = 0, horarios = 0;
+        var mouse = new MouseTeste();
+        var sessao = new SessaoUsb(() => aparelhos)
+        {
+            Monitor = new MonitorUsb { Agora = () => agora },
+            PortaVinculada = _ => true,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (d, _) =>
+            {
+                Interlocked.Increment(ref consultas);
+                var usb = HidLinux.CaboApto(d);
+                var resposta = HidLinux.PedidoBateria(usb);
+                resposta[8] = (byte)nivel;
+                resposta[9] = (byte)(usb ? 1 : 0);
+                return HidLinux.InterpretarBateria(resposta, usb) is { } leitura
+                    ? leitura with { Hora = agora } : null;
+            }
+        };
+        var loja = new Store(Path.Combine(temp, "bateria-troca"));
+        loja.Data.AutoConnect = loja.Data.Portuguese = true;
+        var janela = new MainWindow(loja, sessao);
+        janela.HoraBateriaAtualizada += () => horarios++;
+        void Avancar(int segundos)
+        {
+            agora = agora.AddSeconds(segundos);
+            var tarefa = sessao.AtualizarAsync();
+            if (!Esperar(() => tarefa.IsCompleted && !sessao.Ocupada)) throw new TimeoutException();
+            tarefa.GetAwaiter().GetResult();
+            Flush();
+        }
+        bool Exibe(string estado) => janela.EstadoBandeja == estado &&
+            janela.DicaBandeja.Contains($"{estado} • {agora:HH:mm:ss}") && janela.Title!.Contains(estado);
+        janela.Show();
+        janela.Hide();
+        try
+        {
+            check(Esperar(() => Exibe("USB • 93% • Carregando")), "ao vivo • hora e nível do cabo na bandeja");
+            nivel = 94;
+            Avancar(5);
+            check(Exibe("USB • 94% • Carregando") && consultas == 2, "ao vivo • nova leitura do cabo");
+            aparelhos = [];
+            Avancar(1);
+            check(!janela.DicaBandeja.Contains('%') && !janela.DicaBandeja.Contains(':'),
+                "ao vivo • desconectar descarta nível e horário do cabo");
+            aparelhos = [radio];
+            nivel = 0;
+            Avancar(2);
+            check(Esperar(() => consultas == 3 && !sessao.Ocupada) && !janela.DicaBandeja.Contains('%'),
+                "ao vivo • eco do receptor não reaproveita o cabo nem mostra zero");
+            nivel = 98;
+            Avancar(5);
+            check(Exibe("Receptor USB • 98% • Sem recarga") && sessao.Monitor.Ativo is
+                { BateriaReceptor.Percentual: 98, BateriaCabo: null }, "ao vivo • salto de 94 para 98 preserva o valor recebido");
+            Avancar(1);
+            aparelhos = [radio with { Transferencias = 100 }];
+            Avancar(4);
+            check(Exibe("Receptor USB • 98% • Sem recarga") && horarios == 1 && consultas == 5,
+                "ao vivo • mesmo nível com novo horário atualiza só a dica da bandeja");
+            Avancar(1);
+            nivel = 97;
+            aparelhos = [radio with { Transferencias = 200 }];
+            Avancar(4);
+            check(Exibe("Receptor USB • 97% • Sem recarga") && consultas == 6 && mouse.Escritas == 0,
+                "ao vivo • a descida seguinte aparece sem compensação nem gravação");
+            Avancar(1);
+            aparelhos = [radio with { Transferencias = 250 }];
+            Avancar(1);
+            Avancar(3);
+            check(consultas == 6, "ao vivo • ao parar entre duas consultas aguarda a verificação da base");
+            Avancar(4);
+            Avancar(1);
+            Avancar(1);
+            Avancar(120);
+            check(consultas == 7 && janela.DicaBandeja.Contains("Última leitura • 97%") &&
+                !janela.DicaBandeja.Contains("Sem recarga") && !janela.IsVisible,
+                "ao vivo • uma verificação da base e nenhuma repetição no repouso");
         }
         finally { janela.Close(); }
     }
@@ -199,48 +290,81 @@ static partial class TestesConexao
                 "base • primeira leitura fora da base");
             int comandos = mouse.Comandos.Count;
             Avancar(1, 130);
-            Avancar(10, 280);
-            Avancar(6, 380);
-            carregando = true;
-            Avancar(6, 380);
-            check(consultas == 1, "base • o movimento adia a verificação de encaixe");
+            Avancar(2, 280);
             Avancar(1, 380);
-            check(consultas == 2 && janela.EstadoBandeja.Contains("95% • Carregando"),
-                "base • detecta o encaixe após a pausa, antes do próximo minuto");
-            Avancar(1, 382);
+            check(consultas == 1, "base • o movimento adia a verificação de encaixe");
+            Avancar(1, 480);
+            check(consultas == 2 && janela.EstadoBandeja.Contains("95% • Sem recarga"),
+                "base • consulta em movimento no quinto segundo");
+            carregando = true;
+            Avancar(1, 482);
+            Avancar(5, 482);
+            check(consultas == 2, "base • aguarda o fim da pausa sem repetir a consulta");
+            Avancar(1, 482);
+            check(consultas == 3 && janela.EstadoBandeja.Contains("95% • Carregando"),
+                "base • detecta o encaixe mesmo se o movimento parou no instante da leitura");
+            Avancar(1, 484);
             nivel = 96;
-            Avancar(58, 382);
-            check(consultas == 2, "base • sem consultas repetidas no intervalo");
-            Avancar(1, 382);
-            check(consultas == 3 && janela.EstadoBandeja.Contains("96% • Carregando"),
+            Avancar(3, 484);
+            check(consultas == 3, "base • sem consultas repetidas no intervalo");
+            Avancar(1, 484);
+            check(consultas == 4 && janela.EstadoBandeja.Contains("96% • Carregando"),
                 "base • o nível aumenta com o receptor imóvel");
-            Avancar(1, 384);
+            Avancar(1, 486);
             nivel = 97;
-            Avancar(59, 384);
-            check(consultas == 4 && janela.EstadoBandeja.Contains("97% • Carregando"),
+            Avancar(4, 486);
+            check(consultas == 5 && janela.EstadoBandeja.Contains("97% • Carregando"),
                 "base • segunda atualização automática sem movimento");
             carregando = false;
-            Avancar(1, 386);
+            Avancar(1, 488);
             Avancar(1, 500);
             Avancar(7, 500);
-            check(consultas == 5 && janela.EstadoBandeja.Contains("97% • Sem recarga"),
+            check(consultas == 6 && janela.EstadoBandeja.Contains("97% • Sem recarga"),
                 "base • a retirada encerra a leitura periódica em carga");
             Avancar(1, 502);
             Avancar(59, 506);
             Avancar(60, 506);
             Avancar(120, 506);
-            check(consultas == 5 && janela.EstadoBandeja.Contains("Última leitura") && !janela.IsVisible,
+            check(consultas == 6 && janela.EstadoBandeja.Contains("Última leitura") && !janela.IsVisible,
                 "base • nem a transição de repouso nem o histórico renovam consultas");
+            // No 0104, encaixar o mouse durante a consulta fez o contador
+            // subir de 11808 para 11825. A recarga só apareceu depois.
+            nivel = 100;
+            Avancar(1, 11806);
+            Avancar(1, 11808);
+            Avancar(6, 11808);
+            check(consultas == 8 && janela.EstadoBandeja.Contains("100% • Sem recarga"),
+                "base • a consulta no início do encaixe ainda recebe 100% sem recarga");
+            Avancar(1, 11825);
+            nivel = 99;
             carregando = true;
-            Avancar(1, 640);
-            Avancar(1, 642);
-            Avancar(300, 642);
-            check(consultas == 6 && janela.EstadoBandeja.Contains("Última leitura") &&
+            Avancar(6, 11825);
+            check(consultas == 8, "base • o movimento durante a consulta não inicia leituras contínuas");
+            Avancar(1, 11825);
+            check(consultas == 9 && janela.EstadoBandeja.Contains("99% • Carregando") && !janela.IsVisible,
+                "base • o movimento no instante da consulta permite reconhecer o encaixe tardio");
+            Avancar(1, 11827);
+            Avancar(300, 11827);
+            check(consultas == 9 && janela.EstadoBandeja.Contains("Última leitura") &&
                 !janela.EstadoBandeja.Contains("Carregando"), "base • leitura expirada após suspensão não autoriza consulta");
-            Avancar(1, 780);
+            carregando = false;
+            Avancar(1, 11900);
+            Avancar(1, 11902);
+            Avancar(6, 11902);
+            Avancar(1, 11908);
+            Avancar(7, 11908);
+            Avancar(180, 11908);
+            check(consultas == 11, "base • o par da consulta mais quatro transferências de repouso não renovam a pausa");
+            Avancar(1, 12000);
+            Avancar(1, 12002);
+            Avancar(6, 12002);
+            Avancar(300, 12019);
+            Avancar(7, 12019);
+            check(consultas == 13, "base • uma amostra após suspensão do PC não recupera o movimento antigo");
+            Avancar(1, 12100);
             sessao.Confirmar(MonitorUsb.Chave(radio), false);
-            Avancar(60, 900);
-            check(consultas == 7 && !janela.EstadoBandeja.Contains('%') && mouse.Comandos.Count == comandos &&
+            Avancar(60, 12130);
+            check(consultas == 14 && !janela.EstadoBandeja.Contains('%') && mouse.Comandos.Count == comandos &&
                 mouse.Escritas == 0, "base • revogação interrompe consultas e nenhuma edição é enviada");
         }
         finally { janela.Close(); }

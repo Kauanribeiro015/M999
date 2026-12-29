@@ -245,17 +245,17 @@ public partial class MainWindow : Window
         chaveAutomatica = null;
         statusAutomatico = null;
         var gear = IconButton(T("Settings", "Configurações"),
-            "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot");
+            "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot", "sysbtn/btn_Skin_down");
         gear.ContextRequested += (_, e) => { e.Handled = true; ShowSettings(); };
         At(Top, gear, 897, 12, 20, 20);
-        At(Top, IconButton("Minimizar", "sysbtn/btn_mini_normal", () =>
+        At(Top, IconButton(T("Minimize", "Minimizar"), "sysbtn/btn_mini_normal", () =>
         {
             if (RequestedMinimize == null)
                 WindowState = WindowState.Minimized;
             else
                 RequestedMinimize();
-        }, "sysbtn/btn_mini_hot"), 932, 12, 20, 20);
-        At(Top, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot"), 967, 12, 20, 20);
+        }, "sysbtn/btn_mini_hot", "sysbtn/btn_mini_down"), 932, 12, 20, 20);
+        At(Top, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 967, 12, 20, 20);
         Title = $"King Ultra M999 • {Program.Edicao} • {EstadoBandeja}";
         if (fullscreenStatus) return;
         if (Data.Real)
@@ -294,7 +294,7 @@ public partial class MainWindow : Window
     void DrawSidebar()
     {
         Drop(Sidebar, P.Name, Data.Profiles.Select(p => p.Name), ProfileAt, 1, 33, 155, true);
-        At(Sidebar, IconButton(T("New profile", "Criar perfil"), "common/profile_add_normal", () => Prompt(T("New profile", "Novo perfil"), Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)), name =>
+        At(Sidebar, ProfileIcon(T("New profile", "Criar perfil"), "add", () => Prompt(T("New profile", "Novo perfil"), Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)), name =>
         {
             StopInteractions();
             store.Add(new(), name);
@@ -353,11 +353,11 @@ public partial class MainWindow : Window
             else return;
             e.Handled = true;
         };
-        At(Sidebar, IconButton(T("Rename", "Renomear"), "common/profile_editname_normal", Renomear), 157, 356, 30, 30);
+        At(Sidebar, ProfileIcon(T("Rename", "Renomear"), "editname", Renomear), 157, 356, 30, 30);
         At(Sidebar, new Border { Background = Coal, BorderThickness = new Thickness(1), BorderBrush = Brushes.White }, 0, 526, 187, 35);
         void Tool(int n, string key, string hint, Action action)
         {
-            At(Sidebar, IconButton(hint, "common/profile_" + key + "_normal", action), 1 + n * 39, 527, 30, 30);
+            At(Sidebar, ProfileIcon(hint, key, action), 1 + n * 39, 527, 30, 30);
         }
 
         Tool(0, "import", T("Import profile", "Importar perfil"), () => _ = ImportarArquivo(perfil: true));

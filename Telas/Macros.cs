@@ -16,7 +16,7 @@ public partial class MainWindow
 
     bool recording;
     CancellationTokenSource? preview;
-    string[] StepsText => Data.Portuguese ? ["Pressionar", "Soltar", "Clique", "Mover à esquerda", "Mover à direita", "Mover para cima", "Mover para baixo", "Aguardar"] : ["Key Down", "Key Up", "Click", "Move to left", "Move to right", "Move to top", "Move to down", "Wait"];
+    string[] StepsText => Data.Portuguese ? ["Pressionar", "Soltar", "Clique", "Mover à esquerda", "Mover à direita", "Mover para cima", "Mover para baixo", "Aguardar"] : ["Key Down", "Key Up", "Key Click", "Move to left", "Move to right", "Move to top", "Move to down", "Wait"];
 
     void AddMacro(Sequence m)
     {
@@ -42,6 +42,32 @@ public partial class MainWindow
         rowIndex = posicao + passos.Count - 1;
         Save(Parte.Botoes, Vinculos(macro));
         Draw();
+    }
+
+    static Grid MacroRow(string a, string b, string c, bool head)
+    {
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("4*,3*,3*"),
+            Background = head ? Brush.Parse("#848484") : Brushes.Transparent,
+            Height = 30
+        };
+        string[] columns = [a, b, c];
+        for (int i = 0; i < 3; i++)
+        {
+            var text = Label(columns[i], 13, true);
+            if (!head) text.ClearValue(TextBlock.ForegroundProperty);
+            var cell = new Border
+            {
+                Child = text,
+                BorderThickness = new Thickness(i == 0 ? 0 : head ? 4 : 1, 0, 0, head ? 0 : 1),
+                BorderBrush = Brush.Parse(head ? "#010101" : "#333333")
+            };
+            Grid.SetColumn(cell, i);
+            grid.Children.Add(cell);
+        }
+
+        return grid;
     }
 
     void DrawMacros()
@@ -71,30 +97,57 @@ public partial class MainWindow
         };
         if (macroIndex >= 0)
             names.ScrollIntoView(macroIndex);
-        var proposed = At(panel, Input(""), 15, 400, 177, 30);
-        AutomationProperties.SetName(proposed, T("New macro name", "Nome para nova macro"));
-        ToolTip.SetTip(proposed, T("Type a name and click +", "Digite o nome e clique em +"));
-        void NewMacro()
+        const int maxNome = 10;
+        var proposed = At(panel, Input("", maxNome, true), 15, 400, 177, 30);
+        bool renomeando = false;
+        void EditarNome(bool editar, string nome)
         {
-            string name = proposed.Text?.Trim() ?? "";
-            if (name == "")
-                Prompt(T("New macro", "Nova macro"), Store.Unique("Macro" + (p.Macros.Count + 1), p.Macros.Select(m => m.Name)), s => AddMacro(new Sequence { Name = s }));
-            else
-                Guard(() =>
-                {
-                    AddMacro(new Sequence { Name = name });
-                    Draw();
-                    Save();
-                });
+            renomeando = editar;
+            AutomationProperties.SetName(proposed, editar ? T("Rename macro", "Renomear macro") :
+                T("New macro name", "Nome para nova macro"));
+            ToolTip.SetTip(proposed, editar ? T("Enter to rename, Esc to cancel", "Enter para renomear, Esc para cancelar") :
+                T("Type a name and click +", "Digite o nome e clique em +"));
+            proposed.Text = nome;
+            if (nome.Length == 0) return;
+            proposed.Focus();
+            proposed.SelectAll();
         }
 
+        void NomeMacro(bool editar)
+        {
+            StopPreview();
+            string nome = proposed.Text?.Trim() ?? "";
+            if (editar && !renomeando)
+            {
+                if (macro != null) EditarNome(true, macro.Name);
+                return;
+            }
+            if (!editar && (renomeando || nome == ""))
+            {
+                int n = p.Macros.Count + 1;
+                while (p.Macros.Any(m => string.Equals(m.Name, "Macro" + n, StringComparison.OrdinalIgnoreCase))) n++;
+                EditarNome(false, "Macro" + n);
+                return;
+            }
+            Guard(() =>
+            {
+                // Nomes longos vindos de arquivos antigos continuam válidos até uma edição explícita.
+                if (editar && nome == macro?.Name) { EditarNome(false, ""); return; }
+                if (nome.Length is 0 or > maxNome)
+                    throw new InvalidDataException(T("Use 1 to 10 characters.", "Use de 1 a 10 caracteres."));
+                if (editar) p.RenameMacro(macro!, nome);
+                else AddMacro(new Sequence { Name = nome });
+                Draw();
+                Save();
+            });
+        }
+        EditarNome(false, "");
         proposed.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter)
-            {
-                e.Handled = true;
-                NewMacro();
-            }
+            if (e.Key == Key.Enter) NomeMacro(renomeando);
+            else if (e.Key == Key.Escape) EditarNome(false, "");
+            else return;
+            e.Handled = true;
         };
         void Need(Action<Sequence> action)
         {
@@ -111,7 +164,7 @@ public partial class MainWindow
         {
             int y = 236 + 33 * i;
             var kind = Stroke.MoveLeft + i;
-            var distance = At(panel, Input("1", 3, true), 146, y, 46, 30);
+            var distance = At(panel, Numero("1", 3), 146, y, 46, 30);
             distance.Classes.Add("macroValue");
             AutomationProperties.SetName(distance, StepsText[(int)kind]);
             var move = Btn(StepsText[(int)kind], () => Need(m =>
@@ -128,44 +181,20 @@ public partial class MainWindow
 
         At(panel, Rule(Brush.Parse("#242424")), 15, 440, 177, 30);
         void Tool(int n, string name, string title, Action click) =>
-            At(panel, IconButton(title, "common/profile_" + name, click), 15 + n * 35, 440, 30, 30)
+            At(panel, ProfileIcon(title, name, click), 15 + n * 35, 440, 30, 30)
                 .IsEnabled = n is 0 or 2 || macro != null;
-        Tool(0, "import_normal", T("Import macro", "Importar macro"), () => _ = ImportarArquivo(perfil: false));
-        Tool(1, "sub_normal", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Delete macro? ", "Excluir macro? ") + m.Name, null, _ =>
+        Tool(0, "import", T("Import macro", "Importar macro"), () => _ = ImportarArquivo(perfil: false));
+        Tool(1, "sub", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Delete macro? ", "Excluir macro? ") + m.Name, null, _ =>
         {
             p.RemoveMacro(m);
             macroIndex = Math.Min(macroIndex, p.Macros.Count - 1);
             rowIndex = -1;
         }, Vinculos(m))));
-        Tool(2, "add1_hot", T("Create macro", "Criar macro"), NewMacro);
-        Tool(3, "editname1_normal", T("Rename macro", "Renomear macro"), () => Need(m => Prompt(T("Rename macro", "Renomear macro"), m.Name, s => p.RenameMacro(m, s))));
-        Tool(4, "export_normal", T("Export macro", "Exportar macro"), () => EscolherExportacao(perfil: false));
-        Grid Line(string a, string b, string c, bool head)
-        {
-            var grid = new Grid
-            {
-                ColumnDefinitions = new ColumnDefinitions("*,*,*"),
-                Background = head ? Brush.Parse("#848484") : Brushes.Transparent,
-                Height = head ? 30 : 29
-            };
-            string[] columns = [a, b, c];
-            for (int i = 0; i < 3; i++)
-            {
-                var cell = new Border
-                {
-                    Child = Label(columns[i], 13, true),
-                    BorderThickness = new Thickness(i == 0 ? 0 : head ? 3 : 1, 0, 0, 0),
-                    BorderBrush = Brush.Parse(head ? "#010101" : "#353535")
-                };
-                Grid.SetColumn(cell, i);
-                grid.Children.Add(cell);
-            }
-
-            return grid;
-        }
-
+        Tool(2, "add1", T("Create macro", "Criar macro"), () => NomeMacro(false));
+        Tool(3, "editname1", T("Rename macro", "Renomear macro"), () => NomeMacro(true));
+        Tool(4, "export", T("Export macro", "Exportar macro"), () => EscolherExportacao(perfil: false));
         At(panel, new Border { BorderThickness = new Thickness(1), BorderBrush = Brush.Parse("#333333") }, 205, 24, 542, 410);
-        At(panel, Line(T("Keystroke", "Tecla"), T("Action", "Ação"), T("Delay(ms)", "Espera (ms)"), true), 206, 24, 540, 30);
+        At(panel, MacroRow(T("Keystroke", "Tecla"), T("Action", "Ação"), T("Delay(ms)", "Espera (ms)"), true), 206, 24, 540, 30);
         var rows = At(panel, new ListBox { Background = Brushes.Black, Padding = new Thickness(0) }, 206, 55, 540, 378);
         rows.Classes.Add("macroSteps");
         ScrollViewer.SetHorizontalScrollBarVisibility(rows, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
@@ -173,7 +202,7 @@ public partial class MainWindow
         {
             var eventsList = StepsText;
             foreach (var s in macro.Steps)
-                rows.Items.Add(Line(s.Key, eventsList[(int)s.Event], s.Delay.ToString(), false));
+                rows.Items.Add(MacroRow(s.Key, eventsList[(int)s.Event], s.Delay.ToString(), false));
             if (rowIndex >= macro.Steps.Count)
                 rowIndex = -1;
             rows.SelectedIndex = rowIndex;
@@ -210,9 +239,10 @@ public partial class MainWindow
 
         At(panel, Rule(Brush.Parse("#242424")), 205, 444, 542, 30);
         At(panel, IconButton(T("Record in this window", "Gravar nesta janela"), "macro/rec_normal",
-            () => Need(m => Record(m, m.Steps.Count, TempoGravacao.Perfil))), 205, 444, 50, 30)
+            () => Need(m => Record(rows, m, m.Steps.Count, TempoGravacao.Perfil)),
+            "macro/rec_hot", "macro/rec_down", "macro/rec_disable"), 205, 444, 50, 30)
             .IsEnabled = macro != null;
-        var interval = At(panel, Input(p.Interval.ToString(), 5, true), 411, 445, 55, 28);
+        var interval = At(panel, Numero(p.Interval.ToString(), 5), 411, 445, 55, 28);
         AutomationProperties.SetName(interval, T("Fixed delay (ms)", "Tempo fixo (ms)"));
         interval.Classes.Add("macroValue");
         void IntervalCommit()
@@ -248,13 +278,14 @@ public partial class MainWindow
             Height = 30,
             Background = Brushes.Transparent
         };
-        var light = At(fixedZone, Circle(p.Fixed, Brushes.Red), 6, 9, 12, 12);
+        var light = At(fixedZone, Marca(p.Fixed), 6, 9, 12, 12);
+        if (macro == null) light.Source = Source("Control/checked_disable");
         Put(fixedZone, T("Fixed Time(ms)", "Tempo fixo"), 23, 0, 109, 30, 13);
         var fixedDelay = At(panel, Art(T("Fixed delay", "Tempo de espera fixo"), fixedZone, () =>
         {
             p.Fixed = !p.Fixed;
             interval.IsEnabled = p.Fixed;
-            light.Fill = p.Fixed ? Brushes.Red : Brushes.Transparent;
+            light.Source = Source(p.Fixed ? "Control/checked" : "Control/unchecked");
             Save();
         }), 265, 444, 132, 30);
         fixedDelay.IsEnabled = macro != null;
@@ -287,11 +318,13 @@ public partial class MainWindow
         }
 
         string[] icons = ["up_top", "up", "down", "down_bottom", "delete", "clear"];
+        var ferramentas = new Button[icons.Length];
         string[] actions = Data.Portuguese ? ["Início", "Subir", "Descer", "Fim", "Excluir ação", "Limpar ações"] : ["Top", "Up", "Down", "Bottom", "Delete action", "Clear"];
         for (int i = 0; i < 6; i++)
         {
             int n = i;
-            var cmd = IconButton(actions[i], "macro/" + icons[i] + "_normal", () =>
+            string stem = "macro/" + icons[i] + "_";
+            var cmd = IconButton(actions[i], stem + "over", () =>
             {
                 if (n == 5)
                     Need(m => Prompt(T("Clear all actions?", "Apagar todas as ações?"), null, _ =>
@@ -308,10 +341,21 @@ public partial class MainWindow
                         3 => int.MaxValue,
                         _ => -1
                     });
-            }, "macro/" + icons[i] + "_over");
-            At(panel, cmd, 520 + i * 35, 444, 30, 30);
-            cmd.IsEnabled = macro?.Steps.Count > 0;
+            }, stem + "normal", stem + "pushed", stem + "disabled");
+            int size = i < 4 ? 28 : 30;
+            At(panel, cmd, 520 + i * 35, 444 + (30 - size) / 2, size, size);
+            ferramentas[i] = cmd;
         }
+        void AtualizarFerramentas()
+        {
+            int linha = rows.SelectedIndex;
+            ferramentas[0].IsEnabled = ferramentas[1].IsEnabled = linha > 0;
+            ferramentas[2].IsEnabled = ferramentas[3].IsEnabled = linha >= 0 && linha + 1 < rows.ItemCount;
+            ferramentas[4].IsEnabled = linha >= 0;
+            ferramentas[5].IsEnabled = rows.ItemCount > 0;
+        }
+        AtualizarFerramentas();
+        rows.SelectionChanged += (_, _) => AtualizarFerramentas();
 
         if (macro != null)
         {
@@ -393,7 +437,7 @@ public partial class MainWindow
         Put(panel, T("Key / distance", "Tecla / distância"), 212, 56, 123);
         Put(panel, T("Delay (ms)", "Espera (ms)"), 348, 56, 111);
         var name = At(panel, Input(old.Key, 32), 212, 83, 120, 30);
-        var delay = At(panel, Input(old.Delay.ToString(), 5), 348, 83, 106, 30);
+        var delay = At(panel, Numero(old.Delay.ToString(), 5, false), 348, 83, 106, 30);
         name.IsEnabled = kind != Stroke.Wait;
         Drop(panel, StepsText[(int)kind], StepsText, i =>
         {
@@ -428,31 +472,38 @@ public partial class MainWindow
         At(panel, Btn("OK", accept), 339, 191, 115, 32);
     }
 
-    // Só esta caixa focada recebe teclas. Não há captura global.
-    void Record(Sequence macro, int posicao, TempoGravacao tempo)
+    // A camada transparente mantém o editor visível e limita REC a esta janela.
+    // As linhas provisórias só entram no perfil quando o usuário pressiona STOP.
+    void Record(ListBox rows, Sequence macro, int posicao, TempoGravacao tempo)
     {
-        var panel = Dialog(T("Record macro", "Gravar macro"), 540, 270);
-        Put(panel, T("Only keys typed in the field below will be captured.", "Apenas as teclas digitadas no campo abaixo serão gravadas."), 20, 58, 496, 26);
-        var field = At(panel, Input("", 120, true), 20, 95, 497, 43);
-        field.IsReadOnly = true;
-        field.Watermark = T("Press a key • Esc cancels", "Pressione uma tecla • Esc cancela");
-        var status = Put(panel, "", 20, 151, 496, 26);
-        var pending = new List<Step>();
-        HashSet<Key> pressed = [];
-        var watch = Stopwatch.StartNew();
-        void Capture(KeyEventArgs e, bool down)
+        if (macro.Steps.Count + 2 > Store.MaxSteps)
         {
-            if (e.Key is Key.Escape or Key.Tab || !recording)
-                return;
-            e.Handled = true;
-            if (pending.Count + macro.Steps.Count >= Store.MaxSteps)
-            {
-                status.Text = "300 / 300";
-                return;
-            }
-
-            if (down ? !pressed.Add(e.Key) : !pressed.Remove(e.Key))
-                return;
+            Toast(T("No space for another key press and release.", "Sem espaço para pressionar e soltar outra tecla."));
+            return;
+        }
+        StopPreview();
+        CloseMenu();
+        Notice.IsVisible = false;
+        int anterior = rows.SelectedIndex;
+        var fundo = Modal.Background;
+        var panel = new Canvas { Background = Brushes.Transparent, Focusable = true };
+        Modal.Background = Brushes.Transparent;
+        Root.Classes.Add("recording");
+        AbrirModal(panel);
+        var faixa = At(panel, Rule(Brushes.Black), 421, 136, 542, 23);
+        var status = Label("", 12, true);
+        faixa.Child = status;
+        var pending = new List<Step>();
+        List<Key> pressed = [];
+        var watch = Stopwatch.StartNew();
+        var actions = StepsText;
+        void Mostrar()
+        {
+            status.Text = T("Recording", "Gravando") + $"   {macro.Steps.Count + pending.Count} / {Store.MaxSteps}" +
+                T("    •    STOP to add    •    Esc to cancel", "    •    STOP para inserir    •    Esc para cancelar");
+        }
+        void AddStep(Key key, Stroke action)
+        {
             int delay = tempo switch
             {
                 TempoGravacao.SemEspera => 0,
@@ -460,28 +511,59 @@ public partial class MainWindow
                 _ => pending.Count == 0 ? 0 : (int)Math.Min(60000, watch.ElapsedMilliseconds)
             };
             watch.Restart();
-            var step = new Step(e.Key.ToString(), down ? Stroke.Down : Stroke.Up, delay);
-            pending.Add(step);
-            field.Text = step.Key + "   •   " + StepsText[(int)step.Event];
-            status.Text = T("Actions", "Ações") + "   " + pending.Count + "      " + delay + " ms";
+            int i = posicao + pending.Count;
+            pending.Add(new Step(key.ToString(), action, delay));
+            rows.Items.Insert(i, MacroRow(key.ToString(), actions[(int)action], delay.ToString(), false));
+            rows.SelectedIndex = i;
+            rows.ScrollIntoView(i);
+            Mostrar();
+        }
+        void Capture(KeyEventArgs e, bool down)
+        {
+            if (!recording || e.Key is Key.Escape or Key.None) return;
+            e.Handled = true;
+            if (down)
+            {
+                if (pressed.Contains(e.Key)) return;
+                // Reserve também o evento de soltar cada tecla que está pressionada.
+                if (macro.Steps.Count + pending.Count + pressed.Count + 2 > Store.MaxSteps)
+                {
+                    status.Text = T("Limit reached. Press STOP or Esc.", "Limite atingido. Pressione STOP ou Esc.");
+                    return;
+                }
+                pressed.Add(e.Key);
+            }
+            else if (!pressed.Remove(e.Key)) return;
+            AddStep(e.Key, down ? Stroke.Down : Stroke.Up);
         }
 
-        field.AddHandler(KeyDownEvent, (_, e) => Capture(e, true), RoutingStrategies.Tunnel);
-        field.AddHandler(KeyUpEvent, (_, e) => Capture(e, false), RoutingStrategies.Tunnel);
-        field.LostFocus += (_, _) =>
-        {
-            pressed.Clear();
-            watch.Restart();
-        };
+        void CancelarAoSair(object? sender, EventArgs e) => EndDialog();
+        Deactivated += CancelarAoSair;
+        panel.AddHandler(KeyDownEvent, (_, e) => Capture(e, true), RoutingStrategies.Tunnel);
+        panel.AddHandler(KeyUpEvent, (_, e) => Capture(e, false), RoutingStrategies.Tunnel);
         recording = true;
-        modalCleanup = () => recording = false;
-        At(panel, Btn(T("Cancel", "Cancelar"), EndDialog), 214, 209, 118, 35);
-        At(panel, Btn(T("Stop and add", "Parar e inserir"), () =>
+        modalCleanup = () =>
         {
+            recording = false;
+            Deactivated -= CancelarAoSair;
+            Root.Classes.Remove("recording");
+            Modal.Background = fundo;
+            for (int i = pending.Count - 1; i >= 0; i--) rows.Items.RemoveAt(posicao + i);
+            rows.SelectedIndex = anterior;
+            if (anterior >= 0) rows.ScrollIntoView(anterior);
+        };
+        At(panel, Rule(Brush.Parse("#242424")), 421, 580, 50, 30);
+        At(panel, IconButton(T("Stop and add", "Parar e inserir"), "macro/stop_normal", () =>
+        {
+            for (int i = pressed.Count - 1; i >= 0; i--) AddStep(pressed[i], Stroke.Up);
             EndDialog();
             Guard(() => InserirPassos(macro, posicao, pending));
-        }), 344, 209, 173, 35);
-        Dispatcher.UIThread.Post(() => field.Focus());
+        }, "macro/stop_hot", "macro/stop_down"), 421, 580, 50, 30);
+        Mostrar();
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (panel.Parent == Modal && recording) panel.Focus();
+        });
     }
 
     internal void StopPreview()

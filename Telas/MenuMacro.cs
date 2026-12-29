@@ -31,14 +31,14 @@ public partial class MainWindow
             Header = titulo,
             Items =
             {
-                Acao(T("Record", "Gravar"), () => Record(macro, linha + deslocamento, TempoGravacao.Medido)),
-                Acao(T("Ignore latency", "Ignorar espera"), () => Record(macro, linha + deslocamento, TempoGravacao.SemEspera))
+                Acao(T("Record", "Gravar"), () => Record(linhas, macro, linha + deslocamento, TempoGravacao.Medido)),
+                Acao(T("Ignore Latency", "Ignorar espera"), () => Record(linhas, macro, linha + deslocamento, TempoGravacao.SemEspera))
             }
         };
 
-        var antes = Gravar(T("Record before", "Gravar antes"), 0);
-        var depois = Gravar(T("Record after", "Gravar depois"), 1);
-        var mouse = new MenuItem { Header = T("Insert mouse action", "Inserir ação do mouse") };
+        var antes = Gravar(T("Before Recording", "Gravar antes"), 0);
+        var depois = Gravar(T("After Recording", "Gravar depois"), 1);
+        var mouse = new MenuItem { Header = T("Insert the mouse action", "Inserir ação do mouse") };
         foreach (int botao in new[] { 0, 2, 1, 3, 4 })
         {
             var grupo = new MenuItem { Header = NomeBotao(botao) };

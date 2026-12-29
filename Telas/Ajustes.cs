@@ -37,12 +37,13 @@ public partial class MainWindow
                 _ => rate + "HZ1"
             };
             string hot = "common/" + rate + "HZ_hot";
-            var btn = IconButton(rate + " Hz", p.Rate == rate ? hot : "common/" + normal, () =>
+            string down = "common/" + rate + "HZ_down";
+            var btn = IconButton(rate + " Hz", p.Rate == rate ? down : "common/" + normal, () =>
             {
                 p.Rate = rate;
                 Save(Parte.Taxa);
                 Draw();
-            }, hot);
+            }, p.Rate == rate ? down : hot, down);
             At(page, btn, 27 + i * 115, 433, 94, 28);
         }
     }
@@ -57,8 +58,9 @@ public partial class MainWindow
             Height = 24,
             Background = Brushes.Transparent
         };
-        var led = Circle(current, enabled ? Brushes.Red : Brush.Parse("#707070"));
-        toggle.Children.Add(led);
+        if (current)
+            toggle.Children.Add(new Avalonia.Controls.Shapes.Ellipse { Width = 12, Height = 12, Fill = Brushes.Red });
+        toggle.Children.Add(Marca(enabled));
         void SalvarDpi()
         {
             int valor = p.Dpi[index];
@@ -103,7 +105,7 @@ public partial class MainWindow
         check.Width = check.Height = 14;
         checkbox.Children.Add(check);
         At(page, Art(T("Select ", "Selecionar ") + name, checkbox, Choose), 134, y + 2, 24, 26);
-        var edit = At(page, Input(p.Dpi[index].ToString(), 5, true), 521, y, 60, 30);
+        var edit = At(page, Numero(p.Dpi[index].ToString(), 5), 521, y, 60, 30);
         edit.Foreground = Brush.Parse("#DADADA");
         edit.FontSize = 13;
         AutomationProperties.SetName(edit, name);

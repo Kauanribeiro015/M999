@@ -206,21 +206,24 @@ try
           "prévia usa arquivos diferentes da versão estável");
     TestesConexao.TestarArquivos(global, dir, Check);
     TestesConexao.TestarMenuMacro(global, dir, Check);
-    TestesBateria.Executar(Check);
-    TestesPerfil.Executar(global, Check);
-    TestesConexao.TestarPerfilCabo(global, dir, Check);
-    TestesConexao.TestarDpiAposTroca(global, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
-    TestesConexao.TestarDpiAposTroca(global, Check);
-    TestesConexao.TestarDesempenho24(global, Check);
-    TestesConexao.TestarInicioAutomatico(global, dir, Check);
-    TestesConexao.TestarBateriaBandeja(global, Check);
-    TestesConexao.TestarAutomatico(global, dir, Check);
-    TestesConexao.TestarPerfil(global, dir, Check);
-    TestesConexao.TestarTelaPrincipal(global, dir, Check);
-    TestesConexao.TestarF7(global, dir, Check);
-    TestesConexao.TestarF7(global, dir, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
-    UsbTests.Run(global, dir, Check);
-    if (args.Contains("--so-usb")) { win.Close(); return; }
+    if (!args.Contains("--so-interface"))
+    {
+        TestesBateria.Executar(Check);
+        TestesPerfil.Executar(global, Check);
+        TestesConexao.TestarPerfilCabo(global, dir, Check);
+        TestesConexao.TestarDpiAposTroca(global, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
+        TestesConexao.TestarDpiAposTroca(global, Check);
+        TestesConexao.TestarDesempenho24(global, Check);
+        TestesConexao.TestarInicioAutomatico(global, dir, Check);
+        TestesConexao.TestarBateriaBandeja(global, Check);
+        TestesConexao.TestarAutomatico(global, dir, Check);
+        TestesConexao.TestarPerfil(global, dir, Check);
+        TestesConexao.TestarTelaPrincipal(global, dir, Check);
+        TestesConexao.TestarF7(global, dir, Check);
+        TestesConexao.TestarF7(global, dir, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
+        UsbTests.Run(global, dir, Check);
+        if (args.Contains("--so-usb")) { win.Close(); return; }
+    }
     StateTests();
     Flush();
     Move(890, 340);
@@ -261,6 +264,8 @@ try
     Click(600, 280);
     Move(890, 340);
     Foto("02-Selecao");
+    Check(bts.GetVisualDescendants().OfType<Image>().Any(img => img.Name == "Esquerdo" && img.IsVisible),
+        "seleção do botão permanece destacada ao sair da foto");
     bool TextoNaAba(string s) => bts.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == s);
     Check(TextoNaAba("Default Function"), "botão de fábrica exibe a função padrão");
     Click(502, 469);
@@ -381,6 +386,13 @@ try
     Check(!store.Data.Portuguese && Modal(), "voltar ao inglês pela engrenagem");
     Click(945, 86);
     Check(!Modal(), "fechar configurações");
+    win.ShowAbout();
+    Flush();
+    Check(Modal() && win.FindControl<Grid>("Modal")!.GetVisualDescendants().OfType<TextBlock>()
+        .Any(t => t.Text?.Contains(M999.Program.Edicao) == true), "Sobre mostra a versão do aplicativo Linux");
+    Foto("06-Sobre");
+    Click(708, 198);
+    Check(!Modal() && !win.LinuxTools, "fechar Sobre mantém as ferramentas ocultas");
     Click(189, 109);
     Check(Modal(), "adicionar perfil");
     Field().Text = "CS2";
@@ -394,6 +406,13 @@ try
     KeyTap(Key.Enter);
     Check(store.Data.Profiles.Count == 2, "exclusão");
     Click(155, 107);
+    var listaPerfis = opcoes.Children.OfType<ListBox>().Single();
+    var primeiro = listaPerfis.ContainerFromIndex(0)!.TranslatePoint(new Point(44, 11), win)!.Value;
+    win.MouseMove(primeiro);
+    win.MouseDown(primeiro, MouseButton.Right);
+    win.MouseUp(primeiro, MouseButton.Right);
+    Flush();
+    Check(opcoes.IsVisible && store.Data.Current == 1, "clique direito não aplica outro perfil");
     SelectRow(0);
     Check(store.Data.Current == 0, "troca de perfil");
     Click(155, 107);
@@ -442,6 +461,9 @@ try
     KeyTap(Key.Enter);
     Check(store.Data.Selected.Dpi[0] == 42002 && field.Text == "42002", "editor usa o DPI efetivo do sensor");
     field.Focus();
+    field.Text = "1,5";
+    Flush();
+    Check(field.Text == "42002" && store.Data.Selected.Dpi[0] == 42002, "DPI rejeita entrada não numérica inteira");
     field.Text = "1350";
     KeyTap(Key.Enter);
     Check(store.Data.Selected.Dpi[0] == 1350, "digitar DPI");
@@ -450,8 +472,9 @@ try
     KeyTap(Key.Escape);
     Tab(1);
     Click(319, 594);
-    Check(Modal(), "nova macro");
-    Field().Text = "Exemplo";
+    var nomeMacro = win.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsFocused);
+    Check(!Modal() && nomeMacro.MaxLength == 10 && nomeMacro.SelectedText == "Macro1", "nova macro no próprio editor");
+    nomeMacro.Text = "Exemplo";
     KeyTap(Key.Enter);
     var macro = store.Data.Selected.Macros.Single();
     Click(275, 384);
@@ -460,7 +483,10 @@ try
     Check(Modal(), "gravação local");
     KeyTap(Key.A);
     KeyTap(Key.B);
-    Click(658, 407);
+    Check(macro.Steps.Count == 1 && win.GetVisualDescendants().OfType<ListBox>()
+        .Single(l => l.Classes.Contains("macroSteps")).ItemCount == 5, "REC mostra os passos sem gravar antes de STOP");
+    Foto("03-Macro-REC");
+    Click(446, 595);
     Check(macro.Steps.Count == 5 && macro.Steps[1].Key == "A" && macro.Steps[4].Event == Stroke.Up, "gravação A/B");
     KeyTap(Key.F8);
     Click(758, 147);
