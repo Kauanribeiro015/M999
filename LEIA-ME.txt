@@ -1,7 +1,7 @@
-KING ULTRA M999 • 3.0 estável • Linux x86-64
+KING ULTRA M999 • 3.0.1 • Linux x86-64
 Aplicativo independente para configurar o Redragon King Ultra M999 no Linux.
-A leitura da bateria foi testada no CachyOS com o receptor Telink 320f:226f
-e com o cabo USB direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
+Nas versões anteriores, a leitura da bateria foi testada no CachyOS com o receptor
+Telink 320f:226f e o cabo USB EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
 USAR O MOUSE REAL
@@ -103,9 +103,9 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
 5. Para testar a recarga automática, mova o mouse na mesa e coloque-o
    na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
    Se o receptor indicar recarga sem percentual confiável, o programa
-   volta a consultar após 5 segundos, depois de mais 10 segundos e até
-   seis vezes a cada 20 segundos. Uma resposta vazia isolada após um
-   sinal de recarga mantém a próxima tentativa dentro desse limite.
+   consulta o nível a cada cinco segundos aproximadamente, por até
+   cerca de dois minutos e quinze segundos. Uma resposta vazia isolada
+   suspende as consultas extras e mantém a próxima tentativa principal.
    Duas respostas vazias seguidas encerram a espera prolongada.
    Com o nível confirmado, a atualização volta ao intervalo normal.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
@@ -387,9 +387,9 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra 3.0
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra 3.0.1
 no menu. A instalação local fica em ~/.local/opt/m999-preview3.
-A versão 3.0 e as Previews 3 a 6 usam ~/.config/M999-Preview3/ e o mesmo atalho.
+A 3.0.1 mantém a pasta ~/.config/M999-Preview3/ e o atalho das versões anteriores.
 Antes de reinstalar, encerre o app inclusive na bandeja e execute
 ./remover.sh da versão instalada. Esse script preserva os perfis e as
 macros, mas remove a entrada de login gerenciada. Após reinstalar,

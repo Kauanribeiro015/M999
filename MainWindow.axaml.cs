@@ -122,17 +122,18 @@ public partial class MainWindow : Window
         };
         Closing += (_, e) =>
         {
-            if (gravandoMouse || enviandoAuto)
+            if (gravandoMouse || AplicandoEdicoes)
             {
                 e.Cancel = true;
+                if (!saidaPendente)
+                {
+                    saidaPendente = true;
+                    // Evite um segundo Close dentro do próprio evento Closing.
+                    Dispatcher.UIThread.Post(FecharAposEnvio);
+                }
                 return;
             }
-            if (automatico?.Pendente == true && !Modal.IsVisible && !recording && diagnostico == null)
-            {
-                e.Cancel = true;
-                _ = FecharAposEnvio();
-                return;
-            }
+            saidaPendente = false;
             PararAutomatico();
             if (observando) sessao.Sair(AtualizarUsb);
             observando=false;
@@ -151,15 +152,18 @@ public partial class MainWindow : Window
             BeginMoveDrag(e);
     }
 
-    internal void Save(Parte partes = Parte.Nenhuma, int botoes = 0, Action<Profile>? ajuste = null,
+    // O resultado indica a persistência local. A confirmação do mouse é assíncrona.
+    internal bool Save(Parte partes = Parte.Nenhuma, int botoes = 0, Action<Profile>? ajuste = null,
         bool selecionarPerfil = false)
     {
         if (writing)
-            return;
+            return false;
         writing = true;
+        bool salvo = false;
         try
         {
             store.Save();
+            salvo = true;
             Agendar(partes, botoes, ajuste, selecionarPerfil);
             AtualizarEstadoPerfil();
             StateSaved?.Invoke();
@@ -167,12 +171,14 @@ public partial class MainWindow : Window
         catch (Exception e)
         {
             PararAutomatico();
-            Toast("Falha ao salvar no computador. " + e.Message);
+            Toast((salvo ? T("Saved locally. ", "Salvo no computador. ")
+                : T("Failed to save on this computer. ", "Falha ao salvar no computador. ")) + e.Message);
         }
         finally
         {
             writing = false;
         }
+        return salvo;
     }
 
     void StopInteractions()

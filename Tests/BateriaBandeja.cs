@@ -4,6 +4,7 @@ static partial class TestesConexao
 {
     internal static void TestarBateriaBandeja(string temp, Action<bool, string> check)
     {
+        TestarPrimeiroNivel(temp, check);
         TestarTrocaDeFonte(temp, check);
         TestarBaseNaBandeja(temp, check);
         var agora = DateTimeOffset.Now;
@@ -329,6 +330,100 @@ static partial class TestesConexao
             check(consultas == inicioSemSinal + 4 && janela.EstadoBandeja == "Receptor USB • Carga indisponível" &&
                 !sessao.PodeConsultarNovamente(radio) && mouse.Escritas == 0,
                 "base • dois ecos seguidos encerram a espera prolongada com o mouse parado");
+        }
+        finally { janela.Close(); }
+    }
+
+    // O temporizador real amostra a cada segundo. Inclua o tempo da
+    // operação para detectar prazos que escorregam uma varredura por vez.
+    static void TestarPrimeiroNivel(string temp, Action<bool, string> check)
+    {
+        var inicio = DateTimeOffset.Now;
+        var agora = inicio;
+        var radio = TestesBateria.Receptor() with { Transferencias = 30 };
+        var mouse = new MouseTeste();
+        List<int> pedidos = [];
+        int? nivel = null;
+        var sessao = new SessaoUsb(() => [radio])
+        {
+            VarreduraPeriodica = false,
+            Monitor = new MonitorUsb { Agora = () => agora },
+            PortaVinculada = _ => true,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (_, _) =>
+            {
+                pedidos.Add((int)(agora - inicio).TotalSeconds);
+                agora = agora.AddMilliseconds(nivel == null ? 1000 : 40);
+                return nivel is int n ? new CargaUsb(n, true, agora) : null;
+            }
+        };
+        var loja = new Store(Path.Combine(temp, "primeiro-nivel"));
+        loja.Data.AutoConnect = loja.Data.Portuguese = true;
+        var janela = new MainWindow(loja, sessao);
+        void Ate(int segundo)
+        {
+            while (agora < inicio.AddSeconds(segundo))
+            {
+                agora = inicio.AddSeconds((int)(agora - inicio).TotalSeconds + 1);
+                var tarefa = sessao.AtualizarAsync();
+                if (!Esperar(() => tarefa.IsCompleted && !sessao.Ocupada)) throw new TimeoutException();
+                tarefa.GetAwaiter().GetResult();
+                Flush();
+            }
+        }
+        janela.Show();
+        janela.Hide();
+        try
+        {
+            check(Esperar(() => !sessao.Ocupada && pedidos.Count == 1), "primeiro nível • eco ao conectar");
+            int comandos = mouse.Comandos.Count;
+            nivel = 0;
+            Ate(5);
+            check(pedidos.SequenceEqual([0, 5]) && sessao.Monitor.Ativo?.NivelPendente == true,
+                "primeiro nível • o segundo gasto no eco não adia a tentativa de cinco segundos");
+            Ate(89);
+            check(pedidos.SequenceEqual(Enumerable.Range(0, 18).Select(i => i * 5)) &&
+                !janela.EstadoBandeja.Contains('%'), "primeiro nível • acompanha a recarga sem exibir o zero provisório");
+            nivel = 93;
+            Ate(90);
+            check(pedidos.Last() == 90 && janela.EstadoBandeja.Contains("93% • Carregando") &&
+                !janela.IsVisible && mouse.Escritas == 0 && mouse.Comandos.Count == comandos,
+                "primeiro nível • mostra a primeira resposta válida entre duas tentativas longas");
+            nivel = 0;
+            Ate(96);
+            int primeira = pedidos.Last();
+            Ate(primeira + 135);
+            check(pedidos.Last() == primeira + 135 && pedidos.Count(t => t >= primeira) == 28,
+                "primeiro nível • a recarga pendente continua coberta aos 135 segundos");
+            Ate(primeira + 165);
+            check(pedidos.Last() == primeira + 135 && !janela.EstadoBandeja.Contains('%'),
+                "primeiro nível • zeros seguidos não prolongam a espera em repouso");
+
+            // Novo encaixe. Um eco no intervalo não autoriza enxergar
+            // carga, nem altera o prazo da próxima tentativa principal.
+            nivel = 94;
+            radio = radio with { Transferencias = 230 };
+            Ate(primeira + 166);
+            nivel = 0;
+            Ate(primeira + 172);
+            int baseNova = pedidos.Last();
+            Ate(baseNova + 15);
+            nivel = null;
+            Ate(baseNova + 20);
+            nivel = 95;
+            Ate(baseNova + 34);
+            check(pedidos.Last() == baseNova + 20 && !janela.EstadoBandeja.Contains('%'),
+                "primeiro nível • eco intermediário interrompe as consultas extras");
+            Ate(baseNova + 35);
+            check(pedidos.Last() == baseNova + 35 && janela.EstadoBandeja.Contains("95% • Carregando"),
+                "primeiro nível • após o eco mantém o prazo original da próxima leitura");
+            nivel = 0;
+            Ate(baseNova + 52);
+            int antes = pedidos.Count;
+            sessao.Confirmar(MonitorUsb.Chave(radio), false);
+            Ate(baseNova + 72);
+            check(pedidos.Count == antes && mouse.Escritas == 0 && mouse.Comandos.Count == comandos,
+                "primeiro nível • revogar a conexão cancela a espera sem reler ou gravar o perfil");
         }
         finally { janela.Close(); }
     }

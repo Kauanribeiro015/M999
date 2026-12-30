@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace M999;
 public static class Desktop
@@ -112,24 +114,49 @@ public static class Desktop
 // Abrir o programa novamente restaura a janela que já estava na bandeja.
 public sealed class Instance : IDisposable
 {
-    readonly FileStream handle;
+    internal sealed class AlreadyRunningException() : IOException("O M999 já está aberto.") { }
+
+    const int LockExclusive = 2, LockNonBlocking = 4, WouldBlock = 11;
+    const int SharingViolation = unchecked((int)0x80070020);
+    [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
+    static extern int Lock(SafeFileHandle file, int operation);
+
+    readonly SafeFileHandle handle;
     readonly string request;
     public Instance(string folder)
     {
         Directory.CreateDirectory(folder);
         request = Path.Combine(folder, "show.request");
+        bool stale = File.Exists(request);
         try
         {
-            handle = File.Open(Path.Combine(folder, "app.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            handle = OpenLock(Path.Combine(folder, "app.lock"));
         }
-        catch (IOException)
+        catch (IOException e) when (e.HResult == (OperatingSystem.IsLinux() ? WouldBlock : SharingViolation))
         {
             Store.AtomicText(request, "open");
-            throw;
+            throw new AlreadyRunningException();
         }
 
-        if (File.Exists(request))
-            File.Delete(request);
+        if (stale)
+        {
+            try { File.Delete(request); }
+            catch { handle.Dispose(); throw; }
+        }
+    }
+
+    static SafeFileHandle OpenLock(string path)
+    {
+        var file = File.OpenHandle(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        // No Linux, o runtime pode ignorar o bloqueio do FileShare. Confirme o
+        // mesmo flock no descritor e mantenha-o aberto enquanto a janela existir.
+        if (OperatingSystem.IsLinux() && Lock(file, LockExclusive | LockNonBlocking) != 0)
+        {
+            int error = Marshal.GetLastPInvokeError();
+            file.Dispose();
+            throw new IOException(Marshal.GetPInvokeErrorMessage(error), error);
+        }
+        return file;
     }
 
     public bool Request()
@@ -141,7 +168,7 @@ public sealed class Instance : IDisposable
             File.Delete(request);
             return true;
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false;
         }

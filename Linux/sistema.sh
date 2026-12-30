@@ -73,16 +73,54 @@ if [[ $acao == uninstall ]]; then
 fi
 
 [[ $(uname -m) == x86_64 ]] || falha 'Esta versão requer Linux x86-64.'
-if command -v udevadm >/dev/null && udevadm --help | grep -qw verify; then
+if command -v udevadm >/dev/null && grep -qw verify <<<"$(udevadm --help)"; then
     udevadm verify Linux/71-m999-ultra.rules
 fi
 compilacao=$(mktemp -d /tmp/m999-build.XXXXXXXX)
 etapa=
+ativando=false
+recarregar=false
+alterados=()
+restaurar() {
+    local alvo salvo ok=true
+    # Se a troca já aconteceu, retire a versão nova sem apagar a anterior.
+    if ! existe "$novo" && existe "$app"; then
+        mv -T -- "$app" "$novo" || ok=false
+    fi
+    if existe "$etapa/anterior"; then
+        mv -T -- "$etapa/anterior" "$app" || ok=false
+    fi
+    for alvo in "${alterados[@]}"; do
+        salvo=$etapa/originais/${alvo##*/}
+        if existe "$salvo"; then
+            mv -Tf -- "$salvo" "$alvo" || ok=false
+        else
+            rm -f -- "$alvo" || ok=false
+        fi
+    done
+    if $recarregar && ! atualizar_usb; then
+        echo 'Reconecte o mouse após reiniciar para recarregar as regras USB.' >&2
+        ok=false
+    fi
+    "$ok"
+}
 limpar() {
+    trap '' HUP INT TERM
+    if $ativando; then
+        if restaurar; then
+            echo 'Instalação interrompida. Estado anterior restaurado.' >&2
+        else
+            echo "Restauração incompleta. Arquivos de recuperação preservados em $etapa." >&2
+            etapa=
+        fi
+    fi
     rm -rf -- "$compilacao"
     if [[ -n $etapa ]]; then rm -rf -- "$etapa"; fi
 }
 trap limpar EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 # O SDK pode estar instalado somente na conta do usuário, fora do PATH do sudo.
 executar=()
 if (( EUID == 0 )); then
@@ -113,17 +151,24 @@ chmod 0755 "$novo/M999" "$novo/createdump"
 install -Dm644 Linux/m999-preview3.desktop "$novo/.make-install/m999-preview3.desktop"
 install -m644 Assets/app.png "$novo/.make-install/m999-ultra.png"
 install -m644 Linux/71-m999-ultra.rules "$novo/.make-install/"
-for alvo in "${destinos[@]}"; do mkdir -p -- "${alvo%/*}"; done
+mkdir -- "$etapa/originais"
+for alvo in "$bin" "${destinos[@]}"; do
+    mkdir -p -- "${alvo%/*}"
+    if existe "$alvo"; then cp -a -- "$alvo" "$etapa/originais/"; fi
+done
 
+# O EXIT desfaz também uma cópia que falhou depois de tocar no destino.
+ativando=true
 if $anterior; then mv -T -- "$app" "$etapa/anterior"; fi
-if ! mv -T -- "$novo" "$app"; then
-    if $anterior; then mv -T -- "$etapa/anterior" "$app"; fi
-    falha 'Não foi possível ativar a instalação.'
-fi
+mv -T -- "$novo" "$app"
+alterados+=("$bin")
 ln -sfnT ../lib/m999/M999 "$bin"
 for alvo in "${destinos[@]}"; do
+    alterados+=("$alvo")
     install -m644 -T "$app/.make-install/${alvo##*/}" "$alvo"
 done
-atualizar_usb || falha 'Arquivos instalados. Reinicie para ativar as permissões USB.'
-echo "M999 Ultra 3.0 instalado em $app."
+recarregar=true
+atualizar_usb || falha 'Não foi possível ativar as permissões USB.'
+ativando=false
+echo "M999 Ultra 3.0.1 instalado em $app."
 echo 'Abra pelo menu ou execute m999 sem sudo. Se faltar acesso, reconecte o receptor ou o cabo.'

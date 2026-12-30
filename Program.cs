@@ -11,7 +11,7 @@ using System.Reflection;
 namespace M999;
 internal static class Program
 {
-    internal const string Edicao = "3.0";
+    internal const string Edicao = "3.0.1";
     [STAThread]
     public static void Main(string[] args)
     {
@@ -59,14 +59,16 @@ internal static class Program
         {
             App.Lease = new Instance(Path.Combine(Store.ConfigHome, "M999-Preview3"));
         }
-        catch (IOException e)when (File.Exists(Path.Combine(Store.ConfigHome, "M999-Preview3", "show.request")))
+        catch (Instance.AlreadyRunningException)
         {
-            Console.Error.WriteLine("M999 • " + e.Message);
+            // A primeira instância pode já ter consumido o pedido de restauração.
             return;
         }
         catch (Exception e)
         {
-            Console.Error.WriteLine(e.Message);
+            Console.Error.WriteLine("M999 • Falha ao iniciar com acesso exclusivo. " + e.Message);
+            Environment.ExitCode = 1;
+            return;
         }
 
         using var lease = App.Lease;

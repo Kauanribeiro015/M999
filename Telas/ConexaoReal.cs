@@ -253,10 +253,7 @@ public partial class MainWindow
             if (observando && Usb.Marcado(alvo) && Usb.Ativo?.BateriaHid == null)
                 Toast(resultado);
         }
-        finally
-        {
-            consultandoBateria = false;
-        }
+        finally { TerminarConsultaBateria(); }
     }
 
     private void IndicadorReal()

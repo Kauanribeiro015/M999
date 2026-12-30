@@ -323,6 +323,7 @@ public partial class MainWindow
         catch (Exception e)
         {
             perfilLido = null;
+            CancelarSaida();
             Toast(e.Message);
         }
         finally
@@ -330,6 +331,7 @@ public partial class MainWindow
             gravandoMouse = ocupadoPerfil = false;
             EndDialog();
             AtualizarEstadoPerfil();
+            FecharAposEnvio();
         }
     }
 }

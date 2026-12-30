@@ -2,6 +2,26 @@
 
 A versão estável abrange o M999 de revisão 0104 pelo receptor de 2,4 GHz ou pelo cabo USB de dados, uma conexão por vez. A referência foi o programa da Redragon fornecido pelo usuário. O aplicativo Linux funciona sem Wine no uso diário.
 
+## Versão 3.0.1
+
+[Baixar para Linux x86-64](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.1) · [Instalação](../README.md#instalação) · [Repetir os testes](../GUIA.md#compilar-e-testar)
+
+**Bateria em 2,4 GHz.** No CachyOS com KDE, reconectamos a base com o M999 encaixado e o aplicativo na bandeja. O receptor Telink 0104 indicou recarga em menos de um segundo. As primeiras 18 respostas trouxeram zero no campo de nível. O aplicativo manteve o percentual pendente e repetiu a consulta a cada cinco segundos aproximadamente, sem F7.
+
+O primeiro valor válido chegou 90,74 segundos após o sinal de carga. A bandeja já mostrava **94% carregando** 60 ms depois da resposta USB. Ao tirar o mouse da base, a indicação mudou automaticamente para **94% sem recarga**. O intervalo menor reduz a espera do aplicativo entre consultas. O tempo até o receptor informar o percentual pode variar.
+
+**Perfis.** Antes da correção da bateria, a troca pela bandeja na 3.0.1 levou o M999 de 800 para 1.600 DPI. Na volta a 800 DPI, os 213 bytes dos ajustes e botões coincidiram com a leitura original. O teste da bateria preservou os perfis locais e as regras USB.
+
+**Testes automatizados.** A compilação do pacote passou em 1.125 verificações locais, incluindo 97 de bateria na bandeja. A suíte cobre o repouso, as respostas vazias, o fechamento durante a gravação, a instância única e falhas ao importar ou exportar dados. O teste separado `make test-install` verificou instalação, atualização, recuperação após falhas, conflitos de arquivos e remoção em uma pasta temporária.
+
+Para conferir o arquivo baixado, salve o pacote e a soma na mesma pasta e execute `sha256sum -c M999-3.0.1-Linux-x64.tar.gz.sha256`.
+
+```text
+f2671ca789c2af1b8464fd135c4fe3b31805008fa4914dd815c0d51d90600145  M999-3.0.1-Linux-x64.tar.gz
+```
+
+## Versão 3.0.0
+
 [Versão 3.0.0 e pacote Linux](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) · [Baixar a comparação interativa em HTML](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/Comparacao-M999-3.0.html)
 
 ## Comparação de 29/12/2026

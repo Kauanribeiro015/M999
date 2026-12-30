@@ -1,0 +1,30 @@
+name: Testes do M999
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Instalar dependências de teste
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libevdev2 libfontconfig1 desktop-file-utils udev
+      - name: Compilar o aplicativo e os testes
+        run: |
+          dotnet restore Tests/Tests.csproj
+          dotnet build Tests/Tests.csproj -c Release --no-restore
+      - name: Testar a interface, os perfis e o USB em memória
+        run: dotnet run --project Tests/Tests.csproj -c Release --no-build -- ./Capturas
+      - name: Testar instalação, recuperação e remoção em diretório temporário
+        run: make test-install

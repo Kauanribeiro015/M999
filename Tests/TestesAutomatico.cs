@@ -145,6 +145,22 @@ static class TestesAutomatico
         var copia = BancoEnviado.Buscar(pasta, leitura);
         check(copia != null && copia.MesmosVinculos(leitura) && copia.MesmoConteudo(esperado),
             "auto • a cópia atual reencontra os vínculos e não reenvia as pausas corrigidas");
+        var corrompida = Directory.CreateDirectory(Path.Combine(temp, "banco-invalido")).FullName;
+        string arquivoInvalido = Path.Combine(corrompida, "macros-enviadas.json");
+        var invalido = Store.Copy(p);
+        invalido.Macros[0] = null!;
+        var bytesInvalidos = Store.ExportarBanco(invalido);
+        File.WriteAllBytes(arquivoInvalido, bytesInvalidos);
+        check(leitura.TemMacros && BancoEnviado.Buscar(corrompida, leitura) == null &&
+            !copia!.ContinuaSalvo(corrompida) && File.ReadAllBytes(arquivoInvalido).SequenceEqual(bytesInvalidos),
+            "auto • macro nula invalida a cópia local sem apagá-la nem autorizar seu reenvio");
+        var semCopia = new EdicoesMouse(p, leitura, false, null);
+        check(!semCopia.AutorizarPrimeiraMacro() && !semCopia.Macros,
+            "disquete • um vínculo já ativo exige o reconhecimento da cópia");
+        semCopia.Editar(Parte.Botoes, 16);
+        check(semCopia.Preparar(corrompida) == null && semCopia.Locais == 16,
+            "auto • preserva o botão do mouse com cópia inválida");
+        Recusar(() => semCopia.RevisarMacros(corrompida), "auto • revisão protege os vínculos de uma cópia corrompida");
         using (var arquivo = File.OpenRead(Path.Combine(pasta, "macros-enviadas.json")))
             check(Store.Import<Profile>(arquivo).Macros.Single().Steps.SequenceEqual(seq.Steps),
                 "auto • a cópia do banco continua importável com os tempos do editor");
@@ -160,9 +176,6 @@ static class TestesAutomatico
         check(reenvio is { ConfirmarBanco: true } &&
             leitura.Planejar(reenvio.Destino, reenvio.Partes, reenvio.Botoes, reenvio.BancoAnterior)
                 .Banco!.SequenceEqual(esperado), "auto • salvar o vínculo antigo autoriza a correção dos intervalos");
-        var semCopia = new EdicoesMouse(p, leitura, false, null);
-        check(!semCopia.AutorizarPrimeiraMacro() && !semCopia.Macros,
-            "disquete • um vínculo já ativo exige o reconhecimento da cópia");
         var protegido = new EdicoesMouse(p, leitura, true, null);
         protegido.Editar(Parte.Botoes, 16);
         check(protegido.Preparar(pasta) == null && protegido.Locais == 16,

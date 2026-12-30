@@ -40,18 +40,20 @@ public partial class MainWindow
                 FileTypeFilter = perfil ? [JsonKind] : [TiposMacro, MacroWindows, JsonKind],
                 AllowMultiple = false
             };
-            if (perfil)
+            var p = perfil ? await LerArquivo<Profile>(opcoes) : null;
+            var m = perfil ? null : await LerArquivo<Sequence>(opcoes);
+            if (p == null && m == null) return;
+
+            // A seleção pode ter mudado enquanto o seletor estava aberto.
+            var anterior = (Data.Current, macroIndex, rowIndex);
+            if (p != null)
             {
-                var p = await LerArquivo<Profile>(opcoes);
-                if (p == null) return;
                 foreach (var seq in p.Macros) seq.Shared = false;
                 store.Add(p, Store.Unique(p.Name, Data.Profiles.Select(x => x.Name)));
                 macroIndex = rowIndex = -1;
             }
-            else
+            else if (m != null)
             {
-                var m = await LerArquivo<Sequence>(opcoes);
-                if (m == null) return;
                 if (P != destino)
                 {
                     Toast(T("Profile changed. Import the macro again.", "O perfil mudou. Importe a macro novamente."));
@@ -61,9 +63,16 @@ public partial class MainWindow
                 m.Shared = false;
                 AddMacro(m);
             }
-            Draw();
             // Importar só altera os dados locais. Não equivale a selecionar o perfil para aplicação.
-            Save();
+            if (!Save())
+            {
+                if (p != null) Data.Profiles.Remove(p);
+                if (m != null) destino.Macros.Remove(m);
+                (Data.Current, macroIndex, rowIndex) = anterior;
+                Draw();
+                return;
+            }
+            Draw();
             if (perfil && P.Keys.Any(b => b.Type == Mode.Preserved))
                 Toast(T("Imported. Unknown assignments and macro indices are protected.",
                     "Perfil importado. Atribuições desconhecidas e índices de macro ficaram protegidos."));
@@ -187,10 +196,30 @@ public partial class MainWindow
         if (output == null) return false;
         if (!output.Name.EndsWith("." + opcoes.DefaultExtension, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException(T("Use the file extension .", "Use a extensão .") + opcoes.DefaultExtension);
-        await using var stream = await output.OpenWriteAsync();
-        if (stream.CanSeek) stream.SetLength(0);
-        await stream.WriteAsync(dados);
-        await stream.FlushAsync();
+        if (output.TryGetLocalPath() is { } caminho && Path.IsPathFullyQualified(caminho))
+            await ExportarLocal(caminho, f => f.Write(dados));
+        else
+        {
+            // Um portal sem caminho local pode truncar o destino já ao abri-lo.
+            // Sem troca atômica, aceite apenas um arquivo comprovadamente vazio.
+            if ((await output.GetBasicPropertiesAsync()).Size != 0)
+                throw new IOException(T("Choose a new file or a local folder.",
+                    "Escolha um arquivo novo ou uma pasta local."));
+            await using var stream = await output.OpenWriteAsync();
+            await stream.WriteAsync(dados);
+            await stream.FlushAsync();
+        }
         return true;
+    }
+
+    internal Task ExportarLocal(string caminho, Action<Stream> escrever)
+    {
+        var destino = new FileInfo(caminho);
+        bool existe = destino.Exists;
+        // Renomear em uma pasta gravável poderia substituir até um arquivo protegido.
+        if (destino.LinkTarget != null || (existe && destino.IsReadOnly))
+            throw new UnauthorizedAccessException(T("Choose a writable file that is not a link.",
+                "Escolha um arquivo gravável que não seja um link."));
+        return Task.Run(() => ArquivoAtomico.Gravar(caminho, escrever, substituir: existe));
     }
 }

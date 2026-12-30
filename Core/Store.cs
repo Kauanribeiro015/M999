@@ -80,24 +80,7 @@ public sealed class Store
     public static void AtomicText(string path, string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                if (OperatingSystem.IsLinux())
-                    File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-                fs.Write(System.Text.Encoding.UTF8.GetBytes(text));
-                fs.Flush(true);
-            }
-
-            File.Move(tmp, path, true);
-        }
-        finally
-        {
-            if (File.Exists(tmp))
-                File.Delete(tmp);
-        }
+        ArquivoAtomico.Gravar(path, fs => fs.Write(System.Text.Encoding.UTF8.GetBytes(text)));
     }
 
     public static string Title(string? title, IEnumerable<string> others)
@@ -248,6 +231,7 @@ public sealed class Store
         List<string> names = [];
         foreach (var macro in p.Macros!)
         {
+            if (macro == null) throw new InvalidDataException("O perfil contém uma macro nula.");
             Validate(macro);
             names.Add(Title(macro.Name, names));
         }

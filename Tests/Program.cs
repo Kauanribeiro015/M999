@@ -216,6 +216,7 @@ try
     Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
           Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
           "3.0 mantém a configuração e o atalho das prévias");
+    TestesInstancia.Executar(global, Check);
     TestesConexao.CapturarComparacao(global, dir, Check);
     TestesConexao.TestarArquivos(global, dir, Check);
     TestesConexao.TestarMenuMacro(global, dir, Check);
@@ -223,6 +224,7 @@ try
     {
         TestesBateria.Executar(Check);
         TestesPerfil.Executar(global, Check);
+        TestesConexao.TestarFechamento(global, Check);
         TestesConexao.TestarPerfilCabo(global, dir, Check);
         TestesConexao.TestarDpiAposTroca(global, (ok, nome) => Check(ok, "Cabo • " + nome), cabo: true);
         TestesConexao.TestarDpiAposTroca(global, Check);

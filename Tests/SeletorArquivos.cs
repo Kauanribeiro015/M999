@@ -116,7 +116,89 @@ static partial class TestesConexao
             check(importado.Macros.Count == 2 && importado.Macros[0].Steps.SequenceEqual(p.Macros[0].Steps)
                 && importado.Macros[1].Name == "Movimento (2)" && importado.Keys[4].Value == "Backward",
                 "macro • importa duas vezes sem colidir com o nome nem atribuir o botão");
+
+            var salvo = File.ReadAllBytes(loja.FilePath);
+            void TestarSemEscrita()
+            {
+                var aviso = janela.FindControl<TextBlock>("NoticeText")!;
+                bool Falhou() => aviso.IsEffectivelyVisible &&
+                    aviso.Text?.Contains("Falha ao salvar no computador") == true;
+                Clicar(janela, 245, 590);
+                check(Falhou() && importado.Macros.Count == 2,
+                    "macro • falha ao salvar cancela a importação e mantém a mensagem de erro");
+                janela.Dados = windows;
+                janela.Nome = "TesteM999.windows.json";
+                aviso.Text = "";
+                Clicar(janela, 32, 602);
+                check(Falhou() && loja.Data.Selected == importado && loja.Data.Profiles.Count == 2,
+                    "perfil • falha ao salvar preserva a seleção anterior sem anunciar sucesso");
+            }
+            if (OperatingSystem.IsLinux() && Environment.UserName != "root")
+            {
+                var modo = File.GetUnixFileMode(loja.DirectoryPath);
+                File.SetUnixFileMode(loja.DirectoryPath, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+                try { TestarSemEscrita(); }
+                finally { File.SetUnixFileMode(loja.DirectoryPath, modo); }
+            }
+            else
+            {
+                // Mesmo com privilégios para ignorar o modo da pasta, a troca deve falhar.
+                File.Move(loja.FilePath, loja.FilePath + ".salvo");
+                Directory.CreateDirectory(loja.FilePath);
+                try { TestarSemEscrita(); }
+                finally
+                {
+                    Directory.Delete(loja.FilePath);
+                    File.Move(loja.FilePath + ".salvo", loja.FilePath);
+                }
+            }
+            check(File.ReadAllBytes(loja.FilePath).SequenceEqual(salvo),
+                "importação • as duas falhas preservam o arquivo anterior");
+            TestarExportacaoLocal(janela, temp, check);
         }
         finally { janela.Close(); }
+    }
+
+    static void TestarExportacaoLocal(MainWindow janela, string temp, Action<bool, string> check)
+    {
+        var pasta = Directory.CreateDirectory(Path.Combine(temp, "exportacao-local")).FullName;
+        string caminho = Path.Combine(pasta, "cópia de segurança.mac");
+        byte[] original = [0x00, 0xFF, 0x34, 0xAA];
+        void Gravar(Action<Stream> escrever) => janela.ExportarLocal(caminho, escrever).GetAwaiter().GetResult();
+        Gravar(f => f.Write(original));
+        bool falhou = false;
+        try
+        {
+            Gravar(f =>
+            {
+                f.WriteByte(1);
+                f.Flush();
+                throw new IOException("Falha de escrita simulada.");
+            });
+        }
+        catch (IOException e) when (e.Message == "Falha de escrita simulada.") { falhou = true; }
+        check(falhou && File.ReadAllBytes(caminho).SequenceEqual(original) &&
+            Directory.EnumerateFiles(pasta).Single() == caminho,
+            "exportação • falha após escrita parcial mantém o backup sem deixar temporário");
+        Gravar(f => f.WriteByte(2));
+        check(File.ReadAllBytes(caminho) is [2] &&
+            (!OperatingSystem.IsLinux() || File.GetUnixFileMode(caminho) == (UnixFileMode.UserRead | UnixFileMode.UserWrite)),
+            "exportação • substitui o arquivo inteiro em modo privado ao concluir");
+        if (!OperatingSystem.IsLinux()) return;
+        bool Recusou()
+        {
+            try { Gravar(f => f.WriteByte(3)); }
+            catch (UnauthorizedAccessException) { return true; }
+            return false;
+        }
+        File.SetUnixFileMode(caminho, UnixFileMode.UserRead);
+        check(Recusou() && File.ReadAllBytes(caminho) is [2],
+            "exportação • pasta gravável não autoriza substituir arquivo somente leitura");
+        File.SetUnixFileMode(caminho, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var anterior = caminho;
+        caminho = Path.Combine(pasta, "link.mac");
+        File.CreateSymbolicLink(caminho, anterior);
+        check(Recusou() && File.ResolveLinkTarget(caminho, false)?.FullName == anterior && File.ReadAllBytes(anterior) is [2],
+            "exportação • preserva o link simbólico e o conteúdo do destino");
     }
 }

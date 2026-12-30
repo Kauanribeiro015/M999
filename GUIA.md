@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalar pelo código](README.md#instalação) · [Pacote portátil](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia apresenta a **versão 3.0** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
+Este guia apresenta a **versão 3.0.1** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -20,7 +20,9 @@ O percentual da captura vem de um dispositivo de teste. A seção de DPI inclui 
 
 ## Instalar no sistema
 
-Siga os [passos de instalação](README.md#instalação) na versão atual do repositório. O comando `sudo make install` compila com sua conta e instala o aplicativo em `/usr/local`. Abra **M999 Ultra 3.0** no menu do KDE ou execute `m999` como usuário comum.
+Siga os [passos de instalação](README.md#instalação) na versão atual do repositório. O comando `sudo make install` compila com sua conta e instala o aplicativo em `/usr/local`. Abra **M999 Ultra 3.0.1** no menu do KDE ou execute `m999` como usuário comum.
+
+Se a atualização falhar durante a troca de arquivos, o instalador tenta restaurar a versão anterior, incluindo o atalho, o ícone e a regra USB. Se a recuperação ficar incompleta, guarde a pasta indicada pelo instalador.
 
 Em uma instalação mínima do Linux, confira se também tem Bash, sudo, coreutils, findutils, grep, sed, util-linux (`runuser`), `getent` e `udevadm`.
 
@@ -46,9 +48,11 @@ Se estiver ativo, desmarque **Iniciar com o sistema** e confirme em **OK**. Saia
 
 O comando remove o aplicativo do sistema, o atalho, o ícone e a regra de acesso instalada pelo Makefile. Ele preserva os dados pessoais, a cópia que você possa ter instalado com `./instalar.sh` e as regras manuais de vínculo em `/etc/udev/rules.d/`. Essas regras podem manter o acesso na porta vinculada.
 
-## Atualização para a versão 3.0
+## Atualização para a versão 3.0.1
 
-Para atualizar pelo pacote portátil, baixe a [versão 3.0.0](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
+Para atualizar pelo pacote portátil, baixe a [versão 3.0.1](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.1) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
+
+Veja os [resultados da 3.0.1 em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-301) e a soma SHA-256 do pacote.
 
 Na [atualização da Preview 6 para a 3.0](docs/VALIDACAO-3.0.md#instalação-no-cachyos), o KDE reconheceu o receptor em 2,4 GHz. A janela mostrou 95% sem recarga. A conferência confirmou os dois perfis salvos e os 213 bytes de ajustes e botões sem alterações.
 
@@ -64,7 +68,7 @@ Os caminhos de instalação e configuração da Preview 3 foram mantidos para pr
 
 Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente.
 
-Em 2,4 GHz, o aplicativo tenta obter o nível após 5 segundos, mais 10 segundos e até seis intervalos de 20 segundos. Uma resposta vazia logo após o sinal de recarga preserva a próxima tentativa, sem reiniciar a contagem. Duas respostas vazias seguidas fazem o aplicativo voltar ao limite normal de três tentativas. Um percentual válido encerra a espera.
+Em 2,4 GHz, enquanto o receptor indicar recarga sem percentual, o M999 verifica o nível aproximadamente a cada cinco segundos por até cerca de dois minutos e quinze segundos. O tempo até a primeira medição depende do receptor. Veja [como testar a bateria](#testar-a-bateria).
 
 **Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual, o estado de recarga e o horário da resposta. Com **F8** ativo, o menu da bandeja também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga e o nível. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
 
@@ -94,6 +98,8 @@ Na bandeja, **Lendo ajustes…** e **Lendo bateria…** indicam o andamento da c
 4. Confira se `readlink -f /dev/m999/receptor-0104` aponta para a interface 01 e se o app mostra **Ler e gravar**. Os números de hidraw podem mudar. Para revogar o vínculo, desative a opção no app, retire apenas a regra do receptor, recarregue as regras e reconecte o receptor. O [acesso USB automático](#acesso-usb-automático) é independente do vínculo.
 
 ## Gravação automática e memória do mouse
+
+Ao sair com alterações pendentes, o aplicativo aguarda a conferência do envio. Se a gravação falhar, a janela permanece aberta com o aviso. Confira os ajustes em **F8 → Ler do mouse** antes de tentar novamente.
 
 Com **Ativar gravação ao conectar** configurado, conecte o cabo de dados do M999 ou seu receptor de 2,4 GHz à porta vinculada. Use uma conexão por vez. Edite os ajustes diretamente nas abas. O app grava as mudanças em segundo plano, inclusive se você minimizar a janela com uma edição pendente. Para acompanhar ou pausar o envio, pressione **F8**. Pressione de novo para esconder as ferramentas e continuar gravando.
 
@@ -327,6 +333,8 @@ O envio aceita até 60 eventos por sequência. Um clique ocupa dois eventos. As 
 
 ### Backup local
 
+O M999 só confirma a importação depois de salvar os dados. Ao exportar para uma pasta local, o aplicativo grava um arquivo temporário antes de substituir a cópia anterior. Escolha um arquivo gravável que não seja um link simbólico. Em serviços que não fornecem um caminho local, use um arquivo novo e vazio ou salve primeiro no computador.
+
 Com as ferramentas do F8 ocultas, clique em **Exportar perfil** no canto inferior esquerdo. Escolha o destino do JSON completo, que guarda os ajustes, as macros e as atribuições. Para guardar apenas uma sequência, selecione-a em **Macros** e clique em **Exportar macro**. Os dois botões abrem diretamente o seletor de arquivos. A macro usa `.mac` se a releitura conservar o nome, cada ação e cada espera. O aplicativo sugere `.json` quando a sequência exige esse formato, inclusive se houver uma pausa avulsa. Para escolher JSON explicitamente, pressione **F8** antes de exportar e selecione **Linux (.json)**. Para recuperar a cópia, use o ícone de importação na mesma barra.
 
 ### Importar do Windows
@@ -397,7 +405,7 @@ Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem rec
 
 **Carga indisponível após iniciar ou reconectar.** O receptor pode repetir o pedido de bateria mesmo com o ponteiro funcionando. Se o movimento parar antes da próxima tentativa, a Preview 5 pode antecipar uma consulta após cerca de sete segundos para verificar se o mouse foi colocado na base. Uma nova resposta vazia não inicia um ciclo de consultas em repouso. Se o nível continuar ausente, mova o mouse na mesa, encaixe-o na base e confira a luz de carga.
 
-**Carregando • Aguardando percentual.** No receptor de 2,4 GHz, a primeira indicação de recarga sem nível confiável inicia uma nova espera, mesmo após várias respostas vazias. O programa consulta depois de 5 segundos, aguarda mais 10 e faz até seis outras consultas com 20 segundos de intervalo enquanto houver sinal de recarga. Deixe o mouse na base por cerca de dois minutos. Assim que o percentual chegar, a bandeja exibe o nível e o horário da resposta. Se o nível continuar pendente, as tentativas em repouso têm um limite. Zeros repetidos não renovam esse prazo.
+**Carregando • Aguardando percentual.** No receptor de 2,4 GHz, a primeira indicação de recarga sem nível confiável inicia uma nova espera, mesmo após várias respostas vazias. As tentativas principais ocorrem após 5 segundos, mais 10 segundos e até seis intervalos de 20 segundos. A versão 3.0.1 também consulta entre esses prazos, aproximadamente a cada cinco segundos, enquanto o receptor confirmar a recarga. Uma resposta vazia interrompe as consultas extras e preserva o próximo prazo. Duas respostas vazias seguidas devolvem o limite normal de três tentativas. Zeros repetidos não renovam a espera. Assim que o receptor informa o percentual, a bandeja mostra o nível e o horário da resposta.
 
 **Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 
@@ -466,14 +474,18 @@ O programa original do M999 usa duas consultas de estado. Na interface 01, o rel
 
 ## Compilar e testar
 
-Use o SDK .NET 10 no Linux x86-64. A primeira restauração precisa baixar as dependências do NuGet. Na pasta do projeto, execute os comandos abaixo.
+Use o SDK .NET 10 no Linux x86-64. A primeira restauração precisa baixar as dependências do NuGet. Os testes de macros usam `libevdev.so.2` até no modo em memória. O pacote é `libevdev` no CachyOS e `libevdev2` no Ubuntu.
+
+O [GitHub Actions](.github/workflows/testes.yml) compila o projeto e executa os testes a cada envio de código e pull request. Para repetir a validação localmente, rode estes comandos sem sudo. O teste do instalador usa um diretório temporário, provoca falhas durante a atualização e verifica a recuperação. A verificação da regra USB simula eventos do udev.
 
 ```bash
 dotnet restore Tests/Tests.csproj
-dotnet run --project M999.csproj
+dotnet build Tests/Tests.csproj -c Release --no-restore
+dotnet run --project Tests/Tests.csproj -c Release --no-build -- ./Capturas
+make test-install
 ```
 
-Para iniciar em um modo específico, encerre a instância anterior, inclusive na bandeja.
+Para abrir o aplicativo, execute `dotnet run --project M999.csproj`. Uma segunda abertura restaura a janela existente. Para iniciar em um modo específico, encerre a instância anterior, inclusive na bandeja.
 
 ```bash
 dotnet run --project M999.csproj -- --real
