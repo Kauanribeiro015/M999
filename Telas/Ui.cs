@@ -200,7 +200,7 @@ public partial class MainWindow
                 text.Text = items[i];
                 AutomationProperties.SetName(b, items[i]);
                 selected(i);
-            }, b, white, compact);
+            }, b, white, compact || white);
         }, false);
         b.IsEnabled = items.Length > 0;
         if (!b.IsEnabled) b.Opacity = 1;
@@ -214,7 +214,7 @@ public partial class MainWindow
         source?.Classes.Add("opened");
         bool centered = width is 300 or 350;
         int limit = white ? 300 : width == 155 ? 135 : 240;
-        double h = Math.Min(limit, entries.Length * (compact ? 30 : 35) + (compact ? 0 : 4));
+        double h = Math.Min(limit, entries.Length * (compact ? 30 : 35) + (compact && !white ? 0 : 4));
         double top = y + height + h > 640 && y >= h ? y - h : y + height;
         Choices.Children.Clear();
         Choices.IsVisible = true;
@@ -342,42 +342,58 @@ public partial class MainWindow
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
     }
 
+    Canvas JanelaClassica(int largura, int altura, int borda = 1)
+    {
+        Notice.IsVisible = false;
+        var painel = new Canvas { Background = Brushes.Black };
+        Root.Classes.Add("classicDialog");
+        AbrirModal(new Border
+        {
+            Width = largura, Height = altura, BorderThickness = new Thickness(borda),
+            BorderBrush = Brushes.Red, Background = Brushes.Black, Child = painel,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+        });
+        return painel;
+    }
+
     void EndDialog()
     {
         if (gravandoMouse) return;
         var cleanup = modalCleanup;
         modalCleanup = accept = null;
         cleanup?.Invoke();
+        Root.Classes.Remove("classicDialog");
         Modal.Children.Clear();
         Modal.IsVisible = false;
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = true;
     }
 
-    void Prompt(string title, string? initial, Action<string> commit, int botoes = 0)
+    void Prompt(string pergunta, Action confirmar, int botoes = 0)
     {
-        bool edit = initial != null;
-        int h = edit ? 175 : 134;
-        var panel = Dialog(title, 484, h);
-        var input = Input(initial ?? "");
-        if (edit)
+        if (Modal.IsVisible || Choices.IsVisible) return;
+        var panel = JanelaClassica(500, 300);
+        Put(panel, T("Tips", "Confirmação"), 24, 24, 410, 25, 18);
+        At(panel, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
+            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 464, 9, 20, 20);
+        Put(panel, pergunta, 24, 64, 450, 150, 16, true).TextWrapping = TextWrapping.Wrap;
+        void Opcao(int x, string texto, Action acao)
         {
-            At(panel, input, 18, 64, 445, 33);
-            Dispatcher.UIThread.Post(() =>
-            {
-                input.Focus();
-                input.SelectAll();
-            });
+            var fundo = Pair("Control/list_item_normal", "Control/list_item_hot");
+            fundo.Width = 110;
+            fundo.Height = 35;
+            fundo.Children.Add(Label(texto, 12, true));
+            At(panel, Art(texto, fundo, acao, false), x, 249, 110, 35);
         }
 
         accept = () => Guard(() =>
         {
-            commit(input.Text?.Trim() ?? "");
+            confirmar();
             EndDialog();
             Draw();
             Save(botoes == 0 ? Parte.Nenhuma : Parte.Botoes, botoes);
         });
-        At(panel, Btn(T("Cancel", "Cancelar"), EndDialog), 241, h - 55, 104, 32);
-        At(panel, Btn("OK", accept), 357, h - 55, 105, 32);
+        Opcao(239, "OK", accept);
+        Opcao(359, T("Cancel", "Cancelar"), EndDialog);
     }
 
     CheckBox Check(string text, bool value, Action<bool> set)

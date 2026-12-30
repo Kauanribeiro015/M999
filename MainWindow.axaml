@@ -27,8 +27,23 @@
     <Style Selector="Button.opened Image">
       <Setter Property="RenderTransform" Value="scale(1,-1)"/>
     </Style>
-    <Style Selector="Canvas#Root.versions Button:disabled, Canvas#Root.recording Button:disabled">
+    <Style Selector="Canvas#Root.classicDialog Button:disabled, Canvas#Root.recording Button:disabled">
       <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Grid#Modal">
+      <Setter Property="Background" Value="#9C000000"/>
+    </Style>
+    <Style Selector="Canvas#Root.classicDialog Grid#Modal, Canvas#Root.recording Grid#Modal">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.offlineOk">
+      <Setter Property="Background" Value="Black"/>
+    </Style>
+    <Style Selector="Button.offlineOk:pointerover, Button.offlineOk:focus-visible">
+      <Setter Property="Background" Value="#032D2B"/>
+    </Style>
+    <Style Selector="Button.offlineOk:pressed">
+      <Setter Property="Background" Value="#17393C"/>
     </Style>
     <Style Selector="Button.art Image.hover"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button.art:pointerover Image.hover"><Setter Property="IsVisible" Value="True"/></Style>
@@ -52,6 +67,13 @@
       <Setter Property="BorderBrush" Value="Red"/>
     </Style>
     <Style Selector="TextBox.macroValue:disabled">
+      <Setter Property="Foreground" Value="#DADADA"/>
+    </Style>
+    <Style Selector="Canvas#Root.classicDialog Canvas#Sidebar TextBox:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="#1D1D1D"/>
+      <Setter Property="BorderBrush" Value="White"/>
+    </Style>
+    <Style Selector="Canvas#Root.classicDialog Canvas#Sidebar TextBox:disabled">
       <Setter Property="Foreground" Value="#DADADA"/>
     </Style>
     <Style Selector="ListBoxItem">
@@ -128,9 +150,8 @@
               Background="#88222421"/>
       <Canvas x:Name="ProfileUsb" Classes="linux" Canvas.Left="19" Canvas.Top="455" Width="185" Height="125"/>
       <Grid x:Name="Host" Canvas.Left="216" Canvas.Top="135" Width="766" Height="488"/>
-      <Grid x:Name="Offline" Canvas.Left="14" Canvas.Top="105" Width="972" Height="518"
-            Background="#EF1A1C1B" IsVisible="False"/>
-      <Grid x:Name="Modal" Width="1000" Height="640" Background="#9C000000" IsVisible="False"/>
+      <Grid x:Name="Offline" Width="1000" Height="640" IsVisible="False"/>
+      <Grid x:Name="Modal" Width="1000" Height="640" IsVisible="False"/>
       <Canvas x:Name="Choices" Background="Transparent" Width="1000" Height="640" IsVisible="False"/>
       <Border x:Name="Notice" Canvas.Left="238" Canvas.Top="584" Width="716" Height="39"
               IsVisible="False" IsHitTestVisible="False" Background="#FA242424"

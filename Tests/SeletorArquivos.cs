@@ -58,8 +58,20 @@ static partial class TestesConexao
                 "perfil • exportação direta inclui macro e vínculo com o F8 oculto");
             Clicar(janela, 115, 211);
             Clicar(janela, 386, 590);
-            check(!modal.IsVisible && janela.Nome == "Movimento.json" && janela.Dados!.SequenceEqual(Store.Export(p.Macros[0])),
-                "macro • exportação direta conserva todos os eventos com o F8 oculto");
+            var movimento = p.Macros[0];
+            var reaberta = Store.ImportarArquivo<Sequence>(new MemoryStream(janela.Dados!), janela.Nome!);
+            check(!modal.IsVisible && janela.Nome == "Movimento.mac" && reaberta.Name == movimento.Name &&
+                reaberta.Steps.SequenceEqual(movimento.Steps), "macro • exportação direta em .mac mantém nome, ações e esperas");
+            movimento.Steps.Insert(0, new Step("Wait", Stroke.Wait, 15));
+            Clicar(janela, 386, 590);
+            check(!modal.IsVisible && janela.Nome == "Movimento.json" && janela.Dados!.SequenceEqual(Store.Export(movimento)),
+                "macro • JSON preserva a pausa avulsa que o .mac incorporaria à ação");
+            movimento.Steps.RemoveAt(0);
+            movimento.Steps.Add(new Step("A", Stroke.Down, 10));
+            Clicar(janela, 386, 590);
+            check(janela.Nome == "Movimento.json" && janela.Dados!.SequenceEqual(Store.Export(movimento)),
+                "macro • JSON preserva também um rascunho sem soltura");
+            movimento.Steps.RemoveAt(2);
             F8(janela);
             Clicar(janela, 188, 602);
             var aceitar = modal.GetVisualDescendants().OfType<CheckBox>().Single();

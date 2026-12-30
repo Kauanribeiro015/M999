@@ -256,6 +256,26 @@ try
         Move(x, y);
         Check(bts.GetVisualDescendants().OfType<Image>().Any(img => img.Name == id && img.IsVisible), "área " + id);
     }
+    // Coordenadas relativas à imagem de 447 × 260. Incluem as interseções
+    // e os extremos que as curvas aproximadas não cobriam.
+    var limites = new (int X, int Y, string? Alvo)[] {
+        (138, 88, "Direito"), (196, 88, "Esquerdo"), (138, 154, "Roda"), (194, 154, "Esquerdo"),
+        (271, 111, "Esquerdo"), (304, 111, "Voltar"), (304, 158, "Avancar"), (273, 158, "Avancar"),
+        (303, 73, "Voltar"), (334, 73, "Voltar"), (303, 123, "Voltar"), (335, 122, "Voltar"),
+        (277, 114, "Esquerdo"), (53, 36, null), (219, 48, "Direito"), (160, 156, "Esquerdo"),
+        (171, 138, "Esquerdo"), (222, 79, "Esquerdo")
+    };
+    foreach (var (x, y, alvo) in limites)
+    {
+        Move(369 + x, 135 + y);
+        var aceso = bts.GetVisualDescendants().OfType<Image>()
+            .SingleOrDefault(img => img.IsVisible && parts.Any(p => p.Item1 == img.Name));
+        Check(aceso?.Name == alvo, $"região do original em ({x}, {y}) • {alvo ?? "fora"}");
+    }
+    Click(646, 249);
+    Move(830, 391);
+    Check(win.SelectedKey == 0, "clicar na borda usa a mesma máscara do destaque");
+    KeyTap(Key.Escape);
 
     var perfil = store.Data.Selected;
     var anterior = perfil.Keys[3];
@@ -375,9 +395,15 @@ try
     Check(!bts.GetVisualDescendants().OfType<Button>().Single(b =>
         Avalonia.Automation.AutomationProperties.GetName(b) == "Record in this window").IsEnabled,
         "gravação aguarda uma macro selecionada");
-    Check(bts.GetVisualDescendants().OfType<TextBox>().Single(t =>
-        Avalonia.Automation.AutomationProperties.GetName(t) == "Fixed delay (ms)") is { Text: "50", IsEnabled: false },
-        "tempo fixo do perfil permanece visível antes de criar a macro");
+    TextBox TempoFixo() => bts.GetVisualDescendants().OfType<TextBox>().Single(t =>
+        Avalonia.Automation.AutomationProperties.GetName(t) == "Fixed delay (ms)");
+    Check(TempoFixo() is { Text: "", IsEnabled: false } && perfil.Interval == 50,
+        "o editor vazio mantém a espera no perfil sem mostrar um intervalo de macro");
+    var cabecalhos = bts.GetVisualDescendants().OfType<TextBlock>()
+        .Where(t => t.Text is "Keystroke" or "Action" or "Delay(ms)")
+        .Select(t => t.TranslatePoint(new Point(t.Bounds.Width / 2, 0), win)!.Value.X).ToArray();
+    Check(cabecalhos.Length == 3 && cabecalhos.Zip(new[] { 512, 692, 872 }).All(p => Math.Abs(p.First - p.Second) <= 2),
+        "a tabela usa as três colunas observadas no original");
     Tab(2);
     Foto("04-DPI");
     Tab(3);
@@ -390,14 +416,25 @@ try
           textos.Contains("—") && !textos.Contains("Latest Version") && !textos.Contains("Not checked") &&
           !textos.Any(t => t?.Contains("Linux") == true || t?.Contains("F8") == true),
           "versões sem controles técnicos ou informações de atualização inventadas");
-    Click(642, 519);
-    SelectRow(1);
-    Check(store.Data.Portuguese && Modal(), "alterar idioma sem exibir as ferramentas");
+    var modal = win.FindControl<Grid>("Modal")!;
+    Check(modal.Children.Single().Bounds == new Rect(185, 70, 630, 500) &&
+          !textos.Contains("Language") && !textos.Contains("OK"), "engrenagem centralizada como em setwnd.xml");
+    void Idioma(int indice)
+    {
+        KeyTap(Key.F8);
+        Click(638, 527);
+        Click(747, 144);
+        SelectRow(indice);
+        Click(723, 534);
+        KeyTap(Key.F8);
+        Click(907, 22);
+    }
+    Idioma(1);
+    Check(store.Data.Portuguese && Modal() && !win.LinuxTools, "F8 preserva a escolha do idioma");
     Foto("06-Configuracoes-PT");
-    Click(642, 519);
-    SelectRow(0);
-    Check(!store.Data.Portuguese && Modal(), "voltar ao inglês pela engrenagem");
-    Click(945, 86);
+    Idioma(0);
+    Check(!store.Data.Portuguese && Modal() && !win.LinuxTools, "voltar ao inglês pela engrenagem com F8");
+    Click(790, 96);
     Check(!Modal(), "fechar configurações");
     win.ShowAbout();
     Flush();
@@ -407,14 +444,28 @@ try
     Click(708, 198);
     Check(!Modal() && !win.LinuxTools, "fechar Sobre mantém as ferramentas ocultas");
     Click(189, 109);
-    Check(Modal(), "adicionar perfil");
-    Field().Text = "CS2";
-    Click(662, 370);
-    Check(!Modal() && store.Data.Selected.Name == "CS2", "confirmação do perfil CS2");
+    Check(Modal() && modal.Children.Single().Bounds == new Rect(250, 170, 500, 300) &&
+        !modal.GetVisualDescendants().OfType<TextBox>().Any(), "adicionar perfil pede só confirmação como em msg.xml");
+    Foto("06-Adicionar-perfil");
+    Click(663, 439);
+    Check(!Modal() && store.Data.Profiles.Count == 1, "Cancelar descarta a criação");
+    Click(189, 109);
+    Click(545, 438);
+    Check(!Modal() && store.Data.Selected.Name == "Profile2", "OK adiciona e seleciona o perfil com nome automático");
+    Click(190, 433);
+    win.FindControl<Canvas>("Sidebar")!.Children.OfType<TextBox>().Single().Text = "CS2";
+    KeyTap(Key.Enter);
+    Check(store.Data.Selected.Name == "CS2", "nome editável após adicionar o perfil");
     Click(72, 606);
     Check(Modal(), "duplicar");
+    Click(725, 190);
+    Check(!Modal() && store.Data.Profiles.Count == 2, "o X não duplica o perfil");
+    Click(72, 606);
     KeyTap(Key.Enter);
-    Check(store.Data.Profiles.Count == 3, "cópia");
+    Check(store.Data.Profiles.Count == 3 && store.Data.Selected.Name == "CS2 (2)", "cópia sem solicitar outro nome");
+    Click(151, 606);
+    KeyTap(Key.Escape);
+    Check(!Modal() && store.Data.Profiles.Count == 3, "Esc cancela a exclusão");
     Click(151, 606);
     KeyTap(Key.Enter);
     Check(store.Data.Profiles.Count == 2, "exclusão");
@@ -485,11 +536,23 @@ try
     KeyTap(Key.Escape);
     Tab(1);
     Click(319, 594);
-    var nomeMacro = win.GetVisualDescendants().OfType<TextBox>().Single(b => b.IsFocused);
-    Check(!Modal() && nomeMacro.MaxLength == 10 && nomeMacro.SelectedText == "Macro1", "nova macro no próprio editor");
+    Check(Modal() && store.Data.Selected.Macros.Count == 0, "o sinal + aguarda confirmação da macro");
+    Foto("03-Adicionar-macro");
+    Click(662, 435);
+    var nomeMacro = bts.GetVisualDescendants().OfType<TextBox>()
+        .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "New macro name");
+    Check(!Modal() && nomeMacro.MaxLength == 10 && store.Data.Selected.Macros.Count == 0,
+        "Cancelar preserva o editor vazio");
     nomeMacro.Text = "Exemplo";
-    KeyTap(Key.Enter);
+    Click(319, 594);
+    KeyTap(Key.Escape);
+    Check(nomeMacro.Text == "Exemplo" && !Modal() && store.Data.Selected.Macros.Count == 0,
+        "Esc preserva o nome digitado sem criar a macro");
+    Click(319, 594);
+    Click(543, 438);
     var macro = store.Data.Selected.Macros.Single();
+    Check(macro.Name == "Exemplo", "confirmar a macro usa o nome digitado");
+    Check(TempoFixo() is { Text: "50", IsEnabled: true }, "criar a macro recupera o intervalo de 50 ms");
     Click(275, 384);
     Check(macro.Steps.Count == 1 && macro.Steps[0].Event == Stroke.MoveLeft, "inserir movimento");
     Click(447, 595);
@@ -552,7 +615,7 @@ try
     Check(store.Data.Selected.Keys[4] == new Binding(Mode.Keyboard, "K"), "atalho no botão");
     KeyTap(Key.F8);
     Click(909, 21);
-    Click(793, 517);
+    Click(638, 527);
     Click(747, 144);
     SelectRow(1);
     Click(751, 242);
@@ -562,7 +625,7 @@ try
     Check(store.Data.Portuguese && File.Exists(Desktop.AutoPath) && store.Data.Connection == Link.Disconnected, "idioma, login, desconexão");
     Foto("08-Desconectado");
     Click(907, 22);
-    Click(793, 517);
+    Click(638, 527);
     Click(751, 242);
     SelectRow(2);
     Field().Text = "86";
@@ -570,14 +633,14 @@ try
     Click(725, 533);
     Check(store.Data.Connection == Link.Bluetooth && !File.Exists(Desktop.AutoPath), "reconectar via Bluetooth");
     Click(907, 22);
-    Click(793, 517);
+    Click(638, 527);
     Click(751, 242);
     SelectRow(1);
     Click(570, 283);
     Click(725, 533);
     Check(store.Data.Connection == Link.Usb && store.Data.Charging, "USB e carregamento");
     Click(907, 22);
-    Click(793, 517);
+    Click(638, 527);
     Foto("09-Preferencias");
     Click(792, 89);
     var next = new Store();

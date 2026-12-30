@@ -209,7 +209,7 @@ static partial class TestesConexao
             Acionar(Item(menu, "Configurações"));
             check(Texto("Software/Hardware") && !Texto("Idioma e conexão"),
                 "Configurações abre a mesma engrenagem do M999 com F8 oculto");
-            Clicar(janela, 945, 86);
+            Clicar(janela, 790, 96);
             F8(janela);
             janela.Hide();
             Selecionar("Trabalho");

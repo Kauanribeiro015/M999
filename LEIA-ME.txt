@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0 Preview 6 em desenvolvimento • Linux x86-64
+KING ULTRA M999 • 3.0 Preview 6 • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
@@ -32,9 +32,11 @@ A importação pela interface original do Windows ainda está em teste.
 
 TELA DO DRIVER
 
-Na primeira abertura, a interface usa inglês como no Windows. Clique na
-engrenagem, escolha Português (Brasil) em Language e clique em OK.
-Instalações anteriores mantêm o idioma salvo.
+Na primeira abertura, a interface usa inglês. Aperte F8, clique na
+engrenagem e abra Language and connection. Escolha Português (Brasil)
+em Language e confirme em OK. F8 volta à apresentação original.
+Instalações anteriores mantêm o idioma salvo. Sem o dispositivo, OK
+minimiza o programa. Ele continua acompanhando a conexão USB.
 
 F8 mostra ou esconde as ferramentas do Linux, inclusive os controles
 de gravação, Ler do mouse e Aplicar no mouse. A tecla mantém a aba,
@@ -219,7 +221,8 @@ do último valor pelo cabo. O indicador mostra o que o aparelho enviou.
 
 REVISÃO MANUAL DE AJUSTES
 
-Para renomear o perfil, clique no lápis na lateral, digite o nome e
+Para criar ou copiar um perfil, clique em + ou no ícone de cópia e
+confirme em OK. Para renomear, clique no lápis, digite o nome e
 pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 1. Se os controles estiverem ocultos, aperte F8. Clique em Ler do mouse
@@ -245,7 +248,8 @@ pressione Enter ou clique de novo no lápis. Esc cancela a edição.
 
 MACROS
 
-1. Na aba Macros, clique em +, digite até 10 caracteres e aperte Enter.
+1. Na aba Macros, digite até 10 caracteres, clique em + e confirme
+   com OK. Deixe o campo vazio para gerar o nome automaticamente.
    O lápis altera o nome. Os nomes longos já salvos são preservados.
    Clique em REC, digite na janela e clique em STOP para inserir.
    Esc ou sair da janela durante a gravação descarta as novas teclas.
@@ -349,6 +353,10 @@ de energia pode desligar ou suspender o PC ao ser pressionado. Disparo
 aceita 1 a 255 cliques e intervalos de 10 a 255 ms. Ao salvar, valores
 de 1 a 9 ms sobem para 10 ms. Rolagem e desativação ficam locais.
 Uma função desconhecida no mouse é preservada.
+
+Exportar macro oferece .mac quando o nome e todas as ações voltam
+idênticos na releitura. Se alguma linha mudar ou se o formato não
+suportar a sequência, o app oferece o JSON completo.
 
 Para usar os formatos opcionais, aperte F8, clique em Exportar perfil e escolha
 Windows (.json). Se houver botões sem equivalente, confira a lista e

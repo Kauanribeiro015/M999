@@ -1,6 +1,6 @@
 <h1 align="center">M999 Ultra para Linux</h1>
 
-<p align="center"><strong>3.0 Preview 6 em desenvolvimento</strong> · Linux x86-64 · USB e 2,4 GHz</p>
+<p align="center"><strong>3.0 Preview 6</strong> · Linux x86-64 · USB e 2,4 GHz</p>
 
 <p align="center">
   <a href="#como-executar">Como executar</a> ·
@@ -30,8 +30,10 @@ O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para 
 **Preview 6.** A [janela principal](Previews/M999-Perfil-Parcial.png) mantém as quatro abas do original. O menu da bandeja traz **Configurações**, **Sobre** e **Sair**. A tecla **F8** mostra ou oculta as ferramentas do Linux. [Veja o que foi conferido no instalador da Redragon](docs/VALIDACAO-PREVIEW-6.md).
 
 - **Botões** mantém a seleção em vermelho enquanto você escolhe a função. O disquete salva a atribuição. Com a gravação de ajustes ativa, você pode [autorizar o primeiro envio de uma macro](GUIA.md#salvar-e-editar-macros) nessa mesma tela.
-- **Macros** permite criar e renomear sequências na própria aba. Clique em **REC** para acompanhar as teclas na tabela e em **STOP** para inserir. **Esc** descarta a gravação em andamento.
-- **Exportar perfil** salva um arquivo JSON completo com ajustes, macros e atribuições. **Exportar macro** guarda só a sequência selecionada. O [guia de arquivos](GUIA.md#importar-do-windows) explica os formatos opcionais disponíveis com **F8**.
+- **Macros** permite criar e renomear sequências na própria aba. Digite o nome, clique em **+** e confirme em **OK**. Clique em **REC** para acompanhar as teclas na tabela e em **STOP** para inserir. **Esc** descarta a gravação em andamento.
+- **Exportar perfil** salva um arquivo JSON completo com ajustes, macros e atribuições. **Exportar macro** sugere `.mac` quando o nome e cada passo são preservados. Nos demais casos, salva em JSON. O [guia de arquivos](GUIA.md#importar-do-windows) explica os formatos opcionais disponíveis com **F8**.
+
+A [comparação com o original no Wine](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) cobre as quatro abas, as áreas clicáveis e os diálogos. Os ensaios físicos no Linux estão documentados separadamente.
 
 ## Uso diário
 
@@ -64,7 +66,7 @@ Para gerar o pacote portátil com o runtime incluído, execute `bash Linux/publi
 ## Primeira conexão
 
 1. Escolha **uma conexão por vez**. Pelo cabo, ligue o mouse diretamente ao PC. Sem fio, coloque a chave em 2,4 GHz e conecte o receptor ao PC ou à base.
-2. Na engrenagem, escolha **Language → Português (Brasil)**. Pressione **F8** para mostrar as ferramentas de conexão. Se aparecer **Sem acesso**, consulte as [permissões USB](GUIA.md#permissão-temporária). Execute o aplicativo como usuário comum.
+2. Pressione **F8**. Na engrenagem, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Se aparecer **Sem acesso**, consulte as [permissões USB](GUIA.md#permissão-temporária). Execute o aplicativo como usuário comum.
 3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. **F7** consulta a bateria. Para enviar as próximas edições, siga o [guia de gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** outra vez para ocultar as ferramentas.
 
 As Previews 5 e 6 foram testadas na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.

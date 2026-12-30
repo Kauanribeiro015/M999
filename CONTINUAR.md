@@ -1,10 +1,10 @@
 # Como continuar o M999 Ultra no Linux
 
-**3.0 Preview 6 em desenvolvimento** · Referência de 29/12/2026 · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
+**3.0 Preview 6** · Referência de 29/12/2026 · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
 
-**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.035 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. O [primeiro login após reiniciar o CachyOS](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) confirmou 98% em 1,87 s. A [correção da leitura na base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) foi instalada e testada em 2,4 GHz. Priorize a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
+**Preview 6 instalada.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.067 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. O [primeiro login após reiniciar o CachyOS](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) confirmou 98% em 1,87 s. A [correção da leitura na base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) foi instalada e testada em 2,4 GHz. A [revisão da interface](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) foi instalada e reconheceu o receptor de 2,4 GHz com 98%.
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
@@ -14,15 +14,15 @@
 
 1. **Acesso.** O repositório [Kauanribeiro015/M999](https://github.com/Kauanribeiro015/M999) é privado. Se mudou só a conta do Codex, abra uma cópia local do projeto ou conecte o GitHub que já tem acesso. Se mudou também a conta do GitHub, o proprietário precisa dar acesso à nova conta antes de ela poder clonar. Cada conta usa seu próprio login e endereço de commit `noreply`.
 2. **Para desenvolver**, siga [Começar em uma cópia limpa](#começar-em-uma-cópia-limpa) e abra a pasta que contém `M999.csproj`. O ZIP do código também permite compilar e testar. Prefira o clone da `main` para conservar o histórico e enviar commits.
-3. **Para instalar no Linux x86-64**, procure o rascunho da Preview 5 em [Releases](https://github.com/Kauanribeiro015/M999/releases) com a conta do proprietário. Baixe `M999-3.0-preview5-Linux-x64.tar.gz`, [confira o SHA-256](#como-verificar-o-pacote-da-preview-5) e extraia o arquivo. Na pasta extraída, execute `./instalar.sh` como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
+3. **Para instalar a Preview 6 no Linux x86-64**, gere o [pacote local](README.md#como-executar) com `bash Linux/publicar.sh` ou use o arquivo `M999-3.0-preview6-Linux-x64.tar.gz` desta revisão. Extraia o arquivo e execute `./instalar.sh` na pasta extraída como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
 4. **No novo PC**, confirme o aparelho e configure a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
-Para continuar a Preview 6, use a cópia com [Telas/RevisaoPerfil.cs](Telas/RevisaoPerfil.cs) e [Tests/TrocaMacros.cs](Tests/TrocaMacros.cs). O pacote final da Preview 5 e a revisão de botões da Preview 6 são versões distintas.
+O rascunho da Preview 5 em [Releases](https://github.com/Kauanribeiro015/M999/releases) e [seu SHA-256](#como-verificar-o-pacote-da-preview-5) correspondem à versão anterior.
 
 ## Mensagem para abrir uma nova sessão
 
-> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A Preview 6 substituiu a Preview 5 e a bateria foi lida no primeiro login após reiniciar o CachyOS. A leitura na base foi corrigida e testada em 2,4 GHz. A próxima etapa sugerida é a comparação lado a lado com o aplicativo original. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
+> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A Preview 6 substituiu a Preview 5 e a bateria foi lida no primeiro login após reiniciar o CachyOS. A leitura na base foi corrigida e testada em 2,4 GHz. A comparação no Wine cobriu as quatro abas e os diálogos disponíveis sem USB. Para conferir os fluxos restantes, use o original no Windows com o mouse conectado, incluindo REC/STOP e a troca de perfil. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
 
 ## Proposta para a Preview 6
 
@@ -32,7 +32,7 @@ As duas primeiras linhas registram os testes de perfis e bateria. A terceira tra
 | --- | --- | --- |
 | 1. Perfis com macros | [Medições no M999 físico](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico) em 2,4 GHz e pelo cabo. Após a [autorização inicial de cada perfil](GUIA.md#revisar-botões-ao-trocar-de-perfil), só a seleção pela lista alternou a pausa de Voltar entre cerca de 480 e 960 ms nas duas conexões. | Concluída a medição nas duas conexões. Voltar e Avançar responderam e os 213 bytes originais foram restaurados. |
 | 2. Bateria e retomada | [Primeiro login após reiniciar](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) com o receptor de 2,4 GHz. O KDE mostrou 98% sem recarga e uma segunda leitura 5,5 s depois. | A [base em 2,4 GHz](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) passou no teste físico. A alternância entre eco e zero foi testada em memória. A retomada do PC continua adiada. |
-| 3. Interface | As quatro abas, a lateral e o menu da bandeja foram conferidos com os arquivos de interface do instalador original. [Conferência da Preview 6](docs/VALIDACAO-PREVIEW-6.md). | Comparar a execução lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
+| 3. Interface | A [comparação no Wine](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) conferiu as quatro abas, os cinco destaques, 18 pontos de borda e os diálogos. | Confirmar no Windows com o mouse conectado o fluxo de REC/STOP, a troca de perfil e a gravação de ajustes. O Wine isolado não concluiu essas operações. |
 | 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
 **[Testes adiados](docs/VALIDACAO-PREVIEW-6.md#testes-adiados).** O usuário deixou pendentes a retomada em 2,4 GHz após suspender o PC e o Bluetooth. Mantenha a suspensão bloqueada na BC-250.
@@ -82,7 +82,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A [Preview 6 com a correção da base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) passou em **1.035 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+O [pacote da revisão de interface](docs/VALIDACAO-PREVIEW-6.md#pacote-da-revisão-de-interface) passou em **1.067 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
@@ -90,7 +90,7 @@ Para abrir a interface no desktop, encerre antes outra instância, inclusive na 
 env XDG_CONFIG_HOME="$area/config" dotnet run --no-build --project M999.csproj -- --simulador
 ```
 
-Na primeira abertura, a engrenagem permite mudar de inglês para português. Siga o [roteiro com os exemplos](GUIA.md#testar-os-exemplos). Use [Previews](Previews/) para comparar as telas. Os números exibidos nas capturas são exemplos.
+Use **F8 → engrenagem → Language and connection** para mudar de inglês para português. Siga o [roteiro com os exemplos](GUIA.md#testar-os-exemplos). Use [Previews](Previews/) para comparar as telas. Os números exibidos nas capturas são exemplos.
 
 ### O que observar na revisão visual
 
@@ -140,4 +140,4 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 
 A leitura dos eventos antigos de macros, a atualização de firmware e a configuração por uma conexão Bluetooth direta ficam fora da cobertura atual. Os campos de suspensão Bluetooth são ajustes do perfil enviados por USB ou pelo receptor. A opção do ponteiro abre as configurações do KDE. A coluna de atualizações da engrenagem é informativa.
 
-O intercâmbio com o Windows é opcional. A exportação comum guarda o backup local completo em JSON. Outros formatos ficam no F8. Uma validação adicional pode usar o menu do software original e uma macro real dele. Não é necessário aguardar esses arquivos para terminar esta prévia. Para o alcance exato dos ensaios, consulte [a validação](docs/VALIDACAO-PREVIEW-5.md).
+O intercâmbio com o Windows é opcional. A exportação comum guarda perfis em JSON e macros em `.mac` quando a releitura é idêntica, com JSON para os demais casos. O F8 permite escolher o formato. Uma validação adicional pode usar o menu do software original e uma macro real dele. Não é necessário aguardar esses arquivos para terminar esta prévia. Para o alcance exato dos ensaios, consulte [a validação](docs/VALIDACAO-PREVIEW-5.md).

@@ -15,7 +15,7 @@ public partial class MainWindow
         for (int i = 0; i < 5; i++)
             DpiRow(page, p, i, 34 + i * 45);
         At(page, Rule(Brush.Parse("#032D2B")), 23, 273, 720, 1);
-        Put(page, T("Quick mouse setup", "Configuração rápida do mouse"), 27, 288, 400, 21, 14);
+        Put(page, T("Quick mouse setup", "Configuração rápida do mouse"), 29, 288, 400, 21, 14);
         var quick = new Canvas
         {
             Width = 440,
@@ -23,7 +23,7 @@ public partial class MainWindow
             Background = Brushes.Transparent
         };
         At(quick, Pair("common/window_mouse_normal", "common/window_mouse_down"), 0, 0, 43, 42);
-        Put(quick, T("Set the window mouse property", "Opções do ponteiro"), 57, 0, 375, 42, 14);
+        Put(quick, T("Set the window mouse property", "Opções do ponteiro"), 59, 0, 375, 42, 14);
         At(page, Art(Data.Real ? T("KDE mouse settings", "Configurações do mouse no KDE") :
             T("Local preview", "Prévia local"), quick, PointerOptions), 37, 330, 440, 42);
         Put(page, T("USB report rate", "Taxa de atualização USB"), 27, 400, 370, 22, 14);
@@ -104,7 +104,7 @@ public partial class MainWindow
         var check = Pic("Control/kogei" + (current ? "1" : ""));
         check.Width = check.Height = 14;
         checkbox.Children.Add(check);
-        At(page, Art(T("Select ", "Selecionar ") + name, checkbox, Choose), 134, y + 2, 24, 26);
+        At(page, Art(T("Select ", "Selecionar ") + name, checkbox, Choose), 134, y + 1, 24, 26);
         var edit = At(page, Numero(p.Dpi[index].ToString(), 5), 521, y, 60, 30);
         edit.Foreground = Brush.Parse("#DADADA");
         edit.FontSize = 13;

@@ -48,7 +48,7 @@ public partial class MainWindow
     {
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("4*,3*,3*"),
+            ColumnDefinitions = new ColumnDefinitions("*,*,*"),
             Background = head ? Brush.Parse("#848484") : Brushes.Transparent,
             Height = 30
         };
@@ -60,7 +60,7 @@ public partial class MainWindow
             var cell = new Border
             {
                 Child = text,
-                BorderThickness = new Thickness(i == 0 ? 0 : head ? 4 : 1, 0, 0, head ? 0 : 1),
+                BorderThickness = new Thickness(i == 0 ? 0 : head ? 3 : 1, 0, 0, head ? 0 : 1),
                 BorderBrush = Brush.Parse(head ? "#010101" : "#333333")
             };
             Grid.SetColumn(cell, i);
@@ -122,21 +122,25 @@ public partial class MainWindow
                 if (macro != null) EditarNome(true, macro.Name);
                 return;
             }
-            if (!editar && (renomeando || nome == ""))
+            if (!editar)
             {
-                int n = p.Macros.Count + 1;
-                while (p.Macros.Any(m => string.Equals(m.Name, "Macro" + n, StringComparison.OrdinalIgnoreCase))) n++;
-                EditarNome(false, "Macro" + n);
+                if (renomeando || nome == "")
+                {
+                    int n = p.Macros.Count + 1;
+                    while (p.Macros.Any(m => string.Equals(m.Name, "Macro" + n, StringComparison.OrdinalIgnoreCase))) n++;
+                    nome = "Macro" + n;
+                }
+                Prompt(T("Confirm the addition macro?", "Adicionar uma macro?"),
+                    () => AddMacro(new Sequence { Name = nome }));
                 return;
             }
             Guard(() =>
             {
                 // Nomes longos vindos de arquivos antigos continuam válidos até uma edição explícita.
-                if (editar && nome == macro?.Name) { EditarNome(false, ""); return; }
+                if (nome == macro?.Name) { EditarNome(false, ""); return; }
                 if (nome.Length is 0 or > maxNome)
                     throw new InvalidDataException(T("Use 1 to 10 characters.", "Use de 1 a 10 caracteres."));
-                if (editar) p.RenameMacro(macro!, nome);
-                else AddMacro(new Sequence { Name = nome });
+                p.RenameMacro(macro!, nome);
                 Draw();
                 Save();
             });
@@ -184,7 +188,7 @@ public partial class MainWindow
             At(panel, ProfileIcon(title, name, click), 15 + n * 35, 440, 30, 30)
                 .IsEnabled = n is 0 or 2 || macro != null;
         Tool(0, "import", T("Import macro", "Importar macro"), () => _ = ImportarArquivo(perfil: false));
-        Tool(1, "sub", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Delete macro? ", "Excluir macro? ") + m.Name, null, _ =>
+        Tool(1, "sub", T("Delete macro", "Excluir macro"), () => Need(m => Prompt(T("Confirm to delete Macro?", "Excluir a macro?"), () =>
         {
             p.RemoveMacro(m);
             macroIndex = Math.Min(macroIndex, p.Macros.Count - 1);
@@ -242,11 +246,12 @@ public partial class MainWindow
             () => Need(m => Record(rows, m, m.Steps.Count, TempoGravacao.Perfil)),
             "macro/rec_hot", "macro/rec_down", "macro/rec_disable"), 205, 444, 50, 30)
             .IsEnabled = macro != null;
-        var interval = At(panel, Numero(p.Interval.ToString(), 5), 411, 445, 55, 28);
+        var interval = At(panel, Numero(macro == null ? "" : p.Interval.ToString(), 5), 411, 445, 55, 28);
         AutomationProperties.SetName(interval, T("Fixed delay (ms)", "Tempo fixo (ms)"));
         interval.Classes.Add("macroValue");
         void IntervalCommit()
         {
+            if (macro == null) return;
             if (int.TryParse(interval.Text, out var v) && v is >= 0 and <= 60000)
             {
                 if (p.Interval != v)
@@ -280,7 +285,7 @@ public partial class MainWindow
         };
         var light = At(fixedZone, Marca(p.Fixed), 6, 9, 12, 12);
         if (macro == null) light.Source = Source("Control/checked_disable");
-        Put(fixedZone, T("Fixed Time(ms)", "Tempo fixo"), 23, 0, 109, 30, 13);
+        var fixedLabel = Put(fixedZone, T("Fixed Time(ms)", "Tempo fixo"), 23, 0, 109, 30, 13);
         var fixedDelay = At(panel, Art(T("Fixed delay", "Tempo de espera fixo"), fixedZone, () =>
         {
             p.Fixed = !p.Fixed;
@@ -289,8 +294,9 @@ public partial class MainWindow
             Save();
         }), 265, 444, 132, 30);
         fixedDelay.IsEnabled = macro != null;
-        fixedDelay.Opacity = macro == null ? .82 : 1;
-        Put(panel, "ms", 468, 444, 25, 30, 12);
+        fixedDelay.Opacity = 1;
+        var ms = Put(panel, "ms", 468, 444, 25, 30, 12);
+        if (macro == null) fixedLabel.Foreground = ms.Foreground = Brush.Parse("#AAA9AC");
         void MoveRow(int target)
         {
             Need(m =>
@@ -327,7 +333,7 @@ public partial class MainWindow
             var cmd = IconButton(actions[i], stem + "over", () =>
             {
                 if (n == 5)
-                    Need(m => Prompt(T("Clear all actions?", "Apagar todas as ações?"), null, _ =>
+                    Need(m => Prompt(T("Clear all actions?", "Apagar todas as ações?"), () =>
                     {
                         m.Steps.Clear();
                         rowIndex = -1;
@@ -485,9 +491,7 @@ public partial class MainWindow
         CloseMenu();
         Notice.IsVisible = false;
         int anterior = rows.SelectedIndex;
-        var fundo = Modal.Background;
         var panel = new Canvas { Background = Brushes.Transparent, Focusable = true };
-        Modal.Background = Brushes.Transparent;
         Root.Classes.Add("recording");
         AbrirModal(panel);
         var faixa = At(panel, Rule(Brushes.Black), 421, 136, 542, 23);
@@ -547,7 +551,6 @@ public partial class MainWindow
             recording = false;
             Deactivated -= CancelarAoSair;
             Root.Classes.Remove("recording");
-            Modal.Background = fundo;
             for (int i = pending.Count - 1; i >= 0; i--) rows.Items.RemoveAt(posicao + i);
             rows.SelectedIndex = anterior;
             if (anterior >= 0) rows.ScrollIntoView(anterior);

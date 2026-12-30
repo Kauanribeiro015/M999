@@ -10,13 +10,13 @@ public partial class MainWindow
         Patterns = ["*.json", "*.Json", "*.JSON"],
         MimeTypes = ["application/json"]
     };
-    static readonly FilePickerFileType MacroWindows = new("Redragon (.mac)")
+    static readonly FilePickerFileType MacroWindows = new("Macro Files (*.mac)")
     {
         Patterns = ["*.mac", "*.MAC"]
     };
-    static readonly FilePickerFileType TiposMacro = new("M999 • JSON / MAC")
+    static readonly FilePickerFileType TiposMacro = new("M999 • MAC / JSON")
     {
-        Patterns = [.. JsonKind.Patterns!, .. MacroWindows.Patterns!]
+        Patterns = [.. MacroWindows.Patterns!, .. JsonKind.Patterns!]
     };
 
     internal virtual async Task<T?> LerArquivo<T>(FilePickerOpenOptions opcoes) where T : class
@@ -73,6 +73,25 @@ public partial class MainWindow
         }
     }
 
+    // O formato .mac agrupa esperas e pode desdobrar um clique em duas linhas.
+    // Só o ofereça por padrão se o editor puder recuperar exatamente o que foi salvo.
+    static (string Extensao, byte[] Dados) ExportarSequencia(Sequence macro)
+    {
+        try
+        {
+            var bytes = ArquivosWindows.ExportarMacro(macro);
+            using var fluxo = new MemoryStream(bytes);
+            var lida = Store.ImportarArquivo<Sequence>(fluxo, macro.Name + ".mac");
+            if (macro.Name == lida.Name && macro.Steps.SequenceEqual(lida.Steps))
+                return ("mac", bytes);
+        }
+        catch (InvalidDataException)
+        {
+            // Uma sequência local pode exceder os limites do formato do mouse.
+        }
+        return ("json", Store.Export(macro));
+    }
+
     // Os dois formatos de perfil usam .json. Defina o conteúdo antes do seletor
     // de destino, pois vários portais do Linux não devolvem o filtro escolhido.
     void EscolherExportacao(bool perfil)
@@ -90,8 +109,11 @@ public partial class MainWindow
         string titulo = perfil ? T("Export profile", "Exportar perfil") : T("Export macro", "Exportar macro");
         if (!LinuxTools)
         {
-            Guard(() => _ = SalvarArquivo(titulo, nome + ".json", "json",
-                macro == null ? Store.Export(copia) : Store.Export(macro)));
+            Guard(() =>
+            {
+                var (extensao, dados) = macro == null ? ("json", Store.Export(copia)) : ExportarSequencia(macro);
+                _ = SalvarArquivo(titulo, nome + "." + extensao, extensao, dados);
+            });
             return;
         }
         var padroes = perfil ? ArquivosWindows.BotoesSemEquivalente(copia) : [];

@@ -8,6 +8,27 @@ public partial class MainWindow
 {
     void DrawOffline()
     {
+        Offline.Children.Clear();
+        bool confirmar = Data.Real && Usb.Estado is EstadoUsb.AConfirmar or EstadoUsb.Varios;
+        if (!LinuxTools && !confirmar)
+        {
+            var tela = new Canvas { Background = Brush.Parse("#888787") };
+            tela.PointerPressed += (_, e) =>
+            {
+                if (e.GetPosition(tela).Y < 100 && e.GetCurrentPoint(tela).Properties.IsLeftButtonPressed)
+                    BeginMoveDrag(e);
+            };
+            Put(tela, T("Device not detected", "Dispositivo não detectado"), 0, 255, 1000, 40, 28, true);
+            Put(tela, T("Please check that your system is compatible with this device and if it is linked to a USB cable",
+                "Verifique se o sistema é compatível com o dispositivo e se o cabo ou receptor USB está conectado."),
+                30, 328, 940, 70, 20, true).TextWrapping = TextWrapping.Wrap;
+            var ok = At(tela, Btn("OK", Minimizar), 885, 570, 80, 35);
+            ok.Classes.Remove("plain");
+            ok.Classes.Add("offlineOk");
+            ok.BorderThickness = new Thickness(0);
+            Offline.Children.Add(tela);
+            return;
+        }
         var stack = new StackPanel
         {
             Spacing = 23,
@@ -20,7 +41,6 @@ public partial class MainWindow
         Action executar = ShowSettings;
         if (Data.Real)
         {
-            bool confirmar = Usb.Estado is EstadoUsb.AConfirmar or EstadoUsb.Varios;
             titulo = Usb.Estado switch
             {
                 EstadoUsb.Indisponivel => T("USB unavailable", "USB indisponível"),
@@ -40,31 +60,28 @@ public partial class MainWindow
         connect.Height = 34;
         connect.HorizontalAlignment = HorizontalAlignment.Center;
         stack.Children.Add(connect);
-        Offline.Children.Add(stack);
+        Offline.Children.Add(new Border
+        {
+            Margin = new Thickness(14, 105, 14, 17), Background = Brush.Parse("#EF1A1C1B"), Child = stack
+        });
     }
 
     internal void ShowAbout()
     {
         if (ocupadoPerfil || Modal.IsVisible || Choices.IsVisible) return;
         StopInteractions();
-        Notice.IsVisible = false;
-        var content = new Canvas { Background = Brushes.Black };
-        AbrirModal(new Border
-        {
-            Width = 472, Height = 292, BorderThickness = new Thickness(1), BorderBrush = Brushes.Red,
-            Child = content
-        });
+        var content = JanelaClassica(472, 292);
         At(content, new Border { BorderThickness = new Thickness(1), BorderBrush = Brush.Parse("#3A3A3A") },
             0, 0, 470, 290);
         var cor = Brush.Parse("#BBBBBB");
-        Put(content, T("About", "Sobre"), 12, 14, 400, 30, 15).Foreground = cor;
+        Put(content, T("About", "Sobre"), 11, 14, 400, 30).Foreground = cor;
         At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
             "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 434, 14, 20, 20);
-        At(content, Pic("main/logo"), 101, 65, 268, 80);
-        Put(content, "M999 Ultra   •   " + Program.Edicao, 1, 167, 468, 24, 14, true).Foreground = cor;
+        At(content, Pic("main/logo"), 96, 65, 268, 80);
+        // Mantém a autoria e a versão desta compilação, mesmo com o desenho do original.
         Put(content, T("Independent application for Linux", "Aplicativo independente para Linux"),
-            1, 208, 468, 24, 13, true).Foreground = cor;
-        Put(content, "Redragon King Ultra M999", 1, 238, 468, 24, 13, true).Foreground = cor;
+            1, 211, 468, 24, 13, true).Foreground = cor;
+        Put(content, "M999 Ultra   •   " + Program.Edicao, 1, 241, 468, 24, 13, true).Foreground = cor;
     }
 
     // A engrenagem do M999 mostra as versões. A revisão USB não é uma
@@ -73,44 +90,36 @@ public partial class MainWindow
     {
         if (ocupadoPerfil || Modal.IsVisible || Choices.IsVisible) return;
         StopInteractions();
-        Notice.IsVisible = false;
-        var content = new Canvas { Background = Brushes.Black };
-        var frame = new Border
-        {
-            Width = 630, Height = 500, BorderThickness = new Thickness(2),
-            BorderBrush = Brushes.Red, Background = Brushes.Black, Child = content,
-            Margin = new Thickness(340, 60, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
-        };
-        var fundo = Modal.Background;
+        var content = JanelaClassica(630, 500, 2);
         Root.Classes.Add("versions");
-        Modal.Background = Brushes.Transparent;
-        AbrirModal(frame);
         At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
-            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 594, 14, 20, 20);
-        Put(content, T("Settings", "Configurações"), 21, 12, 460, 30, 16);
-        Put(content, "Software/Hardware", 21, 42, 420, 23, 14);
-        At(content, new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(1) }, 21, 65, 570, 40);
-        Put(content, T("Name", "Nome"), 46, 65, 140, 40, 14);
-        Put(content, T("Version Information", "Versão"), 217, 65, 215, 40, 14);
-        Put(content, T("Update Status", "Atualizações"), 432, 65, 158, 40, 14);
+            "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 593, 14, 20, 20);
+        Put(content, T("Settings", "Configurações"), 21, 11, 460, 30, 16);
+        Put(content, "Software/Hardware", 21, 43, 420, 23, 14);
+        At(content, new Border { BorderBrush = Brushes.Red, BorderThickness = new Thickness(2) }, 21, 65, 570, 40);
+        Put(content, T("Name", "Nome"), 46, 65, 140, 40);
+        Put(content, T("Version Information", "Versão"), 215, 65, 215, 40);
+        Put(content, T("Update Status", "Atualizações"), 432, 65, 158, 40);
+        var tabela = At(content, new Canvas(), 21, 105, 570, 100);
         TextBlock Cell(string text, int x, int y, int w)
         {
-            var cell = Put(content, text, x, y, w, 50, 14);
-            cell.Foreground = Brush.Parse("#B8B8B8");
+            var cell = Put(tabela, text, x, y, w, 50);
+            cell.Foreground = Brush.Parse("#999999");
             return cell;
         }
-        Cell(LinuxTools ? T("USB revision", "Revisão USB") : "M999 Ultra", 51, 105, 165);
-        var revision = Cell("", 256, 105, 153);
-        Cell(LinuxTools ? "M999 Linux" : "Software", 51, 155, 165);
-        Cell(Program.Edicao, 237, 155, 190);
-        foreach (int y in new[] { 105, 155 })
+        Cell(LinuxTools ? T("USB revision", "Revisão USB") : "M999 Ultra", 30, 0, 165);
+        var revision = Cell("", 205, 0, 160);
+        revision.TextAlignment = TextAlignment.Center;
+        Cell(LinuxTools ? "M999 Linux" : "Software", 30, 50, 165);
+        Cell(Program.Edicao, 205, 50, 160).TextAlignment = TextAlignment.Center;
+        foreach (int y in new[] { 0, 50 })
         {
-            Cell(LinuxTools ? T("Not checked", "Sem consulta") : "—", 432, y, 154);
-            At(content, Rule(Brushes.Red), 21, y + 49, 570, 1);
+            Cell(LinuxTools ? T("Not checked", "Sem consulta") : "—", 411, y, 154);
+            At(tabela, Rule(Brushes.Red), 0, y + 49, 570, 1);
         }
         void Refresh()
         {
+            tabela.IsVisible = !fullscreenStatus || LinuxTools;
             var version = Data.Real ? Usb.Ativo?.RevisaoUsb : null;
             revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : LinuxTools ? version : $"USB {version}";
         }
@@ -119,25 +128,9 @@ public partial class MainWindow
         modalCleanup = () =>
         {
             Root.Classes.Remove("versions");
-            Modal.Background = fundo;
             atualizarPreferencias = null;
         };
-        if (!LinuxTools)
-        {
-            // Trocar o idioma não exige abrir as opções de USB ou do sistema.
-            Put(content, T("Language", "Idioma"), 21, 442, 105, 30);
-            Drop(content, Data.Portuguese ? "Português (Brasil)" : "English", Idiomas, i =>
-            {
-                if (Data.Portuguese == (i == 1)) return;
-                Data.Portuguese = i == 1;
-                EndDialog();
-                Draw();
-                Save();
-                ShowVersions();
-            }, 132, 442, 200);
-            At(content, Btn("OK", EndDialog), 471, 440, 120, 34);
-            return;
-        }
+        if (!LinuxTools) return;
         At(content, Btn(T("USB diagnostics", "Diagnóstico USB"), () =>
         {
             EndDialog();

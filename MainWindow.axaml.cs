@@ -27,6 +27,7 @@ public partial class MainWindow : Window
         bool versoes = Root.Classes.Contains("versions");
         if (versoes) EndDialog();
         Root.Classes.Set("extended", !LinuxTools);
+        if (fullscreenStatus) DrawOffline();
         AtualizarRevisaoBotoes();
         if (versoes) ShowVersions();
         StateSaved?.Invoke();
@@ -241,6 +242,12 @@ public partial class MainWindow : Window
         Save(selecionarPerfil: true);
     }
 
+    void Minimizar()
+    {
+        if (RequestedMinimize == null) WindowState = WindowState.Minimized;
+        else RequestedMinimize();
+    }
+
     void DrawTop()
     {
         ProfileUsb.Children.Clear();
@@ -251,13 +258,8 @@ public partial class MainWindow : Window
             "sysbtn/btn_Skin_normal", ShowVersions, "sysbtn/btn_Skin_hot", "sysbtn/btn_Skin_down");
         gear.ContextRequested += (_, e) => { e.Handled = true; ShowSettings(); };
         At(Top, gear, 897, 12, 20, 20);
-        At(Top, IconButton(T("Minimize", "Minimizar"), "sysbtn/btn_mini_normal", () =>
-        {
-            if (RequestedMinimize == null)
-                WindowState = WindowState.Minimized;
-            else
-                RequestedMinimize();
-        }, "sysbtn/btn_mini_hot", "sysbtn/btn_mini_down"), 932, 12, 20, 20);
+        At(Top, IconButton(T("Minimize", "Minimizar"), "sysbtn/btn_mini_normal",
+            Minimizar, "sysbtn/btn_mini_hot", "sysbtn/btn_mini_down"), 932, 12, 20, 20);
         At(Top, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", Close, "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 967, 12, 20, 20);
         Title = $"King Ultra M999 • {Program.Edicao} • {EstadoBandeja}";
         if (fullscreenStatus) return;
@@ -297,10 +299,10 @@ public partial class MainWindow : Window
     void DrawSidebar()
     {
         Drop(Sidebar, P.Name, Data.Profiles.Select(p => p.Name), ProfileAt, 1, 33, 155, true);
-        At(Sidebar, ProfileIcon(T("New profile", "Criar perfil"), "add", () => Prompt(T("New profile", "Novo perfil"), Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)), name =>
+        At(Sidebar, ProfileIcon(T("Add", "Criar perfil"), "add", () => Prompt(T("Confirm the addition profile?", "Adicionar um perfil?"), () =>
         {
             StopInteractions();
-            store.Add(new(), name);
+            store.Add(new(), Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)));
             macroIndex = rowIndex = -1;
         })), 157, 33, 30, 30);
         string[] names = [T("Button Settings", "Botões"), T("Macro Management", "Macros"), T("Other Settings", "Outros ajustes"), T("Performance Setting", "Desempenho")];
@@ -365,20 +367,20 @@ public partial class MainWindow : Window
             e.Handled = true;
         };
         At(Sidebar, ProfileIcon(T("Rename", "Renomear"), "editname", Renomear), 157, 356, 30, 30);
-        At(Sidebar, new Border { Background = Coal, BorderThickness = new Thickness(1), BorderBrush = Brushes.White }, 0, 526, 187, 35);
+        At(Sidebar, new Border { Background = Brush.Parse("#1C1C1C"), BorderThickness = new Thickness(1), BorderBrush = Brushes.White }, 0, 526, 187, 36);
         void Tool(int n, string key, string hint, Action action)
         {
-            At(Sidebar, ProfileIcon(hint, key, action), 1 + n * 39, 527, 30, 30);
+            At(Sidebar, ProfileIcon(hint, key, action), n * 39, 526, 30, 30);
         }
 
-        Tool(0, "import", T("Import profile", "Importar perfil"), () => _ = ImportarArquivo(perfil: true));
-        Tool(1, "copy", T("Duplicate profile", "Duplicar perfil"), () => Prompt(T("Duplicate profile", "Duplicar perfil"), Store.Unique(P.Name, Data.Profiles.Select(p => p.Name)), name =>
+        Tool(0, "import", T("Import", "Importar perfil"), () => _ = ImportarArquivo(perfil: true));
+        Tool(1, "copy", T("Copy", "Duplicar perfil"), () => Prompt(T("Confirm replication profile?", "Duplicar o perfil?"), () =>
         {
             StopInteractions();
-            store.Add(Store.Copy(P), name);
+            store.Add(Store.Copy(P), Store.Unique(P.Name, Data.Profiles.Select(p => p.Name)));
             macroIndex = rowIndex = -1;
         }));
-        Tool(2, "reset", T("Reset profile", "Restaurar perfil"), () => Prompt(T("Reset settings and macros? ", "Restaurar ajustes e apagar macros? ") + P.Name, null, _ =>
+        Tool(2, "reset", T("Reset", "Restaurar perfil"), () => Prompt(T("Reset to default settings?", "Restaurar os ajustes padrão e apagar as macros?"), () =>
         {
             StopInteractions();
             Data.Profiles[Data.Current] = new Profile
@@ -387,12 +389,12 @@ public partial class MainWindow : Window
             };
             macroIndex = rowIndex = -1;
         }));
-        Tool(3, "sub", T("Delete profile", "Excluir perfil"), () => Prompt(T("Delete profile and its macros? ", "Excluir perfil e macros? ") + P.Name, null, _ =>
+        Tool(3, "sub", T("Delete Selected", "Excluir perfil"), () => Prompt(T("Confirm deletion profile?", "Excluir o perfil e suas macros?"), () =>
         {
             StopInteractions();
             store.Delete();
             macroIndex = rowIndex = -1;
         }));
-        Tool(4, "export", T("Export profile", "Exportar perfil"), () => EscolherExportacao(perfil: true));
+        Tool(4, "export", T("Export", "Exportar perfil"), () => EscolherExportacao(perfil: true));
     }
 }

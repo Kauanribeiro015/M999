@@ -1,13 +1,43 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using System.Runtime.InteropServices;
 
 namespace M999.Telas;
 public partial class Botoes : UserControl
 {
-    // Cada contorno segue um botão na foto inclinada de 447 x 260 pixels.
-    private record Parte(Image Imagem, string Acao, Geometry Contorno);
+    // As duas máscaras de região do M999 coincidem pixel a pixel com o
+    // canal alfa dos destaques. A roda e os laterais usam retângulos.
+    private static readonly bool[,] esquerda = Mascara("left");
+    private static readonly bool[,] direita = Mascara("right");
+
+    private static bool[,] Mascara(string botao)
+    {
+        using var arquivo = AssetLoader.Open(new Uri($"avares://M999/Assets/ms/key_{botao}_down.png"));
+        using var imagem = WriteableBitmap.Decode(arquivo);
+        using var pixels = imagem.Lock();
+        if (pixels.Format != PixelFormat.Bgra8888 && pixels.Format != PixelFormat.Rgba8888)
+            throw new InvalidDataException("O destaque do botão precisa de um canal alfa de 8 bits.");
+        var area = new bool[pixels.Size.Width, pixels.Size.Height];
+        for (int y = 0; y < pixels.Size.Height; y++)
+            for (int x = 0; x < pixels.Size.Width; x++)
+                area[x, y] = Marshal.ReadByte(pixels.Address, y * pixels.RowBytes + 4 * x + 3) != 0;
+        return area;
+    }
+
+    private record Parte(Image Imagem, string Acao, bool[,]? Mascara = null)
+    {
+        public bool Contem(Point ponto)
+        {
+            var x = ponto.X - Canvas.GetLeft(Imagem);
+            var y = ponto.Y - Canvas.GetTop(Imagem);
+            if (x < 0 || y < 0) return false;
+            if (Mascara == null) return x < Imagem.Source!.Size.Width && y < Imagem.Source.Size.Height;
+            return x < Mascara.GetLength(0) && y < Mascara.GetLength(1) && Mascara[(int)x, (int)y];
+        }
+    }
     private readonly Parte[] partes;
     private Parte? sobCursor;
     private readonly MainWindow? main;
@@ -24,13 +54,15 @@ public partial class Botoes : UserControl
     public Botoes()
     {
         InitializeComponent();
-        partes = [new(Roda, "MB", Geometry.Parse("M139 151 Q142 117 177 87 L198 94 Q170 112 155 156 Z")), new(Avancar, "Forward", Geometry.Parse("M270 149 L302 108 L307 120 L276 158 Z")), new(Voltar, "Backward", Geometry.Parse("M303 105 L330 71 L337 80 L309 117 Z")), new(Esquerdo, "LB", Geometry.Parse("M132 197 L155 157 Q169 118 201 93 L189 87 Q210 58 232 40 Q270 54 297 82 L215 210 Q160 208 132 197 Z")), new(Direito, "RB", Geometry.Parse("M60 151 Q100 88 155 51 Q186 29 229 40 L187 87 L176 85 Q143 118 103 189 Q74 174 60 151 Z"))];
+        // Ordem da frente para trás em mousedevice.xml, inclusive nas sobreposições.
+        partes = [new(Esquerdo, "LB", esquerda), new(Direito, "RB", direita),
+            new(Voltar, "Backward"), new(Avancar, "Forward"), new(Roda, "MB")];
     }
 
     private Parte? ParteEm(Point ponto)
     {
         foreach (Parte parte in partes)
-            if (parte.Contorno.FillContains(ponto))
+            if (parte.Contem(ponto))
                 return parte;
         return null;
     }

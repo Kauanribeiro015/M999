@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia apresenta a **3.0 Preview 6 em desenvolvimento** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
+Este guia apresenta a **3.0 Preview 6** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -108,10 +108,11 @@ Ao fechar o painel, pressione **F8** outra vez para esconder as ferramentas. A g
 
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
 
-- **Engrenagem** abre [versões e idioma](Previews/06-Configuracoes.png). Em **Language**, escolha **Português (Brasil)** e confirme em **OK**. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
+- **Engrenagem** abre a [tabela de versões](Previews/06-Configuracoes.png). Para mudar o idioma, pressione **F8**, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Pressione **F8** de novo para ocultar as ferramentas. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
 - **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
-- Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique novamente no lápis. **Esc** cancela a edição. Abra a lista e use o botão esquerdo ou **Enter** para trocar de perfil. O clique direito não aplica uma escolha.
+- Quando o [dispositivo estiver ausente](Previews/M999-ausente.png), **OK** minimiza a janela e o monitor continua ativo. Use **F8** para acessar as ferramentas de conexão.
+- Para [criar um perfil](Previews/06-Adicionar-perfil.png), use **+** e confirme em **OK**. Copiar também pede confirmação e gera um nome disponível. Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique novamente no lápis. **Esc** cancela a edição. Abra a lista e use o botão esquerdo ou **Enter** para trocar de perfil. O clique direito não aplica uma escolha.
 - Clique no ícone da bandeja do KDE para restaurar a janela. O menu padrão oferece **Configurações**, **Sobre** e **Sair**. Em **Configurações**, a revisão USB aparece quando disponível. Ela não identifica a versão do firmware.
 
 | Aba | O que conferir |
@@ -263,7 +264,7 @@ No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de m
 
 ![Macro Movimento com as esperas de 100 e 480 ms no simulador](Previews/M999-Macro-Editor.png)
 
-1. Digite o nome da macro e clique em **+**. Se o campo estiver vazio, o botão sugere um nome. Confirme com **Enter**. Use o lápis para renomear. Nomes novos ou editados aceitam até 10 caracteres. Nomes maiores de arquivos anteriores são preservados, inclusive nos botões já atribuídos.
+1. Digite o nome da macro, clique em **+** e [confirme](Previews/03-Adicionar-macro.png) em **OK** ou com **Enter**. Se o campo estiver vazio, o app gera o nome automaticamente. **Cancelar** mantém o texto digitado. Use o lápis para renomear. Nomes novos ou editados aceitam até 10 caracteres. Nomes maiores de arquivos anteriores são preservados, inclusive nos botões já atribuídos.
 2. Clique em **REC** e digite na janela do M999. Cada linha aparece na tabela durante a gravação. Com **Tempo fixo** marcado, o editor usa o valor em milissegundos. Desmarque para medir os intervalos.
 3. Clique em **STOP** no lugar do **REC** para inserir os eventos. O editor completa a liberação das teclas que ainda estavam pressionadas. **Esc** ou a perda de foco da janela descarta a gravação em andamento.
 
@@ -294,7 +295,7 @@ O envio aceita até 60 eventos por sequência. Um clique ocupa dois eventos. As 
 
 ### Backup local
 
-Com as ferramentas do F8 ocultas, clique em **Exportar perfil** no canto inferior esquerdo. Escolha o destino do JSON completo, que guarda os ajustes, as macros e as atribuições. Para guardar apenas uma sequência, selecione-a em **Macros** e clique em **Exportar macro**. Os dois botões abrem diretamente o seletor de arquivos. Para recuperar a cópia, use o ícone de importação na mesma barra.
+Com as ferramentas do F8 ocultas, clique em **Exportar perfil** no canto inferior esquerdo. Escolha o destino do JSON completo, que guarda os ajustes, as macros e as atribuições. Para guardar apenas uma sequência, selecione-a em **Macros** e clique em **Exportar macro**. Os dois botões abrem diretamente o seletor de arquivos. A macro usa `.mac` se a releitura conservar o nome, cada ação e cada espera. O aplicativo sugere `.json` quando a sequência exige esse formato, inclusive se houver uma pausa avulsa. Para escolher JSON explicitamente, pressione **F8** antes de exportar e selecione **Linux (.json)**. Para recuperar a cópia, use o ícone de importação na mesma barra.
 
 ### Importar do Windows
 

@@ -70,7 +70,7 @@ static partial class TestesConexao
     static void MudarModo(MainWindow janela, int opcao)
     {
         Clicar(janela, 908, 22);
-        Clicar(janela, 793, 517);
+        Clicar(janela, 638, 527);
         Clicar(janela, 748, 241);
         var lista = janela.FindControl<Canvas>("Choices")!;
         var item = lista.GetVisualDescendants().OfType<ListBoxItem>().ElementAt(opcao);
@@ -132,9 +132,9 @@ static partial class TestesConexao
             check(Texto("0104") && Texto("Language and connection") && Texto("USB diagnostics") &&
                 envios == 1, "F8 mostra as ferramentas na engrenagem sem nova consulta");
             F8(tela);
-            check(!Texto("USB diagnostics") && Texto("Language") && envios == 1,
+            check(!Texto("USB diagnostics") && !Texto("Language") && Texto("USB 0104") && envios == 1,
                 "F8 restaura a engrenagem normal sem sair da janela");
-            Clicar(tela, 945, 86);
+            Clicar(tela, 790, 96);
             F7();
             check(Esperar(() => tela.EstadoBandeja.Contains("64% • Charging")) && envios == 2,
                 "F7 faz uma nova consulta na tela principal já confirmada");
@@ -527,9 +527,15 @@ static partial class TestesConexao
             }
 
             {
-                var botao = offline.GetVisualDescendants().OfType<Button>().Single();
-                check(!botao.IsEffectivelyVisible, "sem mouse • simulação oculta até F8");
+                bool minimizou = false;
+                tela.RequestedMinimize += () => minimizou = true;
+                check(offline.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "OK") &&
+                    !offline.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Simular M999"),
+                    "sem mouse • simulação oculta até F8");
+                Clicar(tela, 925, 588);
+                check(minimizou && loja.Data.Real && sessao.Monitor.Iniciou, "OK minimiza sem desconectar o monitor real");
                 F8(tela);
+                var botao = offline.GetVisualDescendants().OfType<Button>().Single();
                 check(botao.IsEffectivelyVisible, "F8 permite acessar as ferramentas sem receptor");
                 var ponto = botao.TranslatePoint(new Point(45, 15), tela)!.Value;
                 Clicar(tela, (int)ponto.X, (int)ponto.Y);
@@ -545,7 +551,7 @@ static partial class TestesConexao
             check(Esperar(() => loja.Data.Real && !offline.IsVisible && tela.EstadoBandeja.Contains("78%")), "engrenagem • modo real volta a acompanhar o USB");
             Clicar(tela, 907, 23);
             Captura(tela, fotos, "M999-ajustes");
-            Clicar(tela, 945, 86);
+            Clicar(tela, 790, 96);
             MudarModo(tela, 2);
             check(!loja.Data.Real && loja.Data.Connection == Link.Bluetooth && Cabecalho().Contains("97%") && loja.Data.Battery == 97, "engrenagem • voltar à simulação preserva carga de teste");
             MudarModo(tela, 4);

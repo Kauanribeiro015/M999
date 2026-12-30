@@ -1,4 +1,4 @@
-# Preview 6 em desenvolvimento
+# M999 Ultra para Linux · 3.0 Preview 6
 
 ## Interface original do M999 · 29/12/2026
 
@@ -11,7 +11,36 @@ O instalador da Redragon fornecido pelo usuário contém o pacote `app.7z`. A co
 | `Skin/menu.xml` e `Skin/lan_en.xml` | O menu padrão tem Settings, About e Exit nessa ordem. Em português, Configurações, Sobre e Sair. |
 | Imagens de `Skin/` | Os 132 PNG das subpastas de `Assets/` têm os mesmos pixels dos arquivos correspondentes. O ícone do aplicativo foi excluído dessa contagem. |
 
-A conferência cobre os recursos visuais acima. Ainda falta comparar o funcionamento de todas as telas lado a lado com o Windows.
+## Comparação lado a lado
+
+Em 29/12/2026, o executável original da Redragon rodou no Wine em uma sessão gráfica isolada, sem acesso ao USB. O comparativo local reúne 20 pares de capturas em inglês. As imagens do instalador e o executável ficaram fora do repositório.
+
+**Como interpretar as telas.** A abertura normal exibiu o [aviso de dispositivo ausente](../Previews/M999-ausente.png). Na cópia de teste, deslocamos o aviso para fora da janela e alternamos qual painel do layout aparecia primeiro. O executável permaneceu idêntico. A lateral do original podia continuar com Botões em vermelho enquanto outro painel estava à vista. A bateria de 70% e os valores sem conexão vinham do layout. As telas de demonstração do Linux também usaram um perfil isolado.
+
+| Ação | Resultado |
+| --- | --- |
+| Selecionar botões | As áreas dos dois botões principais coincidem com os pixels de alfa não nulo dos destaques. A roda e os laterais usam as áreas retangulares do original. Conferimos os cinco destaques, a prioridade nas sobreposições e 18 pontos de borda. Em (277, 114) da imagem do mouse, o clique agora seleciona o botão esquerdo. |
+| Criar, copiar, restaurar ou excluir um perfil | O [diálogo de confirmação](../Previews/06-Adicionar-perfil.png) mede 500 × 300. **OK** fica à esquerda de **Cancelar**. O nome de uma cópia é gerado no Linux e pode ser editado pelo lápis. A lista usa linhas de 30 pixels. |
+| Editar macros | O [editor](../Previews/M999-Macro-Editor.png) usa três colunas iguais. O campo de espera fica vazio até selecionar uma macro. O botão **+** abre uma [confirmação](../Previews/03-Adicionar-macro.png). Cancelar preserva o texto. |
+| Guardar uma macro | Para oferecer `.mac`, o Linux codifica e relê a sequência em memória. Se uma ação, espera ou nome mudar, ou a codificação for incompatível, a exportação usa o JSON completo. Os perfis continuam em JSON com suas atribuições. |
+| DPI e desempenho | Conferimos os cinco níveis, a posição dos seletores, o atalho do ponteiro, as quatro taxas e a ordem das opções de suspensão, debounce e luz. O atalho do ponteiro usa o painel do KDE. |
+| Engrenagem, Sobre e desconexão | A [engrenagem](../Previews/06-Configuracoes.png) usa uma janela de 630 × 500. O idioma fica em **F8 → engrenagem → Idioma e conexão**. Sobre identifica o projeto independente. No aviso de ausência, **OK** minimiza e preserva a monitoração do USB. |
+
+**Limite da comparação.** Sem o dispositivo no Wine, o original permitiu observar os diálogos e seletores, mas não concluiu a troca de perfis nem habilitou a gravação REC/STOP. A validação dessas operações no Linux está abaixo. Para confirmar equivalência completa, falta reproduzi-las no Windows com o M999 conectado, conferir a gravação efetiva dos ajustes e verificar se o programa oferece atualizações nesse estado. As fontes e a suavização de texto podem variar. O Linux conserva as confirmações de acesso e de gravação das macros.
+
+### Pacote da revisão de interface
+
+O SDK .NET 10.0.405 compilou sem erros nem avisos. Passaram **1.067 verificações** na árvore de desenvolvimento e a mesma suíte com a biblioteca extraída do pacote. O recorte de interface passou em **255 verificações**. Os testes automatizados usam transporte em memória.
+
+Na instalação em uma pasta vazia, o atalho passou em `desktop-file-validate`. Pela janela, gravamos K e M com REC/STOP, criamos e copiamos um perfil, cancelamos uma exclusão, confirmamos outra e reabrimos o programa. Os quatro eventos da macro e as esperas de 50 ms permaneceram no perfil inicial.
+
+**Sessão gráfica isolada.** Com Xvfb e `/var` vazio, a primeira abertura falhou tanto nesta compilação quanto na anterior. Ao disponibilizar o cache do Fontconfig do sistema em modo somente leitura, a janela abriu em três de três sessões novas. Em outras três sessões com `/var` vazio, executar `fc-match` e `fc-list` antes do M999 também permitiu abrir a janela nas três tentativas. O erro não se reproduziu no KDE do CachyOS. A causa interna da falha no ambiente isolado permanece em aberto.
+
+No CachyOS com KDE, a atualização reabriu uma única instância. A conexão vinculada de 2,4 GHz leu o perfil, ativou a gravação de ajustes sem envio de macros e indicou **98% sem recarga** na janela e na bandeja. Os dois perfis e os dois atalhos permaneceram idênticos byte a byte. Nenhum ajuste foi enviado ao mouse nessa comparação. As medições físicas de troca de macros e da base a seguir foram feitas em revisões anteriores da Preview 6.
+
+```text
+821a68d15f907a0252e4dac6d90def3178857d1a21937f18ba1c1e11edae6083  M999-3.0-preview6-Linux-x64.tar.gz
+```
 
 ## Troca de perfis com macros
 
@@ -72,7 +101,7 @@ No ensaio anterior à troca automática, o [script de publicação](../Linux/pub
 
 Em uma sessão virtual do KWin com XWayland, um observador de teste no D-Bus conferiu o menu exportado. O executável instalado abriu no modo simulador, minimizou, voltou pelo ícone, mostrou os atalhos com F8 e recuperou as três opções originais ao ocultá-los. O menu **Sair** encerrou o processo. Uma janela com a biblioteca do pacote e o transporte em memória confirmou que uma macro pendente só aparece na bandeja com F8 ativo. O ensaio cobriu cabo e receptor simulados, sem gravar no mouse do usuário.
 
-O SHA-256 abaixo identifica o pacote local com troca automática usado nas quatro rodadas por conexão. A suíte de 110 verificações de perfis também passou diretamente com a biblioteca desse pacote. A Preview 6 continua em desenvolvimento.
+O SHA-256 abaixo identifica o pacote local com troca automática usado nas quatro rodadas por conexão. A suíte de 110 verificações de perfis também passou diretamente com a biblioteca desse pacote.
 
 ```text
 0c635a61576c6e4e11671cf440d58caf18c321a7dad4cea8e8d879b08a233b53  M999-3.0-preview6-Linux-x64.tar.gz
@@ -128,4 +157,4 @@ Em 29/12/2026, o usuário decidiu deixar duas verificações pendentes.
 - **Retomada do PC em 2,4 GHz.** Na BC-250, o CachyOS estava com `sleep.target` e `suspend.target` bloqueados. O bloqueio foi mantido e o PC permaneceu ligado. A bandeja indicou 98% sem recarga durante o uso normal. Falta confirmar o reconhecimento do receptor e uma nova resposta de bateria após uma suspensão real do computador.
 - **Bluetooth.** A conexão direta ficou pendente. A Preview 6 permite ajustar os tempos de suspensão Bluetooth pelo cabo ou pelo receptor de 2,4 GHz. Ela ainda não se comunica diretamente com o mouse por Bluetooth.
 
-A [próxima verificação](../CONTINUAR.md#proposta-para-a-preview-6) é comparar o aplicativo lado a lado com o original.
+A [comparação lado a lado](#comparação-lado-a-lado) registra os fluxos observados e o que depende do Windows com o dispositivo conectado.

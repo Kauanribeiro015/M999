@@ -36,7 +36,7 @@ internal static class Program
 
                 F7    Consultar a bateria pelo cabo USB ou receptor de 2,4 GHz
                 F8    Mostrar ou ocultar as ferramentas Linux sem interromper a gravação automática
-                Engrenagem → Language    Escolher Português (Brasil)
+                F8 → Engrenagem → Language and connection    Escolher Português (Brasil)
                 F8 → Engrenagem          Acessar Diagnóstico USB e Idioma e conexão
                 """);
             return;
