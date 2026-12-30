@@ -215,7 +215,8 @@ try
     }
     Check(store.FilePath == Path.Combine(global, "M999-Preview3", "settings.json") &&
           Desktop.AutoPath == Path.Combine(global, "autostart", "m999-preview3.desktop"),
-          "prévia usa arquivos diferentes da versão estável");
+          "3.0 mantém a configuração e o atalho das prévias");
+    TestesConexao.CapturarComparacao(global, dir, Check);
     TestesConexao.TestarArquivos(global, dir, Check);
     TestesConexao.TestarMenuMacro(global, dir, Check);
     if (!args.Contains("--so-interface"))
@@ -417,8 +418,8 @@ try
           !textos.Any(t => t?.Contains("Linux") == true || t?.Contains("F8") == true),
           "versões sem controles técnicos ou informações de atualização inventadas");
     var modal = win.FindControl<Grid>("Modal")!;
-    Check(modal.Children.Single().Bounds == new Rect(185, 70, 630, 500) &&
-          !textos.Contains("Language") && !textos.Contains("OK"), "engrenagem centralizada como em setwnd.xml");
+    Check(modal.Children.Single().Bounds == new Rect(340, 60, 630, 500) &&
+          !textos.Contains("Language") && !textos.Contains("OK") && textos.Contains("MS") && !textos.Contains("Software"), "engrenagem na posição do M999, apenas a linha MS");
     void Idioma(int indice)
     {
         KeyTap(Key.F8);
@@ -434,7 +435,7 @@ try
     Foto("06-Configuracoes-PT");
     Idioma(0);
     Check(!store.Data.Portuguese && Modal() && !win.LinuxTools, "voltar ao inglês pela engrenagem com F8");
-    Click(790, 96);
+    Click(945, 86);
     Check(!Modal(), "fechar configurações");
     win.ShowAbout();
     Flush();
@@ -451,7 +452,10 @@ try
     Check(!Modal() && store.Data.Profiles.Count == 1, "Cancelar descarta a criação");
     Click(189, 109);
     Click(545, 438);
-    Check(!Modal() && store.Data.Selected.Name == "Profile2", "OK adiciona e seleciona o perfil com nome automático");
+    Check(!Modal() && store.Data.Profiles.Last().Name == "Profile2" && store.Data.Current == 0,
+        "OK adiciona o perfil e mantém a seleção até a troca explícita");
+    Click(155, 107);
+    SelectRow(1);
     Click(190, 433);
     win.FindControl<Canvas>("Sidebar")!.Children.OfType<TextBox>().Single().Text = "CS2";
     KeyTap(Key.Enter);
@@ -462,7 +466,10 @@ try
     Check(!Modal() && store.Data.Profiles.Count == 2, "o X não duplica o perfil");
     Click(72, 606);
     KeyTap(Key.Enter);
-    Check(store.Data.Profiles.Count == 3 && store.Data.Selected.Name == "CS2 (2)", "cópia sem solicitar outro nome");
+    Check(store.Data.Profiles.Count == 3 && store.Data.Selected.Name == "CS2" &&
+        store.Data.Profiles[2].Name == "CS2 copy", "cópia mantém o perfil ativo e usa o sufixo do original");
+    Click(155, 107);
+    SelectRow(2);
     Click(151, 606);
     KeyTap(Key.Escape);
     Check(!Modal() && store.Data.Profiles.Count == 3, "Esc cancela a exclusão");
@@ -552,7 +559,10 @@ try
     Click(543, 438);
     var macro = store.Data.Selected.Macros.Single();
     Check(macro.Name == "Exemplo", "confirmar a macro usa o nome digitado");
-    Check(TempoFixo() is { Text: "50", IsEnabled: true }, "criar a macro recupera o intervalo de 50 ms");
+    Check(TempoFixo() is { Text: "", IsEnabled: false } && macro.DelayAfter && macro.Shared,
+        "macro nova mede intervalos e compartilha a sequência entre perfis");
+    Click(494, 594);
+    Check(TempoFixo() is { Text: "50", IsEnabled: true }, "ativar tempo fixo recupera 50 ms");
     Click(275, 384);
     Check(macro.Steps.Count == 1 && macro.Steps[0].Event == Stroke.MoveLeft, "inserir movimento");
     Click(447, 595);
@@ -564,6 +574,34 @@ try
     Foto("03-Macro-REC");
     Click(446, 595);
     Check(macro.Steps.Count == 5 && macro.Steps[1].Key == "A" && macro.Steps[4].Event == Stroke.Up, "gravação A/B");
+    Check(macro.Steps.All(s => s.Delay == 50), "o clique em STOP não entra na macro de tempo fixo");
+    Click(494, 594);
+    Click(446, 595);
+    KeyTap(Key.K);
+    Click(704, 381);
+    KeyTap(Key.M);
+    Click(446, 595);
+    Check(macro.Steps.Count == 11 &&
+        macro.Steps.Skip(5).Select(s => s.Key).SequenceEqual(["K","K","LB","LB","M","M"]) &&
+        macro.Steps[7].Event == Stroke.Down && macro.Steps[8].Event == Stroke.Up && macro.Steps[^1].Delay == 10,
+        "REC mede K, clique e M na janela e conclui a última espera com 10 ms");
+    Check(bts.GetVisualDescendants().OfType<ListBox>().Single(l => l.Classes.Contains("macroSteps"))
+        .GetVisualDescendants().OfType<Image>().Count() >= 10, "a tabela usa os ícones de teclado, mouse e ação");
+    var ordem = macro.Steps.ToArray();
+    Click(820, 596);
+    Click(855, 596);
+    Check(ordem.SequenceEqual(macro.Steps) && bts.GetVisualDescendants().OfType<Button>()
+        .Count(b => Avalonia.Automation.AutomationProperties.GetName(b) is "Down" or "Bottom" && b.IsEnabled) == 2,
+        "as setas continuam ativas na última linha sem mover a ação");
+    Foto("03-Teclado-Mouse");
+    Click(446, 595);
+    Click(620, 329);
+    KeyTap(Key.Escape);
+    Check(!Modal() && macro.Steps.Count == 11, "Esc descarta o clique provisório");
+    macro.Steps.RemoveRange(5,6);
+    Tab(2);
+    Tab(1);
+    Click(494, 594);
     KeyTap(Key.F8);
     Click(758, 147);
     Check(Modal(), "adicionar tecla");
@@ -647,7 +685,12 @@ try
     Check(next.Data.Selected.Keys[3].Value == "Exemplo" && next.Data.Selected.Macros.Single().Steps[0].Delay == 75 && next.Data.Selected.Dpi[0] == 1350 && next.Data.Selected.Rate == 500 && next.Data.Portuguese, "reabrir estado completo");
     Click(112, 608);
     KeyTap(Key.Enter);
-    Check(store.Data.Selected.Dpi[0] == 400 && store.Data.Selected.Macros.Count == 0, "restaurar perfil");
+    var restaurado = new Store().Data;
+    Check(restaurado.Selected.Dpi[0] == 400 && restaurado.Selected.Keys.SequenceEqual(new Profile().Keys),
+        "restaurar perfil recupera o DPI e os botões de fábrica");
+    Check(restaurado.Selected.Macros.Single() is { Name: "Exemplo", Shared: true } preservada &&
+        preservada.Steps[0].Delay == 75 && restaurado.Profiles.All(p => p.Macros.Contains(preservada)),
+        "restaurar perfil mantém a biblioteca de macros depois de reabrir");
     Click(975, 22);
     Check(!win.IsVisible, "fechar");
     BatteryTests();

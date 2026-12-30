@@ -90,7 +90,7 @@ public partial class MainWindow
     {
         if (ocupadoPerfil || Modal.IsVisible || Choices.IsVisible) return;
         StopInteractions();
-        var content = JanelaClassica(630, 500, 2);
+        var content = JanelaClassica(630, 500, 2, LinuxTools ? null : new Point(340, 60));
         Root.Classes.Add("versions");
         At(content, IconButton(T("Close", "Fechar"), "sysbtn/btn_close_normal", EndDialog,
             "sysbtn/btn_close_hot", "sysbtn/btn_close_down"), 593, 14, 20, 20);
@@ -107,12 +107,16 @@ public partial class MainWindow
             cell.Foreground = Brush.Parse("#999999");
             return cell;
         }
-        Cell(LinuxTools ? T("USB revision", "Revisão USB") : "M999 Ultra", 30, 0, 165);
+        Cell(LinuxTools ? T("USB revision", "Revisão USB") : "MS", 30, 0, 165);
         var revision = Cell("", 205, 0, 160);
         revision.TextAlignment = TextAlignment.Center;
-        Cell(LinuxTools ? "M999 Linux" : "Software", 30, 50, 165);
-        Cell(Program.Edicao, 205, 50, 160).TextAlignment = TextAlignment.Center;
-        foreach (int y in new[] { 0, 50 })
+        ToolTip.SetTip(revision, T("USB revision", "Revisão USB"));
+        if (LinuxTools)
+        {
+            Cell("M999 Linux", 30, 50, 165);
+            Cell(Program.Edicao, 205, 50, 160).TextAlignment = TextAlignment.Center;
+        }
+        for (int y = 0; y <= (LinuxTools ? 50 : 0); y += 50)
         {
             Cell(LinuxTools ? T("Not checked", "Sem consulta") : "—", 411, y, 154);
             At(tabela, Rule(Brushes.Red), 0, y + 49, 570, 1);
@@ -121,7 +125,7 @@ public partial class MainWindow
         {
             tabela.IsVisible = !fullscreenStatus || LinuxTools;
             var version = Data.Real ? Usb.Ativo?.RevisaoUsb : null;
-            revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : LinuxTools ? version : $"USB {version}";
+            revision.Text = string.IsNullOrWhiteSpace(version) ? "—" : LinuxTools ? version : $"V{version}";
         }
         Refresh();
         atualizarPreferencias = Refresh;

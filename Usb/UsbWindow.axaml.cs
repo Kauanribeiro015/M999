@@ -38,7 +38,7 @@ public partial class UsbWindow : Window
         relatorio = new(monitor);
         InitializeComponent();
         Title = $"M999 • Diagnóstico USB • {Program.Edicao}";
-        VersaoApp.Text = $"M999   /   {Program.Edicao.Replace(" Preview ", "   •   PRÉVIA ")}";
+        VersaoApp.Text = $"M999   /   {Program.Edicao}";
         Etapa.ItemsSource = RelatorioUsb.Etapas;
         Etapa.SelectedIndex = 0;
         Feedback.Text = Inicial;

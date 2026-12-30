@@ -44,6 +44,7 @@ public partial class MainWindow
             {
                 var p = await LerArquivo<Profile>(opcoes);
                 if (p == null) return;
+                foreach (var seq in p.Macros) seq.Shared = false;
                 store.Add(p, Store.Unique(p.Name, Data.Profiles.Select(x => x.Name)));
                 macroIndex = rowIndex = -1;
             }
@@ -57,6 +58,7 @@ public partial class MainWindow
                     return;
                 }
                 m.Name = Store.Unique(m.Name, P.Macros.Select(x => x.Name));
+                m.Shared = false;
                 AddMacro(m);
             }
             Draw();
@@ -82,7 +84,7 @@ public partial class MainWindow
             var bytes = ArquivosWindows.ExportarMacro(macro);
             using var fluxo = new MemoryStream(bytes);
             var lida = Store.ImportarArquivo<Sequence>(fluxo, macro.Name + ".mac");
-            if (macro.Name == lida.Name && macro.Steps.SequenceEqual(lida.Steps))
+            if (macro.Name == lida.Name && macro.MesmosEventos(lida))
                 return ("mac", bytes);
         }
         catch (InvalidDataException)

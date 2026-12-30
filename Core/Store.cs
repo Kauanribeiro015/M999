@@ -50,6 +50,7 @@ public sealed class Store
 
             if (!loaded.RestoreProfile)
                 loaded.Current = 0;
+            loaded.ReligarBiblioteca();
             Data = loaded;
         }
         catch (Exception e)
@@ -122,14 +123,15 @@ public sealed class Store
         return candidate;
     }
 
-    public void Add(Profile p, string name)
+    public void Add(Profile p, string name, bool selecionar = true)
     {
         if (Data.Profiles.Count >= MaxProfiles)
             throw new InvalidDataException("Limite de 32 perfis.");
         p.Name = Title(name, Data.Profiles.Select(q => q.Name));
+        Data.IncluirBiblioteca(p);
         Validate(p);
         Data.Profiles.Add(p);
-        Data.Current = Data.Profiles.Count - 1;
+        if (selecionar) Data.Current = Data.Profiles.Count - 1;
     }
 
     public void Delete()

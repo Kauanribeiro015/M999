@@ -342,7 +342,7 @@ public partial class MainWindow
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = false;
     }
 
-    Canvas JanelaClassica(int largura, int altura, int borda = 1)
+    Canvas JanelaClassica(int largura, int altura, int borda = 1, Point? origem = null)
     {
         Notice.IsVisible = false;
         var painel = new Canvas { Background = Brushes.Black };
@@ -351,7 +351,9 @@ public partial class MainWindow
         {
             Width = largura, Height = altura, BorderThickness = new Thickness(borda),
             BorderBrush = Brushes.Red, Background = Brushes.Black, Child = painel,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+            Margin = origem is { } pt ? new Thickness(pt.X, pt.Y, 0, 0) : default,
+            HorizontalAlignment = origem == null ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+            VerticalAlignment = origem == null ? VerticalAlignment.Center : VerticalAlignment.Top
         });
         return painel;
     }
@@ -368,7 +370,7 @@ public partial class MainWindow
         Sidebar.IsEnabled = ProfileUsb.IsEnabled = Top.IsEnabled = Host.IsEnabled = Offline.IsEnabled = true;
     }
 
-    void Prompt(string pergunta, Action confirmar, int botoes = 0)
+    void Prompt(string pergunta, Action confirmar, int botoes = 0, bool aplicarPerfil = false)
     {
         if (Modal.IsVisible || Choices.IsVisible) return;
         var panel = JanelaClassica(500, 300);
@@ -390,7 +392,7 @@ public partial class MainWindow
             confirmar();
             EndDialog();
             Draw();
-            Save(botoes == 0 ? Parte.Nenhuma : Parte.Botoes, botoes);
+            Save(botoes == 0 ? Parte.Nenhuma : Parte.Botoes, botoes, selecionarPerfil: aplicarPerfil);
         });
         Opcao(239, "OK", accept);
         Opcao(359, T("Cancel", "Cancelar"), EndDialog);

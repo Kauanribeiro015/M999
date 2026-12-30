@@ -34,7 +34,7 @@ internal sealed class BancoEnviado
             if ((anterior.Type == Mode.Macro || atual.Type == Mode.Macro || (afetados & (1 << i)) != 0)
                 && atual != anterior) return false;
         }
-        return fonte.Macros.All(m => perfil.Macros.Any(s => s.Name == m.Name && s.Steps.SequenceEqual(m.Steps)));
+        return fonte.Macros.All(m => perfil.Macros.Any(s => s.Name == m.Name && s.MesmosEventos(m)));
     }
 
     BancoEnviado(PerfilMouse mouse, Profile perfil, byte[]? banco)
@@ -110,13 +110,13 @@ internal sealed class BancoEnviado
         var perfil = leitura.Carregar(local);
         foreach (var seq in fonte.Macros)
         {
-            var existente = perfil.Macros.Find(m => m.Name == seq.Name && m.Steps.SequenceEqual(seq.Steps));
+            var existente = perfil.Macros.Find(m => m.Name == seq.Name && m.MesmosEventos(seq));
             if (existente == null)
             {
                 existente = new Sequence
                 {
                     Name = Store.Unique(seq.Name, perfil.Macros.Select(m => m.Name)),
-                    Steps = [..seq.Steps]
+                    DelayAfter = seq.DelayAfter, Steps = [..seq.Steps]
                 };
                 perfil.Macros.Add(existente);
             }

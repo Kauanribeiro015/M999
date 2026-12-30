@@ -66,22 +66,30 @@ internal static partial class ArquivosWindows
         return p;
     }
 
+    const string IdOriginal = "yyyy_MM_dd_HH_mm_ss_fff";
+
     internal static Sequence Macro(JsonElement raiz, string arquivo)
     {
         var lista = Campo(raiz, "Events");
         if (lista.ValueKind != JsonValueKind.Array || lista.GetArrayLength() is < 1 or > Store.MaxSteps) throw Erro();
         var nome = raiz.TryGetProperty("MacroName", out var n) ? Nome(n) : Store.Title(Path.GetFileNameWithoutExtension(arquivo), []);
-        var m = new Sequence { Name = nome };
+        // O M999 original grava o horário como identificador. A Preview 6
+        // usava UUID e esperas anteriores, inclusive nos .mac já distribuídos.
+        bool depois = raiz.TryGetProperty("Guid", out var id) && id.ValueKind == JsonValueKind.String &&
+            DateTime.TryParseExact(id.GetString(), IdOriginal, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        var m = new Sequence { Name = nome, DelayAfter = depois };
         foreach (var item in lista.EnumerateArray())
         {
             int tipo = Numero(item, "Type", 127), valor = Numero(item, "Button", 255);
             int espera = Numero(item, "Delay", 65535);
             bool down = Campo(item, "Action").ToString() switch { "down" => true, "up" => false, _ => throw Erro() };
-            if (espera > 60000)
+            if (!depois && espera > 60000)
             {
                 m.Steps.Add(new Step("Wait", Stroke.Wait, 60000));
                 espera -= 60000;
             }
+            int restante = depois ? Math.Max(0, espera - 60000) : 0;
+            espera -= restante;
             if (tipo is 4 or 5)
             {
                 var caminho = tipo == 4 ? down ? Stroke.MoveLeft : Stroke.MoveRight
@@ -90,6 +98,7 @@ internal static partial class ArquivosWindows
             }
             else
                 m.Steps.Add(new Step(MacrosMouse.NomeBotao(tipo, valor), down ? Stroke.Down : Stroke.Up, espera));
+            if (restante > 0) m.Steps.Add(new Step("Wait", Stroke.Wait, restante));
         }
         Store.Validate(m);
         return m;
@@ -107,10 +116,10 @@ internal static partial class ArquivosWindows
                 Delay = (bytes[pos] + 256 * bytes[pos + 1]).ToString(CultureInfo.InvariantCulture),
                 Type = bytes[pos + 2] & 0x7f
             });
-        // O arquivo guarda a espera anterior à ação. Só o banco USB desloca as esperas.
+        string id = macro.DelayAfter ? DateTime.Now.ToString(IdOriginal, CultureInfo.InvariantCulture) : Guid.NewGuid().ToString("D");
         return JsonSerializer.SerializeToUtf8Bytes(new
         {
-            Events = eventos, Guid = Guid.NewGuid().ToString("D"), MacroName = macro.Name, Version = 64
+            Events = eventos, Guid = id, MacroName = macro.Name, Version = 64
         }, Opcoes);
     }
 }

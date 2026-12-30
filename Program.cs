@@ -11,7 +11,7 @@ using System.Reflection;
 namespace M999;
 internal static class Program
 {
-    internal const string Edicao = "3.0 Preview 6";
+    internal const string Edicao = "3.0";
     [STAThread]
     public static void Main(string[] args)
     {

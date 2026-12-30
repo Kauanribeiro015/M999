@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0 Preview 6 • Linux x86-64
+KING ULTRA M999 • 3.0 estável • Linux x86-64
 Projeto independente em C# para uso local e estudo. A leitura da bateria
 foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
 direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
@@ -140,8 +140,12 @@ Para interromper o envio, clique em Pausar.
 Com a gravação automática ativa, escolha um perfil na lista do canto
 superior esquerdo. Após uma pausa de 650 ms, o app aplica o DPI,
 a taxa USB, o desempenho e os botões compatíveis.
-F8 mostra os valores confirmados em No mouse. Criar ou importar um
-perfil não envia seus dados. Para aplicar, selecione-o na lista.
+F8 mostra os valores confirmados em No mouse. Ao criar ou duplicar,
+o perfil atual continua selecionado. Importar também deixa a aplicação
+para quando você escolher o perfil na lista. Ao confirmar Restaurar
+ou Excluir com a gravação automática ativa, o aplicativo aplica os
+ajustes compatíveis do perfil resultante. Restaurar preserva a lista
+de macros e volta os botões às funções padrão no perfil.
 
 Autorize as macros uma vez em cada perfil. Para alternar entre perfis
 já autorizados na mesma sessão, basta selecionar o que deseja usar.
@@ -251,8 +255,12 @@ MACROS
 1. Na aba Macros, digite até 10 caracteres, clique em + e confirme
    com OK. Deixe o campo vazio para gerar o nome automaticamente.
    O lápis altera o nome. Os nomes longos já salvos são preservados.
-   Clique em REC, digite na janela e clique em STOP para inserir.
-   Esc ou sair da janela durante a gravação descarta as novas teclas.
+   As novas macros aparecem em todos os perfis. As atribuições dos
+   botões continuam independentes. Editar, renomear ou excluir uma
+   sequência compartilhada afeta essa sequência nos demais perfis.
+   Macros antigas ou importadas permanecem locais a cada perfil.
+   Clique em REC, use teclas e botões dentro da janela e clique em STOP
+   para inserir. Esc ou perder o foco da janela descarta a gravação.
    Clique com o botão direito na tabela para inserir ações do mouse. Use
    Gravar antes, Gravar depois ou Editar. A opção Ignorar espera zera
    os intervalos da nova gravação. Pressione F8 para ver a prévia no
@@ -275,8 +283,10 @@ MACROS
    A pasta antes-de-aplicar/macros/ guarda versões locais anteriores
    ao atualizar um banco reconhecido. Não recupera eventos desconhecidos.
 4. Cabem até 60 eventos por sequência no editor de envio. Cada clique
-   usa dois eventos. Solte as teclas que pressionou e termine com uma
-   ação. A espera antes de cada ação pode somar até 65535 ms.
+   usa dois eventos. Solte as teclas que pressionou. A espera por
+   evento pode somar até 65535 ms. Em macros novas, a espera acontece
+   depois da ação na mesma linha. A gravação com intervalos medidos
+   termina com 10 ms. As antigas conservam a espera antes da ação.
 
 Para repetir o exemplo validado, importe Exemplos/Movimento-M999.json
 na aba Macros e selecione o modo de contagem com 1 repetição. A sequência
@@ -377,9 +387,9 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra Preview 6
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra 3.0
 no menu. A instalação local fica em ~/.local/opt/m999-preview3.
-As Previews 3 a 6 usam ~/.config/M999-Preview3/ e o mesmo atalho.
+A versão 3.0 e as Previews 3 a 6 usam ~/.config/M999-Preview3/ e o mesmo atalho.
 Antes de reinstalar, encerre o app inclusive na bandeja e execute
 ./remover.sh da versão instalada. Esse script preserva os perfis e as
 macros, mas remove a entrada de login gerenciada. Após reinstalar,

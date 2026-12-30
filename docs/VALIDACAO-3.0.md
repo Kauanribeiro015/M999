@@ -1,0 +1,58 @@
+# M999 Ultra 3.0 para Linux
+
+A versão estável abrange o M999 de revisão 0104 pelo receptor de 2,4 GHz ou pelo cabo USB de dados, uma conexão por vez. A referência foi o programa da Redragon fornecido pelo usuário. O aplicativo Linux funciona sem Wine no uso diário.
+
+[Versão 3.0.0 e pacote Linux](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) · [Baixar a comparação interativa em HTML](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/Comparacao-M999-3.0.html)
+
+## Comparação de 29/12/2026
+
+O Windows nativo estava indisponível. No CachyOS, uma leitura do receptor Telink 0104 encontrou **800 DPI, 1.000 Hz, debounce de 6 ms e luz fixa**. A bateria informou 98% sem recarga na coleta inicial. O percentual nos pares de capturas reproduz essa leitura.
+
+O executável original foi aberto no Wine em uma sessão gráfica isolada, sem rede nem acesso ao USB real. Um receptor virtual reproduziu a identificação, os ajustes, os botões e o estado de bateria capturados no Linux. A ordem das coleções do descritor virtual foi adaptada para o Wine reconhecer a interface de configuração. O ambiente registrou os pedidos de gravação e os respondeu em memória. Esse procedimento permite observar as decisões do programa. A aceitação desses comandos pelo aparelho exige um ensaio físico separado.
+
+| Operação | Comportamento conferido e aplicado na 3.0 |
+| --- | --- |
+| Adicionar e duplicar perfis | O perfil em uso continua selecionado. A cópia recebe um sufixo. Nenhum dos dois comandos aplica o novo perfil. |
+| Escolher um perfil | No original, a alternância entre dois perfis selecionou 800 e 1.600 DPI, 1.000 e 500 Hz, 6 e 12 ms. No Linux a aplicação depende da gravação automática e da validação das atribuições. |
+| Restaurar e excluir | Na sessão automática, confirmar a ação aplica os ajustes compatíveis do perfil resultante. Restaurar conserva as macros e repõe a função padrão dos botões no perfil. |
+| Biblioteca | A lista de macros novas acompanha os perfis. Cada perfil mantém suas atribuições e sua própria autorização de envio. Sequências antigas ou importadas ficam independentes. |
+| REC e STOP | Teclas e botões inseridos na janela geram linhas de pressionar e soltar. O clique em STOP fica fora da sequência. Esc e perda de foco descartam os eventos provisórios. |
+| Intervalos | Nas macros novas, o tempo na linha sucede a ação. A gravação medida termina em 10 ms. A opção de tempo fixo começa desligada nos perfis novos de uma instalação limpa. As prévias conservam a posição anterior das pausas. |
+| Configurações | O painel normal identifica o mouse como MS e mostra a revisão USB com o prefixo V. O Linux deixa um traço em Atualizações porque não consulta o servidor do fabricante. A versão do app fica em Sobre e no F8. |
+
+![Macro de teste da 3.0 com K, clique esquerdo e M no editor em inglês](../Previews/3.0-Macros.png)
+
+### Conferência dos intervalos
+
+O programa da Redragon gravou K, clique esquerdo e M. A macro original trouxe esperas de 60, 192, 90, 270, 60 e 10 ms. A [verificação da 3.0](../Tests/Paridade30.cs) compara os 24 bytes dos seis eventos e os três bytes da atribuição a Avançar com os capturados no Wine. A conferência cobre esses campos. Cabeçalhos reservados e o conteúdo integral da memória do mouse ficam fora da comparação.
+
+Na instalação isolada, o executável portátil registrou a mesma ordem de teclas e cliques com intervalos medidos pela própria janela. Os tempos reais variam entre gravações. Os testes também cobrem as pausas de até 65.535 ms, o formato das prévias e a persistência da biblioteca compartilhada.
+
+## Instalação no CachyOS
+
+A compilação terminou sem erros ou avisos. A suíte completa passou em **1.090 verificações** com a compilação de desenvolvimento e novamente com a biblioteca do pacote Linux x86-64. O teste de inicialização automática foi repetido em pastas independentes. O instalador foi conferido em diretórios temporários de instalação e configuração. O executável abriu a janela de 1.000 × 640 e identificou a ausência do dispositivo no ambiente isolado. A gravação local de K, clique e M foi feita no modo de simulação.
+
+Após a cópia de segurança da Preview 6, o serviço de início do KDE abriu a versão 3.0.0 na conta real. O menu e a inicialização apontaram para a mesma instalação. O arquivo de preferências e os dois perfis permaneceram idênticos. Não houve reinicialização do computador nesta rodada.
+
+O M999 em 2,4 GHz confirmou o perfil e a gravação automática de ajustes ficou ativa, sem envio de macros. A janela e a bandeja mostraram **95% sem recarga**. Uma primeira conferência independente foi interrompida por falta de confirmação do aparelho. A repetição concluiu a leitura de **800 DPI, 1.000 Hz, 6 ms e luz fixa**. Os **87 bytes do perfil e os 126 bytes dos botões** coincidiram com a coleta anterior à troca. Nenhum ajuste foi gravado no aparelho nesta comparação.
+
+## Como repetir
+
+Use o SDK .NET 10 no Linux. Os testes abaixo usam uma configuração temporária. Os pares de referência do Linux são gerados em Capturas com nomes iniciados por 3.0. O instalador proprietário, as respostas USB pessoais e os arquivos de configuração do usuário ficam fora do repositório.
+
+```bash
+dotnet restore Tests/Tests.csproj
+dotnet build Tests/Tests.csproj --no-restore
+dotnet run --no-build --project Tests/Tests.csproj -- ./Capturas
+bash Linux/publicar.sh
+```
+
+O pacote contém o runtime. Na pasta do arquivo gerado, execute `sha256sum -c M999-3.0-Linux-x64.tar.gz.sha256`. Uma recompilação pode ter outro hash. O arquivo desta rodada teve SHA-256 `cd9abaa2960104d2d988e735363cf9cd8b725ec4f01e162869d4b954d455e7ab`.
+
+![M999 Ultra 3.0 instalado no CachyOS, com o receptor de 2,4 GHz e 95% de bateria](../Previews/M999-3.0-CachyOS.png)
+
+## Escopo e limites
+
+Os [ensaios físicos da Preview 6](VALIDACAO-PREVIEW-6.md) documentam a troca de macros autorizadas nas duas conexões e a bateria na base de carregamento. A [Preview 5](VALIDACAO-PREVIEW-5.md) inclui outras medições no aparelho. A conferência desta versão preservou as permissões de gravação e a leitura ao iniciar.
+
+A comparação em Windows nativo com o mouse físico permanece em aberto. As fontes e alguns espaçamentos podem variar entre Wine e Avalonia. O Linux abre as opções de ponteiro do KDE, mantém as ferramentas adicionais no F8 e exige autorização para substituir macros. O banco de eventos antigo não pode ser lido do mouse. Atualização de firmware, pareamento e conexão Bluetooth direta ficam fora desta versão. A retomada da suspensão do PC na BC-250 foi adiada a pedido do usuário.

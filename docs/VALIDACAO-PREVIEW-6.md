@@ -65,7 +65,7 @@ Os perfis usaram a mesma macro **Movimento** no mesmo índice, com uma repetiç�
 
 ### Como repetir
 
-Os comandos abaixo repetem apenas a verificação em memória, com perfis de teste. Para medir a execução no aparelho, siga as [orientações do ensaio físico](../CONTINUAR.md#proposta-para-a-preview-6). Na raiz do código, use um terminal Bash com o SDK .NET 10.
+Os comandos abaixo repetem apenas a verificação em memória, com perfis de teste. Para medir a execução no aparelho, siga as [orientações do ensaio físico](../CONTINUAR.md#histórico-da-preview-6). Na raiz do código, use um terminal Bash com o SDK .NET 10.
 
 ```bash
 area=$(mktemp -d)

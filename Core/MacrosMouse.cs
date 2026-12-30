@@ -7,7 +7,7 @@ namespace M999;
 internal sealed class MacrosMouse
 {
     internal const int Capacidade = 24 * 128, MaxEventos = 60;
-    readonly List<(string Nome, byte[] Eventos)> itens = [];
+    readonly List<(string Nome, byte[] Eventos, bool Depois)> itens = [];
 
     internal byte[] Vincular(Profile perfil, Binding comando)
     {
@@ -19,7 +19,7 @@ internal sealed class MacrosMouse
             var macro = perfil.Macros.SingleOrDefault(m => m.Name == comando.Value)
                 ?? throw new InvalidDataException("A macro atribuída não existe.");
             indice = itens.Count;
-            itens.Add((macro.Name, CodificarEventos(macro)));
+            itens.Add((macro.Name, CodificarEventos(macro), macro.DelayAfter));
         }
         if (comando.Release == ReleaseMode.Counted)
         {
@@ -47,11 +47,11 @@ internal sealed class MacrosMouse
             Numero(16 + i * 2, inicio);
             byte[] eventos = itens[i].Eventos;
             Numero(inicio, eventos.Length / 4);
-            // O editor e o .mac esperam antes da ação. O M999 0104 espera depois.
-            // A ação atual recebe a espera da próxima, inclusive entre repetições.
+            // O M999 espera depois da ação. Só os arquivos antigos precisam
+            // do deslocamento circular que conserva a pausa entre repetições.
             var destino = banco.AsSpan(inicio + 4, eventos.Length);
             eventos.CopyTo(destino);
-            for (int pos = 0; pos < eventos.Length; pos += 4)
+            for (int pos = 0; !itens[i].Depois && pos < eventos.Length; pos += 4)
             {
                 int proxima = (pos + 4) % eventos.Length;
                 eventos.AsSpan(proxima, 2).CopyTo(destino[pos..]);
@@ -111,7 +111,18 @@ internal sealed class MacrosMouse
 
         foreach (var passo in macro.Steps)
         {
-            espera += passo.Delay;
+            if (macro.DelayAfter && passo.Event == Stroke.Wait)
+            {
+                if (saida.Count == 0) throw new InvalidDataException("Insira a primeira pausa após uma ação.");
+                int pos = saida.Count - 4;
+                int total = saida[pos] + 256 * saida[pos + 1] + passo.Delay;
+                if (total > ushort.MaxValue) throw new InvalidDataException("Uma espera excede 65535 ms.");
+                saida[pos] = (byte)total;
+                saida[pos + 1] = (byte)(total >> 8);
+                continue;
+            }
+            bool clique = macro.DelayAfter && passo.Event == Stroke.Click;
+            espera += clique ? 0 : passo.Delay;
             if (passo.Event == Stroke.Wait) continue;
             if (passo.Event is >= Stroke.MoveLeft and <= Stroke.MoveDown)
             {
@@ -128,6 +139,7 @@ internal sealed class MacrosMouse
             if (passo.Event is Stroke.Up or Stroke.Click)
             {
                 if (!pressionadas.Remove(tecla)) throw new InvalidDataException("A macro solta um botão sem pressionar.");
+                if (clique) espera = passo.Delay;
                 Emitir(tecla.Tipo, tecla.Valor, false);
             }
         }

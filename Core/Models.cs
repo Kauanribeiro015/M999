@@ -55,6 +55,14 @@ public sealed class Sequence
 {
     public string Name { get; set; } = "Macro1";
     public List<Step> Steps { get; set; } = [];
+    // As prévias guardavam o intervalo antes da ação. O gravador original
+    // apresenta e grava a espera depois dela. Não reinterpretar perfis antigos.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DelayAfter { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Shared { get; set; }
+    internal bool MesmosEventos(Sequence outra) =>
+        DelayAfter == outra.DelayAfter && Steps.SequenceEqual(outra.Steps);
 }
 
 public sealed class Profile
@@ -86,7 +94,7 @@ public sealed class Profile
     public string Led { get; set; } = "Breath";
     public Binding[] Keys { get; set; } = MouseKeys.Take(5).Select(k => new Binding(Mode.Mouse, k)).ToArray();
     public List<Sequence> Macros { get; set; } = [];
-    public bool Fixed { get; set; } = true;
+    public bool Fixed { get; set; }
     public int Interval { get; set; } = 50;
     public int Pointer { get; set; } = 10;
     public int Scroll { get; set; } = 3;
@@ -134,7 +142,7 @@ public sealed class Profile
     }
 }
 
-public sealed class Settings
+public sealed partial class Settings
 {
     public int Version { get; set; } = 23;
     public List<Profile> Profiles { get; set; } = [new()];

@@ -418,8 +418,8 @@ public partial class MainWindow
             AtualizarAutomatico();
             if (!selecionarPerfil) return;
         }
-        // Só o seletor e a bandeja geram esse pedido. Criar, importar, excluir
-        // ou carregar um perfil na inicialização continuam sem gravação.
+        // A seleção explícita e a restauração ou exclusão confirmada aplicam
+        // o perfil resultante. Criar, copiar, importar e iniciar não o enviam.
         if (selecionarPerfil) automatico.SelecionarPerfil();
         else automatico.Editar(partes, botoes, ajuste);
         if (!automatico.Pendente) return;

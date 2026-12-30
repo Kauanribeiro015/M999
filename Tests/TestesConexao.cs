@@ -125,16 +125,16 @@ static partial class TestesConexao
             Captura(tela, fotos, "M999-Bateria");
             Clicar(tela, 907, 22);
             bool Texto(string texto) => painel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == texto);
-            check(Texto("USB 0104") && !Texto("M999 Linux") && !Texto("Not checked") && !Texto("Language and connection") &&
+            check(Texto("V0104") && !Texto("M999 Linux") && !Texto("Not checked") && !Texto("Language and connection") &&
                 envios == 1, "engrenagem usa a revisão USB do receptor confirmado sem nova consulta");
             Captura(tela, fotos, "M999-Versoes");
             F8(tela);
             check(Texto("0104") && Texto("Language and connection") && Texto("USB diagnostics") &&
                 envios == 1, "F8 mostra as ferramentas na engrenagem sem nova consulta");
             F8(tela);
-            check(!Texto("USB diagnostics") && !Texto("Language") && Texto("USB 0104") && envios == 1,
+            check(!Texto("USB diagnostics") && !Texto("Language") && Texto("V0104") && envios == 1,
                 "F8 restaura a engrenagem normal sem sair da janela");
-            Clicar(tela, 790, 96);
+            Clicar(tela, 945, 86);
             F7();
             check(Esperar(() => tela.EstadoBandeja.Contains("64% • Charging")) && envios == 2,
                 "F7 faz uma nova consulta na tela principal já confirmada");
@@ -381,8 +381,8 @@ static partial class TestesConexao
             var botao = painel.FindControl<Button>("PedirBateria")!;
             var bateria = painel.FindControl<TextBlock>("Bateria")!;
             var feedback = painel.FindControl<SelectableTextBlock>("Feedback")!;
-            check(painel.FindControl<TextBlock>("VersaoApp")!.Text?.Contains("PRÉVIA 6") == true,
-                "diagnóstico identifica a Preview 6");
+            check(painel.FindControl<TextBlock>("VersaoApp")!.Text?.Contains("M999   /   3.0") == true,
+                "diagnóstico identifica a versão 3.0");
             check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar && botao.IsVisible) &&
                 !botao.IsEnabled && envios == 0, "nenhuma solicitação automática ao abrir diagnóstico");
             check(painel.FindControl<ComboBox>("Etapa")!.SelectedIndex == (cabo ? 2 : 1), "sugere etapa da conexão atual");

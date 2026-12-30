@@ -102,8 +102,8 @@
     </Style>
     <Style Selector="ListBox.macroNames ListBoxItem">
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      <Setter Property="MinHeight" Value="26"/>
-      <Setter Property="Height" Value="26"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Height" Value="30"/>
     </Style>
     <Style Selector="ListBox.macroNames ListBoxItem /template/ ContentPresenter">
       <Setter Property="Background">
@@ -125,7 +125,7 @@
     </Style>
     <Style Selector="ListBox.macroSteps ListBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#FE0000"/>
-      <Setter Property="Foreground" Value="#2F2F2F"/>
+      <Setter Property="Foreground" Value="White"/>
     </Style>
     <Style Selector="ListBox.macroSteps ListBoxItem:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#FE0000"/>

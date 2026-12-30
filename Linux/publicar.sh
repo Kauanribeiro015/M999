@@ -2,7 +2,7 @@
 # Gera um pacote portátil em uma pasta de saída nova, sem instalar.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-nome="M999-3.0-preview6-Linux-x64"
+nome="M999-3.0-Linux-x64"
 mkdir -p Pacotes
 area="$(mktemp -d "$PWD/Pacotes/publicacao-XXXXXX")"
 dest="$area/$nome"
@@ -11,4 +11,5 @@ cp -a Licencas LEIA-ME.txt Linux/instalar.sh Linux/remover.sh Linux/permitir-rec
 cp Assets/app.png "$dest/m999-preview3.png"
 chmod 755 "$dest"/{instalar.sh,remover.sh,permitir-receptor.sh,M999,createdump}
 tar -C "$area" --owner=0 --group=0 --numeric-owner -cf - "$nome" | gzip -4 > "$area/$nome.tar.gz"
+(cd "$area" && sha256sum "$nome.tar.gz" > "$nome.tar.gz.sha256")
 echo "Pacote criado em $area/$nome.tar.gz"

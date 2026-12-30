@@ -48,6 +48,7 @@ internal static class MacroLinux
         HashSet<int> pressionadas = [];
         foreach (var passo in macro.Steps)
         {
+            int antes = macro.DelayAfter ? 0 : passo.Delay;
             switch (passo.Event)
             {
                 case Stroke.Wait:
@@ -56,14 +57,14 @@ internal static class MacroLinux
                 case >= Stroke.MoveLeft and <= Stroke.MoveDown:
                     int eixo = passo.Event is Stroke.MoveUp or Stroke.MoveDown ? 1 : 0;
                     int sentido = passo.Event is Stroke.MoveLeft or Stroke.MoveUp ? -1 : 1;
-                    acoes.Add(new(passo.Delay, Relativo, eixo, sentido * int.Parse(passo.Key)));
+                    acoes.Add(new(antes, Relativo, eixo, sentido * int.Parse(passo.Key)));
                     break;
                 default:
                     int codigo = Codigo(passo.Key);
                     bool soltar = passo.Event == Stroke.Up;
                     if (soltar ? !pressionadas.Remove(codigo) : !pressionadas.Add(codigo))
                         throw new InvalidDataException("Confira a ordem de pressionar e soltar • " + passo.Key);
-                    acoes.Add(new(passo.Delay, Tecla, codigo, soltar ? 0 : 1));
+                    acoes.Add(new(antes, Tecla, codigo, soltar ? 0 : 1));
                     if (passo.Event == Stroke.Click)
                     {
                         acoes.Add(new(15, Tecla, codigo, 0));
@@ -71,6 +72,8 @@ internal static class MacroLinux
                     }
                     break;
             }
+            if (macro.DelayAfter && passo.Event != Stroke.Wait && passo.Delay > 0)
+                acoes.Add(new(passo.Delay, 0, 0, 0));
         }
         if (pressionadas.Count > 0) throw new InvalidDataException("Falta soltar uma tecla ou botão no fim da macro.");
         if (!acoes.Any(a => a.Tipo != 0)) throw new InvalidDataException("Inclua pelo menos uma ação.");

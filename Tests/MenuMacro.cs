@@ -17,6 +17,7 @@ static partial class TestesConexao
         var fim = new Step("12", Stroke.MoveLeft, 75);
         var macro = new Sequence { Name = "Movimento", Steps = [inicio, fim] };
         loja.Data.Selected.Macros.Add(macro);
+        loja.Data.Selected.Fixed = true;
         loja.Data.Selected.Interval = 85;
         loja.Save();
         var janela = new MainWindow(loja);

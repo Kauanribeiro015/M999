@@ -70,6 +70,7 @@ static class TestesPerfil
         TestesAutomatico.Executar(temp, check);
         TestesCabo.Executar(temp, check);
         CompatibilidadeWindows.Testar(check);
+        Paridade30.Conferir(Path.Combine(temp, "paridade-30"), check);
         var radio = TestesBateria.Receptor();
         var m = new MouseTeste();
         string pasta = Path.Combine(temp, "perfis");

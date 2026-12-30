@@ -302,8 +302,8 @@ public partial class MainWindow : Window
         At(Sidebar, ProfileIcon(T("Add", "Criar perfil"), "add", () => Prompt(T("Confirm the addition profile?", "Adicionar um perfil?"), () =>
         {
             StopInteractions();
-            store.Add(new(), Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)));
-            macroIndex = rowIndex = -1;
+            var padrao = new Profile { Fixed = P.Fixed, Interval = P.Interval };
+            store.Add(padrao, Store.Unique("Profile" + (Data.Profiles.Count + 1), Data.Profiles.Select(p => p.Name)), selecionar: false);
         })), 157, 33, 30, 30);
         string[] names = [T("Button Settings", "Botões"), T("Macro Management", "Macros"), T("Other Settings", "Outros ajustes"), T("Performance Setting", "Desempenho")];
         string[] icons = ["key", "marco", "DPI", "key"];
@@ -377,24 +377,26 @@ public partial class MainWindow : Window
         Tool(1, "copy", T("Copy", "Duplicar perfil"), () => Prompt(T("Confirm replication profile?", "Duplicar o perfil?"), () =>
         {
             StopInteractions();
-            store.Add(Store.Copy(P), Store.Unique(P.Name, Data.Profiles.Select(p => p.Name)));
-            macroIndex = rowIndex = -1;
+            string sufixo = T(" copy", " cópia");
+            string nome = P.Name[..Math.Min(P.Name.Length, 24 - sufixo.Length)] + sufixo;
+            store.Add(Store.Copy(P), Store.Unique(nome, Data.Profiles.Select(p => p.Name)), selecionar: false);
         }));
-        Tool(2, "reset", T("Reset", "Restaurar perfil"), () => Prompt(T("Reset to default settings?", "Restaurar os ajustes padrão e apagar as macros?"), () =>
+        Tool(2, "reset", T("Reset", "Restaurar perfil"), () => Prompt(T("Reset to default settings?", "Restaurar os ajustes padrão deste perfil?"), () =>
         {
             StopInteractions();
-            Data.Profiles[Data.Current] = new Profile
-            {
-                Name = P.Name
-            };
+            var limpo = new Profile { Name = P.Name, Fixed = P.Fixed, Interval = P.Interval, Macros = P.Macros };
+            Data.IncluirBiblioteca(limpo);
+            Data.Profiles[Data.Current] = limpo;
             macroIndex = rowIndex = -1;
-        }));
-        Tool(3, "sub", T("Delete Selected", "Excluir perfil"), () => Prompt(T("Confirm deletion profile?", "Excluir o perfil e suas macros?"), () =>
+            SelectedKey = null;
+        }, aplicarPerfil: true));
+        Tool(3, "sub", T("Delete Selected", "Excluir perfil"), () => Prompt(T("Confirm deletion profile?", "Excluir o perfil selecionado?"), () =>
         {
             StopInteractions();
             store.Delete();
             macroIndex = rowIndex = -1;
-        }));
+            SelectedKey = null;
+        }, aplicarPerfil: true));
         Tool(4, "export", T("Export", "Exportar perfil"), () => EscolherExportacao(perfil: true));
     }
 }

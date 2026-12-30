@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia apresenta a **3.0 Preview 6** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
+Este guia apresenta a **versão 3.0** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -17,11 +17,13 @@ Este guia apresenta a **3.0 Preview 6** para o Redragon King Ultra M999 no Linux
 
 O percentual da captura vem de um dispositivo de teste. A seção de DPI inclui duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
 
-## Atualização para a Preview 5
+## Atualização para a versão 3.0
 
-Na [atualização da Preview 4](LEIA-ME.txt), o aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos. Para conferir a versão instalada, abra a engrenagem e veja a linha **Software**. A linha **M999 Ultra** mostra a revisão USB do dispositivo.
+Baixe a [versão 3.0.0](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
 
-No teste de atualização no CachyOS, os dois perfis salvos permaneceram intactos. A troca de perfil na bandeja aplicou 1.600 DPI e o retorno a 800 DPI restaurou os 213 bytes de ajustes e botões. Em uma pasta de teste, a Preview 5 abriu e salvou um perfil da Preview 4 com uma macro de movimento. O arquivo permaneceu idêntico, inclusive os intervalos e o vínculo com o botão lateral.
+Na [atualização da Preview 6 para a 3.0](docs/VALIDACAO-3.0.md#instalação-no-cachyos), o KDE reconheceu o receptor em 2,4 GHz. A janela mostrou 95% sem recarga. A conferência confirmou os dois perfis salvos e os 213 bytes de ajustes e botões sem alterações.
+
+No teste anterior, da Preview 4 para a Preview 5, os dois perfis salvos permaneceram intactos. A troca de perfil na bandeja aplicou 1.600 DPI e o retorno a 800 DPI restaurou os 213 bytes de ajustes e botões. Em uma pasta de teste, a Preview 5 abriu e salvou um perfil da Preview 4 com uma macro de movimento. O arquivo permaneceu idêntico, inclusive os intervalos e o vínculo com o botão lateral.
 
 ## Novidades da Preview 4
 
@@ -70,7 +72,7 @@ Em **Outros ajustes**, marque o quadrado ao lado do nível que quer usar. Para m
 
 **Troca de perfil.** Com a gravação automática ativa, selecione um perfil na lista superior esquerda. O M999 recebe as diferenças de DPI, níveis habilitados, taxa USB, desempenho e botões compatíveis. A troca pela lista dispensa o F8 e o botão **Aplicar no mouse**. Use **F8 → No mouse** para conferir o resultado. Enquanto o F8 estiver ativo, o menu da bandeja também oferece **Perfis**.
 
-O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Iniciar, reconectar, criar, importar, restaurar ou excluir um perfil não envia o perfil inteiro. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
+O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nesse intervalo, vale a última escolha. Se uma gravação já começou, o app aguarda a conferência antes de processar a última seleção. Perfis com ajustes idênticos dispensam nova escrita. Ao criar ou duplicar, o perfil atual permanece selecionado. Iniciar, reconectar, criar, duplicar ou importar não dispara o envio do perfil. Se você confirmar **Restaurar** ou **Excluir** com a gravação automática ativa, o app aplica os ajustes compatíveis do perfil resultante. Restaurar repõe as atribuições padrão e mantém as macros. Para aplicar um perfil recém-importado, escolha-o na lista, mesmo que já apareça selecionado.
 
 **Macros já autorizadas.** Autorize a macro em cada perfil uma vez por sessão. Em seguida, basta alternar pela lista com o F8 oculto. O app reaplica os botões e as sequências aprovadas para o perfil escolhido. O menu **Perfis** da bandeja usa a mesma regra. Se não houver autorização válida, o mouse mantém a função anterior até a [revisão dos botões](#revisar-botões-ao-trocar-de-perfil).
 
@@ -108,7 +110,7 @@ Ao fechar o painel, pressione **F8** outra vez para esconder as ferramentas. A g
 
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
 
-- **Engrenagem** abre a [tabela de versões](Previews/06-Configuracoes.png). Para mudar o idioma, pressione **F8**, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Pressione **F8** de novo para ocultar as ferramentas. A tabela mostra a revisão USB disponível e a versão do aplicativo. Ela não consulta atualizações.
+- **Engrenagem** abre a [tabela de versões](Previews/06-Configuracoes.png). Para mudar o idioma, pressione **F8**, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Pressione **F8** de novo para ocultar as ferramentas. A linha **MS** mostra a revisão USB disponível, como **V0104**. O aplicativo não consulta atualizações. Para ver a versão do programa, use **Sobre** na bandeja ou abra a engrenagem com o F8 ativo.
 - **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
 - Quando o [dispositivo estiver ausente](Previews/M999-ausente.png), **OK** minimiza a janela e o monitor continua ativo. Use **F8** para acessar as ferramentas de conexão.
@@ -262,18 +264,19 @@ No fim de cada grupo, os 213 bytes voltaram ao estado inicial. A sequência de m
 
 ### Salvar e editar macros
 
-![Macro Movimento com as esperas de 100 e 480 ms no simulador](Previews/M999-Macro-Editor.png)
+![Macro Movimento com esperas de 40 e 75 ms no simulador](Previews/M999-Macro-Editor.png)
 
 1. Digite o nome da macro, clique em **+** e [confirme](Previews/03-Adicionar-macro.png) em **OK** ou com **Enter**. Se o campo estiver vazio, o app gera o nome automaticamente. **Cancelar** mantém o texto digitado. Use o lápis para renomear. Nomes novos ou editados aceitam até 10 caracteres. Nomes maiores de arquivos anteriores são preservados, inclusive nos botões já atribuídos.
-2. Clique em **REC** e digite na janela do M999. Cada linha aparece na tabela durante a gravação. Com **Tempo fixo** marcado, o editor usa o valor em milissegundos. Desmarque para medir os intervalos.
-3. Clique em **STOP** no lugar do **REC** para inserir os eventos. O editor completa a liberação das teclas que ainda estavam pressionadas. **Esc** ou a perda de foco da janela descarta a gravação em andamento.
+2. Clique em **REC** e use teclas e botões do mouse dentro da janela do M999. Cada linha aparece na tabela durante a gravação. Com **Tempo fixo** marcado, o editor usa o valor em milissegundos. Desmarque para medir os intervalos.
+3. Clique em **STOP** no lugar do **REC** para inserir os eventos. O editor completa a liberação das teclas e dos botões que ainda estavam pressionados. **Esc** ou a perda de foco da janela descarta a gravação em andamento.
 
 ![Gravação de uma sequência no próprio editor, com dados simulados](Previews/M999-Macro-REC.png)
 
+- **Biblioteca** — As novas sequências, como `macro_1`, aparecem nos demais perfis. Editar, renomear ou excluir uma macro compartilhada afeta todos os perfis que a usam. Cada perfil mantém seus próprios botões e sua autorização de envio. Macros importadas ou de versões anteriores ficam separadas, mesmo que tenham nomes iguais.
 - No [menu da tabela](Previews/M999-Macro-Menu.png), clique com o botão direito numa linha e escolha **Gravar antes** ou **Gravar depois**. **Gravar** mede os intervalos e **Ignorar espera** usa zero.
 - **Inserir ação do mouse** — Escolha um dos cinco botões e a ação de pressionar, soltar ou clicar. O passo entra depois da linha escolhida. Na tabela vazia, ele inicia a sequência. Use **Editar** ou dê dois cliques na linha para mudar a ação ou a espera.
 - **Exemplo** — Na aba **Macros**, importe [Movimento-M999.json](Exemplos/Movimento-M999.json) ou crie uma sequência com **+**. O exemplo move 80 unidades à direita e de volta com uma pausa de 480 ms. Confira as ações antes de atribuí-las.
-- **Intervalos** — No editor e na execução local, a espera vem antes da ação. O M999 aguarda depois de cada evento. No envio, o app usa a espera da ação seguinte e reserva a primeira para a transição entre ciclos. No exemplo, a repetição começa 100 ms após a volta. A espera inicial antes do primeiro movimento só é garantida na execução local. Os arquivos JSON e `.mac` mantêm os tempos do editor.
+- **Intervalos** — Em uma macro nova, a espera da linha vem depois da ação. Uma tecla pressionada por 60 ms exibe 60 na linha de pressionar. Em tempo medido, a última linha recebe 10 ms. As macros das versões anteriores preservam a espera antes da ação. Ao enviá-las ao M999, o app usa a espera da ação seguinte e reserva a primeira para a transição entre ciclos. No exemplo, a repetição começa 100 ms após a volta. A espera inicial antes do primeiro movimento só é garantida na execução local. Os arquivos JSON e `.mac` mantêm os tempos do editor.
 - **Envio automático** — Em **Botões**, escolha o botão, a sequência e o modo. Para reproduzir o exemplo uma vez, escolha o último modo e indique **1**. Clique no disquete. Se a gravação de ajustes estiver ativa, ainda sem autorização de macros e sem vínculos de macro no mouse, você poderá escolher **Somente no perfil** ou autorizar **Salvar no mouse**. É possível voltar ao disquete depois de salvar só no perfil.
 - **Autorização das macros** — Marcar a caixa habilita o botão de envio. Só confirme se puder substituir macros inativas, cujos eventos anteriores o M999 não consegue ler. A autorização inclui futuras edições das macros atribuídas no perfil ativo. Ao voltar ao perfil na mesma sessão, o app usa a última versão conferida. Edições ainda na fila não recebem aprovação. Sequências sem atribuição ficam no computador. Se o mouse já tiver vínculos protegidos, confira a cópia anterior pelo **F8**.
 
@@ -317,7 +320,7 @@ Importar cria uma cópia local. Essa ação não executa macros nem aplica o per
 | --- | --- |
 | ![Confirmação para usar a função original de Voltar na cópia](Previews/M999-Exportar-Perfil.png) | ![Escolha de JSON ou MAC para uma sequência de movimento](Previews/M999-Exportar-Macro.png) |
 
-Na exportação em `.mac`, o aplicativo aceita até 60 eventos. Um clique usa dois. Ele soma as pausas antes de cada ação até 65.535 ms e recusa uma sequência que termina com uma tecla pressionada ou uma espera avulsa. Para preservar exatamente os passos do editor, use **Linux (.json)**.
+Na exportação em `.mac`, o aplicativo aceita até 60 eventos. Um clique usa dois. Cada espera pode somar até 65.535 ms. Solte todas as teclas. Coloque as pausas extras após a ação nas macros novas e antes dela nas antigas. Arquivos com identificador de data e hora do M999 usam as esperas após a ação. Arquivos das prévias com identificador UUID conservam a espera anterior. Para preservar exatamente os passos do editor, use **Linux (.json)**.
 
 ### Testar os exemplos
 

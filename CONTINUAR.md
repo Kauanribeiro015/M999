@@ -1,30 +1,32 @@
 # Como continuar o M999 Ultra no Linux
 
-**3.0 Preview 6** · Referência de 29/12/2026 · [Fechamento no GitHub](https://github.com/Kauanribeiro015/M999/issues/1) · [Validação da Preview 5](docs/VALIDACAO-PREVIEW-5.md)
+**3.0 estável** · Referência de 29/12/2026 · [Versão 3.0.0 no GitHub](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) · [Validação da 3.0](docs/VALIDACAO-3.0.md)
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
 
-**Preview 6 instalada.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.067 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. O [primeiro login após reiniciar o CachyOS](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) confirmou 98% em 1,87 s. A [correção da leitura na base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) foi instalada e testada em 2,4 GHz. A [revisão da interface](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) foi instalada e reconheceu o receptor de 2,4 GHz com 98%.
+**3.0 para Linux.** A [comparação com o original](docs/VALIDACAO-3.0.md) usou o programa da Redragon no Wine e respostas do M999 reproduzidas por um receptor virtual. A versão estável ajusta a seleção de perfis, REC/STOP, o compartilhamento de novas macros e a posição dos intervalos. A comparação em Windows nativo continua em aberto.
+
+**Histórico da Preview 6.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.067 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. O [primeiro login após reiniciar o CachyOS](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) confirmou 98% em 1,87 s. A [correção da leitura na base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) foi instalada e testada em 2,4 GHz. A [revisão da interface](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) foi instalada e reconheceu o receptor de 2,4 GHz com 98%.
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
-**Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e as [instruções de verificação do pacote](#como-verificar-o-pacote-da-preview-5).
+**Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e as [instruções de verificação do pacote](#como-verificar-o-pacote-da-versão-30).
 
 ## Retomar em outro PC ou em outra conta
 
 1. **Acesso.** O repositório [Kauanribeiro015/M999](https://github.com/Kauanribeiro015/M999) é privado. Se mudou só a conta do Codex, abra uma cópia local do projeto ou conecte o GitHub que já tem acesso. Se mudou também a conta do GitHub, o proprietário precisa dar acesso à nova conta antes de ela poder clonar. Cada conta usa seu próprio login e endereço de commit `noreply`.
 2. **Para desenvolver**, siga [Começar em uma cópia limpa](#começar-em-uma-cópia-limpa) e abra a pasta que contém `M999.csproj`. O ZIP do código também permite compilar e testar. Prefira o clone da `main` para conservar o histórico e enviar commits.
-3. **Para instalar a Preview 6 no Linux x86-64**, gere o [pacote local](README.md#como-executar) com `bash Linux/publicar.sh` ou use o arquivo `M999-3.0-preview6-Linux-x64.tar.gz` desta revisão. Extraia o arquivo e execute `./instalar.sh` na pasta extraída como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
+3. **Para instalar a 3.0 no Linux x86-64**, gere o [pacote local](README.md#como-executar) com `bash Linux/publicar.sh` ou use o arquivo `M999-3.0-Linux-x64.tar.gz` desta revisão. Extraia o arquivo e execute `./instalar.sh` na pasta extraída como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
 4. **No novo PC**, confirme o aparelho e configure a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
-O rascunho da Preview 5 em [Releases](https://github.com/Kauanribeiro015/M999/releases) e [seu SHA-256](#como-verificar-o-pacote-da-preview-5) correspondem à versão anterior.
+Use o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30) antes de instalar.
 
 ## Mensagem para abrir uma nova sessão
 
-> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A Preview 6 substituiu a Preview 5 e a bateria foi lida no primeiro login após reiniciar o CachyOS. A leitura na base foi corrigida e testada em 2,4 GHz. A comparação no Wine cobriu as quatro abas e os diálogos disponíveis sem USB. Para conferir os fluxos restantes, use o original no Windows com o mouse conectado, incluindo REC/STOP e a troca de perfil. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
+> Continue o M999 Ultra 3.0 no Linux. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-3.0.md. Confira a branch e as alterações locais. Preserve o visual da Redragon e as ferramentas Linux no F8. Repita os testes sem o mouse antes de qualquer ensaio físico. Diferencie o receptor virtual usado no Wine dos ensaios reais em Linux. Qualquer gravação física precisa de um plano combinado de teste e restauração. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Converse em português do Brasil, sem aula de C#. Mantenha o repositório privado.
 
-## Proposta para a Preview 6
+## Histórico da Preview 6
 
 As duas primeiras linhas registram os testes de perfis e bateria. A terceira trata da comparação com o original. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
 
@@ -32,8 +34,8 @@ As duas primeiras linhas registram os testes de perfis e bateria. A terceira tra
 | --- | --- | --- |
 | 1. Perfis com macros | [Medições no M999 físico](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico) em 2,4 GHz e pelo cabo. Após a [autorização inicial de cada perfil](GUIA.md#revisar-botões-ao-trocar-de-perfil), só a seleção pela lista alternou a pausa de Voltar entre cerca de 480 e 960 ms nas duas conexões. | Concluída a medição nas duas conexões. Voltar e Avançar responderam e os 213 bytes originais foram restaurados. |
 | 2. Bateria e retomada | [Primeiro login após reiniciar](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) com o receptor de 2,4 GHz. O KDE mostrou 98% sem recarga e uma segunda leitura 5,5 s depois. | A [base em 2,4 GHz](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) passou no teste físico. A alternância entre eco e zero foi testada em memória. A retomada do PC continua adiada. |
-| 3. Interface | A [comparação no Wine](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) conferiu as quatro abas, os cinco destaques, 18 pontos de borda e os diálogos. | Confirmar no Windows com o mouse conectado o fluxo de REC/STOP, a troca de perfil e a gravação de ajustes. O Wine isolado não concluiu essas operações. |
-| 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
+| 3. Interface | A [comparação no Wine](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) conferiu as quatro abas, os cinco destaques, 18 pontos de borda e os diálogos. | A [3.0](docs/VALIDACAO-3.0.md) comparou REC/STOP e a troca de perfil com o receptor virtual no Wine. Falta apenas a conferência desses fluxos no Windows nativo com o M999 conectado. |
+| 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB. A versão do app fica em Sobre e no F8. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
 
 **[Testes adiados](docs/VALIDACAO-PREVIEW-6.md#testes-adiados).** O usuário deixou pendentes a retomada em 2,4 GHz após suspender o PC e o Bluetooth. Mantenha a suspensão bloqueada na BC-250.
 
@@ -82,7 +84,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-O [pacote da revisão de interface](docs/VALIDACAO-PREVIEW-6.md#pacote-da-revisão-de-interface) passou em **1.067 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+O [pacote da versão 3.0](docs/VALIDACAO-3.0.md) passou em **1.090 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
@@ -104,10 +106,10 @@ Use **F8 → engrenagem → Language and connection** para mudar de inglês para
 
 As [imagens de referência](Previews/) incluem estados diferentes dos gerados por uma execução automática. Compare a mesma aba, o mesmo perfil, o idioma e o estado de F8 antes de substituir uma captura. A troca com macros gera [a janela com pendência](Previews/M999-Perfil-Parcial.png) e [a comparação de intervalos](Previews/M999-Revisar-Botoes.png) com dados simulados.
 
-## Como verificar o pacote da Preview 5
+## Como verificar o pacote da versão 3.0
 
-1. Confira o [SHA-256 do pacote final](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5) com `sha256sum M999-3.0-preview5-Linux-x64.tar.gz`. O valor registrado identifica o arquivo original. Uma nova geração pode produzir outro resumo.
-2. Extraia o arquivo em uma pasta vazia. Dentro da pasta extraída, execute `./M999 --version`. A edição esperada é `3.0.0-preview.5`. Confira as instruções do [LEIA-ME](LEIA-ME.txt).
+1. Baixe [o pacote](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz) e [a soma SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz.sha256) na mesma pasta. Execute `sha256sum -c M999-3.0-Linux-x64.tar.gz.sha256` e confira o resultado `OK`. A [validação da 3.0](docs/VALIDACAO-3.0.md#como-repetir) registra a soma do pacote original.
+2. Extraia o arquivo em uma pasta vazia. Dentro da pasta extraída, execute `./M999 --version`. A edição esperada é `3.0.0`. Confira as instruções do [LEIA-ME](LEIA-ME.txt).
 3. Para gerar outra compilação, rode a suíte completa e execute `bash Linux/publicar.sh`. O [script](Linux/publicar.sh) cria uma nova pasta em `Pacotes/` com o runtime e os exemplos. Registre a revisão e o SHA-256 do novo arquivo.
 4. Teste a nova entrega em uma sessão isolada. Confira as abas, o atalho, a reabertura, a remoção, a reinstalação e a migração com perfis fictícios. Registre os resultados físicos em separado.
 
@@ -130,7 +132,7 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 ## Decisões que evitam regressões
 
 - **Interface.** Preserve as quatro abas na ordem Botões, Macros, Outros ajustes e Desempenho. A tela normal segue o aplicativo original para Windows, inclusive quando um botão permanece protegido. Os controles extras, a revisão de botões e os atalhos adicionais da bandeja ficam somente no **F8**. Ocultá-los mantém a aba, o rascunho e a gravação automática. **F7** pede uma leitura manual de bateria.
-- **Perfil.** Na sessão automática, a escolha explícita pela janela ou pela bandeja aplica ajustes e botões compatíveis. Abrir, reconectar, criar ou importar um perfil não envia o perfil inteiro. Respeite a pausa e descarte edições pendentes do perfil anterior. Veja [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse).
+- **Perfil.** Na sessão automática, a escolha explícita pela janela ou pela bandeja aplica ajustes e botões compatíveis. Restaurar e excluir com confirmação aplicam o perfil resultante na sessão automática. Abrir, reconectar, criar, duplicar ou importar um perfil não envia o perfil inteiro. Respeite a pausa e descarte edições pendentes do perfil anterior. Veja [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse).
 - **Macros.** Mantenha a confirmação específica para envio e os limites por perfil e conexão. Os 213 bytes verificáveis cobrem ajustes e botões. O banco de eventos é separado. Gravar nele pode substituir macros inativas impossíveis de recuperar. Preserve a cópia local e a validação dos vínculos.
 - **Bateria.** Mostre o valor válido enviado pela conexão atual e a hora da resposta. Evite compensar artificialmente diferenças de percentual entre receptor e cabo. Preserve o repouso sem consultas repetidas fora da base. Veja [a correção e as evidências](docs/VALIDACAO-PREVIEW-5.md#bateria-na-base).
 - **Instalação.** Os identificadores históricos `~/.local/opt/m999-preview3` e `$XDG_CONFIG_HOME/M999-Preview3` (por padrão `~/.config/M999-Preview3`) mantêm o atalho e os dados entre prévias. O nome interno não indica qual versão está rodando. O removedor apaga a entrada de início automático. Confira essa opção depois de reinstalar.
@@ -140,4 +142,4 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 
 A leitura dos eventos antigos de macros, a atualização de firmware e a configuração por uma conexão Bluetooth direta ficam fora da cobertura atual. Os campos de suspensão Bluetooth são ajustes do perfil enviados por USB ou pelo receptor. A opção do ponteiro abre as configurações do KDE. A coluna de atualizações da engrenagem é informativa.
 
-O intercâmbio com o Windows é opcional. A exportação comum guarda perfis em JSON e macros em `.mac` quando a releitura é idêntica, com JSON para os demais casos. O F8 permite escolher o formato. Uma validação adicional pode usar o menu do software original e uma macro real dele. Não é necessário aguardar esses arquivos para terminar esta prévia. Para o alcance exato dos ensaios, consulte [a validação](docs/VALIDACAO-PREVIEW-5.md).
+O intercâmbio com o Windows é opcional. A exportação comum guarda perfis em JSON e macros em `.mac` quando a releitura é idêntica, com JSON para os demais casos. O F8 permite escolher o formato. A [validação da 3.0](docs/VALIDACAO-3.0.md) inclui uma macro produzida pelo programa original no Wine. A troca de arquivos pelo menu do aplicativo em Windows nativo segue opcional.
