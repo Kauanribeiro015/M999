@@ -6,13 +6,26 @@ A versão estável abrange o M999 de revisão 0104 pelo receptor de 2,4 GHz ou p
 
 [Baixar para Linux x86-64](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz) · [SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz.sha256) · [Repetir os testes](../GUIA.md#compilar-e-testar)
 
-A instalação pessoal no CachyOS com KDE passou da 3.0.1 para a 3.0.2. Os perfis e as regras USB permaneceram idênticos. A suíte passou em 1.153 verificações locais.
+A instalação pessoal no CachyOS com KDE passou da 3.0.1 para a 3.0.2. Os perfis e as regras USB permaneceram idênticos. As 1.153 verificações locais passaram, incluindo a captura de Tab e Esc, a navegação fora do campo de atalhos e a perda do vínculo USB durante a autorização.
 
-**Atalhos e gravação automática em 2,4 GHz.** O ensaio usou a biblioteca instalada, a janela do Avalonia renderizada fora da tela, um perfil temporário e o receptor físico Telink 0104. Em uma porta já vinculada, o teste marcou a opção de ativar ao conectar e usou **Confirmar e ativar**. A leitura inicial preservou os 213 bytes de ajustes e botões. Com F8 oculto, o disquete gravou Tab em Voltar e depois Esc em Avançar. Duas leituras após cada gravação confirmaram que somente os botões escolhidos mudaram. Uma janela em foco recebeu a pressão e a soltura de ambas as teclas ao acionar os laterais.
+### Atalhos nos botões laterais
 
-Após restaurar Voltar e Avançar, a janela recebeu os dois cliques laterais. Duas leituras finais coincidiram com os 213 bytes originais, incluindo 800 DPI, 1.000 Hz e debounce de 6 ms. O serviço de início do KDE reabriu o aplicativo na bandeja, leu o perfil e ativou a gravação de ajustes sem enviar macros. O teste usou a sessão aberta do KDE, sem reiniciar o PC.
+Os seis atalhos funcionaram no M999 físico tanto pelo cabo USB direto (EVISION 0104) quanto pelo receptor de 2,4 GHz (Telink 0104). Em cada conexão, o teste registrou a pressão e a soltura dos dois laterais.
 
-Os testes automatizados cobrem a captura de Tab e Esc, a navegação fora do campo de atalhos e a perda do vínculo USB durante a autorização. O teste físico dos atalhos pelo cabo USB continua pendente.
+| Teste | Lateral traseiro | Lateral dianteiro | Resultado nas duas conexões |
+| --- | --- | --- | --- |
+| Teclado | Tab | Esc | A janela em foco recebeu as duas teclas. |
+| Multimídia | Volume − | Volume + | O volume do KDE caiu de 100% para 95% e voltou a 100%. |
+| Escritório | Selecionar tudo (Ctrl+A) | Localizar (Ctrl+F) | A janela de teste recebeu A e F com o Ctrl direito. |
+| Após restaurar | Voltar | Avançar | A janela recebeu os cliques X1 e X2. |
+
+**Gravação automática.** A versão instalada usou um perfil temporário com a interface renderizada fora da tela. Na porta já vinculada, a opção **Confirmar e ativar** do painel F8 preservou os ajustes do mouse. Com o painel oculto, cada clique no disquete gravou uma atribuição. As leituras confirmaram que só os botões escolhidos mudaram. Nenhuma macro foi enviada.
+
+**Restauração.** Duas leituras finais em cada teste coincidiram com os 213 bytes originais, incluindo 800 DPI, 1.000 Hz e debounce de 6 ms. No teste de Tab e Esc pelo cabo, os cliques de Voltar e Avançar foram conferidos em janelas separadas. A configuração permaneceu idêntica após reconectar o cabo. Na rodada de multimídia e escritório, a mesma janela recebeu os dois cliques restaurados.
+
+O serviço de início do KDE reabriu o aplicativo na bandeja, leu o perfil e ativou a gravação de ajustes na sessão já aberta, sem reiniciar o PC.
+
+### Verificação do pacote
 
 Para verificar o download, salve os dois arquivos na mesma pasta e execute `sha256sum -c M999-3.0.2-Linux-x64.tar.gz.sha256`.
 

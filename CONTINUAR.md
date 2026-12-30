@@ -60,7 +60,7 @@ Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a
 | [Preview 6 · perfis e macros](docs/VALIDACAO-PREVIEW-6.md#troca-de-perfis-com-macros) | Troca automática de macros autorizadas pela lista de perfis, com o F8 oculto, pelo cabo e em 2,4 GHz. |
 | [Preview 6 · bateria](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) | Inicialização no KDE, correção das tentativas de leitura durante a recarga e conferência física da bandeja em 2,4 GHz. |
 | [3.0.1](docs/VALIDACAO-3.0.md#versão-301) | Leitura na base, gravação ao sair, instância única, arquivos, instalador e testes no GitHub Actions. |
-| [3.0.2](docs/VALIDACAO-3.0.md#versão-302) | Atribuição de Tab e Esc, confirmação da gravação automática e teste dos dois botões laterais em 2,4 GHz. |
+| [3.0.2](docs/VALIDACAO-3.0.md#versão-302) | Atribuição de Tab e Esc, confirmação da gravação automática e testes dos laterais por cabo USB e em 2,4 GHz. |
 
 A base comum é `main`. A branch de desenvolvimento usada até aqui é `codex/interface-m999-windows`. Confira as pontas antes de trabalhar. O nome da branch vem da referência visual. A plataforma de destino continua sendo Linux x86-64.
 
@@ -90,7 +90,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A 3.0.2 passou em **1.153 verificações locais**. A suíte gravou Tab e Esc em Avançar com o transporte USB em memória. Também verificou a perda do vínculo durante a leitura e a falha ao salvar a autorização. O [teste físico em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-302) confirmou os atalhos, a gravação automática e a restauração dos laterais.
+A 3.0.2 passou em **1.153 verificações locais**. A suíte gravou Tab e Esc em Avançar com o transporte USB em memória. Também verificou a perda do vínculo durante a leitura e a falha ao salvar a autorização. Os [testes físicos por cabo USB e em 2,4 GHz](docs/VALIDACAO-3.0.md#atalhos-nos-botões-laterais) confirmaram a gravação automática de Tab, Esc, Volume −, Volume +, Ctrl+A e Ctrl+F. Voltar e Avançar funcionaram após a restauração nas duas conexões.
 
 Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 

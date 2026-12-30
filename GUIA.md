@@ -52,7 +52,7 @@ O comando remove o aplicativo do sistema, o atalho, o ícone e a regra de acesso
 
 Para atualizar pelo pacote portátil, baixe a [versão 3.0.2](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.2) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
 
-Veja os [resultados da 3.0.2 em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-302) e a soma SHA-256 do pacote.
+Veja os [testes pelo cabo USB e em 2,4 GHz](docs/VALIDACAO-3.0.md#atalhos-nos-botões-laterais) e a [soma SHA-256 do pacote](docs/VALIDACAO-3.0.md#verificação-do-pacote).
 
 Na [atualização da Preview 6 para a 3.0](docs/VALIDACAO-3.0.md#instalação-no-cachyos), o KDE reconheceu o receptor em 2,4 GHz. A janela mostrou 95% sem recarga. A conferência confirmou os dois perfis salvos e os 213 bytes de ajustes e botões sem alterações.
 
