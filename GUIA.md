@@ -1,13 +1,14 @@
 # Guia do M999 Ultra para Linux
 
-[Voltar à apresentação](README.md) · [Instalação do pacote](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
+[Voltar à apresentação](README.md) · [Instalar pelo código](README.md#instalação) · [Pacote portátil](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
 Este guia apresenta a **versão 3.0** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
+| Instalar o aplicativo | [Instalação](README.md#instalação) · [Migrar da cópia pessoal](#trocar-a-instalação-pessoal-pela-do-sistema) · [Desinstalar](#desinstalar-do-sistema) |
 | Executar pelo código-fonte | [Compilar e testar](#compilar-e-testar) · [Desenvolvimento no CachyOS](#desenvolver-e-executar-no-cachyos) |
-| Conectar o mouse | [Permissão temporária](#permissão-temporária) · [Receptor de 2,4 GHz](#vincular-a-porta-do-receptor-no-cachyos) · [Cabo direto](#gravar-ajustes-pelo-cabo-usb) |
+| Conectar o mouse | [Acesso USB automático](#acesso-usb-automático) · [Permissão temporária](#permissão-temporária) · [Receptor de 2,4 GHz](#vincular-a-porta-do-receptor-no-cachyos) · [Cabo direto](#gravar-ajustes-pelo-cabo-usb) |
 | Configurar o aplicativo | [Interface e idioma](#interface-do-m999) · [Inicialização pelo KDE](#reconhecer-o-mouse-ao-entrar-no-kde) · [Bateria](#testar-a-bateria) |
 | Guardar perfis e macros | [Backup local](#backup-local) · [Importar arquivos](#importar-do-windows) · [Exportar em outros formatos](#exportar-para-o-windows) |
 | Aplicar um perfil | [Gravação automática](#gravação-automática-e-memória-do-mouse) · [Revisar botões](#revisar-botões-ao-trocar-de-perfil) · [Revisão manual](#revisão-manual-de-ajustes) |
@@ -17,9 +18,37 @@ Este guia apresenta a **versão 3.0** para o Redragon King Ultra M999 no Linux x
 
 O percentual da captura vem de um dispositivo de teste. A seção de DPI inclui duas capturas com o receptor físico. O topo fica sem percentual até receber uma leitura válida.
 
+## Instalar no sistema
+
+Siga os [passos de instalação](README.md#instalação) na versão atual do repositório. O comando `sudo make install` compila com sua conta e instala o aplicativo em `/usr/local`. Abra **M999 Ultra 3.0** no menu do KDE ou execute `m999` como usuário comum.
+
+Em uma instalação mínima do Linux, confira se também tem Bash, sudo, coreutils, findutils, grep, sed, util-linux (`runuser`), `getent` e `udevadm`.
+
+### Trocar a instalação pessoal pela do sistema
+
+Se você usou `./instalar.sh` antes, o atalho pessoal pode continuar abrindo a cópia antiga. Para migrar, siga estes passos.
+
+1. Saia do M999 pelo menu da bandeja.
+2. Execute `~/.local/opt/m999-preview3/remover.sh` **sem sudo**. Ele remove a instalação pessoal e o início automático que ela criou. Seus perfis e macros permanecem em `~/.config/M999-Preview3` por padrão.
+3. Siga a [instalação pelo código](README.md#instalação). Se usava o início automático, confira [Iniciar com o sistema](#reconhecer-o-mouse-ao-entrar-no-kde) na nova instalação.
+
+### Acesso USB automático
+
+O instalador adiciona a [regra do udev](Linux/71-m999-ultra.rules) em `/usr/local/lib/udev/rules.d/71-m999-ultra.rules`. A marca `uaccess` permite que os programas da sessão local ativa leiam e escrevam na interface HID **01** em qualquer porta USB. A regra confere o fabricante, o produto, os identificadores e a revisão **0104** do receptor Telink ou do cabo EVISION. No receptor, essa interface também declara funções de teclado.
+
+Conecte apenas o receptor **ou** o cabo. Execute `m999 --listar-usb` sem sudo. A linha **HID 01** deve mostrar **Ler e gravar**. Se indicar **Sem acesso**, reconecte o USB e confira novamente na sessão local do KDE. O aplicativo dispensa acesso à interface 00.
+
+Confirme o dispositivo na janela. A instalação preserva os vínculos existentes. Para **Ativar gravação ao conectar**, vincule a porta do [receptor](#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](#gravar-ajustes-pelo-cabo-usb) se ainda não o fez. O envio de macros exige autorização própria.
+
+### Desinstalar do sistema
+
+Se estiver ativo, desmarque **Iniciar com o sistema** e confirme em **OK**. Saia do aplicativo pela bandeja e execute `sudo make uninstall` na pasta do repositório. Desconecte e reconecte o receptor ou o cabo. Até a desconexão, a interface já aberta pode manter a permissão concedida pelo Linux.
+
+O comando remove o aplicativo do sistema, o atalho, o ícone e a regra de acesso instalada pelo Makefile. Ele preserva os dados pessoais, a cópia que você possa ter instalado com `./instalar.sh` e as regras manuais de vínculo em `/etc/udev/rules.d/`. Essas regras podem manter o acesso na porta vinculada.
+
 ## Atualização para a versão 3.0
 
-Baixe a [versão 3.0.0](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
+Para atualizar pelo pacote portátil, baixe a [versão 3.0.0](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
 
 Na [atualização da Preview 6 para a 3.0](docs/VALIDACAO-3.0.md#instalação-no-cachyos), o KDE reconheceu o receptor em 2,4 GHz. A janela mostrou 95% sem recarga. A conferência confirmou os dois perfis salvos e os 213 bytes de ajustes e botões sem alterações.
 
@@ -43,7 +72,7 @@ Em 2,4 GHz, o aplicativo tenta obter o nível após 5 segundos, mais 10 segundos
 
 O receptor testado não informa um número de série. O vínculo usa a porta física, a identificação USB e a interface HID 01. Um receptor idêntico na mesma porta pode apresentar os mesmos dados. O aplicativo ainda valida o protocolo, o sensor e o perfil antes de ativar a gravação.
 
-Com a regra instalada, pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado**, **Minimizar para a bandeja** e **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
+Pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado** e **Minimizar para a bandeja**. Se já vinculou a porta, também pode marcar **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
 
 ![Configuração da Preview 5 para iniciar na bandeja do KDE e ativar a gravação ao conectar](Previews/M999-Inicio.png)
 
@@ -55,14 +84,14 @@ Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dorm
 
 Na bandeja, **Lendo ajustes…** e **Lendo bateria…** indicam o andamento da conexão. Se aparecer **Aguardando o mouse**, mova o M999 na mesa. **Aguardando bateria…** indica uma nova tentativa automática. Se essas tentativas terminarem sem um nível válido, a bandeja mostra **Carga indisponível**.
 
-**Aguardando acesso USB** significa que o vínculo existe e falta a permissão da interface 01. Se a mensagem persistir, confira as [permissões USB](#permissão-temporária). Se aparecer **Confirmar USB**, confira se há apenas uma conexão na porta vinculada antes de confirmar o dispositivo.
+**Aguardando acesso USB** significa que o vínculo existe e falta a permissão da interface 01. Se a mensagem persistir, confira o [acesso automático](#acesso-usb-automático) ou a [permissão temporária](#permissão-temporária) do pacote portátil. Se aparecer **Confirmar USB**, confira se há apenas uma conexão na porta vinculada antes de confirmar o dispositivo.
 
 ### Vincular a porta do receptor no CachyOS
 
-1. Identifique a interface **01** do seu receptor pelo comando `./M999 --listar-usb`. Confira o `ID_PATH` com `udevadm info -q property -n /dev/hidrawN`, trocando o N pelo número atual da interface 01.
+1. Identifique a interface **01** do seu receptor pelo comando `m999 --listar-usb` ou, na pasta portátil, `./M999 --listar-usb`. Confira o `ID_PATH` com `udevadm info -q property -n /dev/hidrawN`, trocando o N pelo número atual da interface 01.
 2. Faça uma cópia do [modelo de regra](Linux/71-m999-receptor.rules.in) com o nome `71-m999-receptor.rules`. Substitua `@ID_PATH@` pelo valor exato do seu `ID_PATH`. Valide a cópia com `udevadm verify ./71-m999-receptor.rules`.
 3. Confira o conteúdo antes de instalar. A regra permite aos programas da sessão local ativa acessar a interface de configuração, que também declara funções de teclado. Com autorização administrativa, instale a cópia em `/etc/udev/rules.d/71-m999-receptor.rules` com proprietário root e modo 0644. Execute `sudo udevadm control --reload-rules` e reconecte o receptor na mesma porta.
-4. Confira se `readlink -f /dev/m999/receptor-0104` aponta para a interface 01 e se o app mostra **Ler e gravar**. Os números de hidraw podem mudar. Para revogar o acesso, desative a opção no app, retire apenas a regra instalada, recarregue as regras e reconecte o receptor.
+4. Confira se `readlink -f /dev/m999/receptor-0104` aponta para a interface 01 e se o app mostra **Ler e gravar**. Os números de hidraw podem mudar. Para revogar o vínculo, desative a opção no app, retire apenas a regra do receptor, recarregue as regras e reconecte o receptor. O [acesso USB automático](#acesso-usb-automático) é independente do vínculo.
 
 ## Gravação automática e memória do mouse
 
@@ -200,7 +229,7 @@ O aplicativo é dedicado ao **M999 Ultra**. Alguns códigos USB são compartilha
 
 O script confere e instala a regra `/etc/udev/rules.d/71-m999-cabo.rules` para a interface 01 do EVISION 320f:22a4 de revisão 0104 na porta identificada. Programas da sessão local ativa poderão ler e escrever nessa interface ao conectar um dispositivo com os mesmos identificadores nessa porta. Use `--mostrar-regra-cabo` para examinar a regra antes de instalar. O link `/dev/m999/cabo-0104` é independente do receptor. Para revogar o vínculo do cabo, remova apenas a regra do cabo, recarregue as regras com `sudo udevadm control --reload-rules` e reconecte o mouse.
 
-Para autorizar só até desconectar, use `--cabo` no lugar de `--vincular-cabo` e ative a gravação pela janela. **Ler do mouse** sozinho encerra a sessão automática e carrega o perfil para edição local. **Aplicar no mouse** permite selecionar as alterações manualmente.
+Se a interface 01 já indicar **Ler e gravar**, você também pode ativar a gravação pela janela sem vincular a porta. Na versão portátil sem acesso, use `--cabo` no lugar de `--vincular-cabo` para autorizar só até desconectar. **Ler do mouse** sozinho encerra a sessão automática e carrega o perfil para edição local. **Aplicar no mouse** permite selecionar as alterações manualmente.
 
 O app exige duas leituras idênticas pelo cabo. Antes de gravar, compara os dados com a última leitura e salva uma cópia. Depois, confere novamente o perfil e os botões com duas leituras. Se a conexão mudar ou os valores divergirem, o envio para. A ativação pela porta mantém a transferência de macros desligada.
 
@@ -402,7 +431,7 @@ O Linux pode deixar visível o descritor em `/sys` e negar acesso ao arquivo cor
 
 Se necessário, leia [Linux/permitir-receptor.sh](Linux/permitir-receptor.sh) e rode o script como usuário comum. Sem argumentos ele procura um único receptor Telink compatível. Com `--cabo`, procura um único M999 EVISION por cabo. O script recusa os dois modos conectados ao mesmo tempo. Depois de digitar M999 e autorizar o sudo, o utilitário [setfacl](https://man.archlinux.org/man/setfacl.1.en) concede leitura e escrita à conta atual somente no nó da interface 01. O script preserva permissões específicas já existentes. Requer os utilitários de acl e sudo.
 
-**A permissão vale para todos os processos da sua conta.** No receptor, a interface também declara funções de teclado. O aplicativo ignora relatórios alheios à consulta e não salva os pacotes recebidos. Desconecte o cabo ou o receptor autorizado para encerrar a permissão temporária. Fechar o app ou desligar só o mouse mantém o receptor conectado. O instalador não aplica permissões nem instala regras de sistema. Nunca execute M999 com sudo.
+**A permissão vale para todos os processos da sua conta.** No receptor, a interface também declara funções de teclado. O aplicativo ignora relatórios alheios à consulta e não salva os pacotes recebidos. Desconecte o cabo ou o receptor autorizado para encerrar a permissão temporária. Fechar o app ou desligar só o mouse mantém o receptor conectado. O instalador pessoal `./instalar.sh` do pacote portátil não instala regras de sistema. Nunca execute M999 com sudo.
 
 ## Referências técnicas
 

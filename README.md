@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz">Baixar para Linux</a></strong> ·
-  <a href="#como-executar">Instalação</a> ·
+  <strong><a href="#instalação">Instalação</a></strong> ·
+  <a href="https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz">Baixar versão portátil</a> ·
   <a href="GUIA.md">Guia de uso</a> ·
   <a href="https://github.com/Kauanribeiro015/M999/issues">Suporte</a> ·
   <a href="docs/README.en.md">English</a>
@@ -52,7 +52,33 @@ Testado no **CachyOS x86-64 com KDE Plasma e Wayland**. Use uma conexão por vez
 
 Outros modelos podem usar os mesmos identificadores. Confirme o modelo antes de autorizar a conexão. A versão 3.0 não faz pareamento nem atualiza o firmware.
 
-## Como executar
+## Instalação
+
+Use Linux x86-64 com systemd e udev, Git, Make e o **SDK .NET 10**. Confira se `dotnet --list-sdks` mostra uma versão 10. A primeira compilação baixa dependências da internet. Veja os [utilitários necessários](GUIA.md#instalar-no-sistema) para instalações mínimas.
+
+Se você já usou `./instalar.sh`, siga o [guia de migração](GUIA.md#trocar-a-instalação-pessoal-pela-do-sistema) antes de trocar de instalação.
+
+```bash
+git clone https://github.com/Kauanribeiro015/M999.git
+cd M999
+sudo make install
+```
+
+Abra **M999 Ultra 3.0** no menu ou execute `m999` sem sudo. Se aparecer **Sem acesso**, reconecte o receptor ou o cabo e confira a [permissão USB](GUIA.md#acesso-usb-automático).
+
+A compilação usa sua conta. O instalador copia o aplicativo para `/usr/local` e configura o acesso USB da sessão local ativa para as duas conexões compatíveis. A gravação automática e o envio de macros continuam dependendo da sua autorização.
+
+Para [desinstalar](GUIA.md#desinstalar-do-sistema), saia do aplicativo pela bandeja e rode o comando abaixo na mesma pasta do repositório.
+
+```bash
+sudo make uninstall
+```
+
+O comando remove o aplicativo do sistema e sua regra USB. **Desconecte e reconecte o USB** para encerrar o acesso concedido à conexão atual. Seus perfis, macros, vínculos manuais de porta e eventuais cópias pessoais ficam preservados.
+
+### Como executar
+
+**Versão portátil 3.0.0** — se preferir rodar sem compilar, use o pacote da versão publicada. Ele vem sem o Makefile e sem a configuração automática de permissões USB.
 
 Baixe o [pacote Linux x86-64](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz) e seu [arquivo SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz.sha256) na mesma pasta. O pacote inclui o runtime do .NET.
 
@@ -70,13 +96,13 @@ cd M999-3.0-Linux-x64
 ./M999 --real
 ```
 
-Para adicionar o atalho ao menu, execute `./instalar.sh` na pasta extraída. Se já instalou uma prévia, consulte as [instruções de reinstalação](LEIA-ME.txt). Os perfis ficam em `~/.config/M999-Preview3` por padrão. Esse nome foi mantido para preservar os dados entre versões.
+Para instalar uma cópia pessoal com atalho no menu, execute `./instalar.sh` na pasta extraída, sem sudo. Se já instalou uma prévia, consulte as [instruções de reinstalação](LEIA-ME.txt). As duas formas de instalação usam os mesmos perfis em `~/.config/M999-Preview3` por padrão.
 
 ### Primeira conexão
 
 1. Conecte o receptor ou o cabo e mova o mouse. Pressione **F8** para mostrar as ferramentas do Linux.
 2. Para mudar o idioma, abra a engrenagem, entre em **Language and connection** e selecione **Português (Brasil)**.
-3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. Se aparecer **Sem acesso**, siga o [guia de permissões USB](GUIA.md#permissão-temporária). Nunca execute o aplicativo com `sudo`.
+3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. Na versão portátil, se aparecer **Sem acesso**, siga o [guia de permissão temporária](GUIA.md#permissão-temporária). Nunca execute o aplicativo com `sudo`.
 4. Para aplicar as próximas edições, configure a [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** de novo para ocultar as ferramentas. **F7** solicita uma leitura de bateria.
 
 [Iniciar com o KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) · [Vincular o receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) · [Configurar o cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) · [Salvar perfis](GUIA.md#backup-local)

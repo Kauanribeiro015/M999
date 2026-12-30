@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz">Download for Linux</a></strong> ·
-  <a href="#installation">Installation</a> ·
+  <strong><a href="#installation">Installation</a></strong> ·
+  <a href="https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz">Download portable version</a> ·
   <a href="https://github.com/Kauanribeiro015/M999/issues">Support</a> ·
   <a href="../README.md">Português</a>
 </p>
@@ -47,6 +47,32 @@ Other models may share these USB IDs. Confirm the model before granting access. 
 
 ## Installation
 
+Use Linux x86-64 with systemd and udev, Git, Make and the **.NET 10 SDK**. Check for version 10 with `dotnet --list-sdks`. The first build downloads dependencies. Minimal systems also need Bash, sudo, coreutils, findutils, grep, sed, util-linux (`runuser`), `getent` and `udevadm`.
+
+If you previously ran `./instalar.sh`, quit the app from the tray and run `~/.local/opt/m999-preview3/remover.sh` as a regular user before switching. This preserves your profiles and macros. Review the KDE startup option after installing.
+
+```bash
+git clone https://github.com/Kauanribeiro015/M999.git
+cd M999
+sudo make install
+```
+
+Open **M999 Ultra 3.0** from the application menu or run `m999` as a regular user. If access is denied, reconnect the receiver or USB cable.
+
+The build runs under your account. The installer places the app under `/usr/local` and grants apps in the active local session access to USB interface 01 on matching receivers and wired mice on any port. Automatic saving and macro writes still require your approval.
+
+To uninstall, disable automatic startup if enabled, quit the app from the tray and run the following in the same repository directory.
+
+```bash
+sudo make uninstall
+```
+
+This removes the system installation and its USB rule. **Unplug and reconnect the USB device** to clear the access granted to the current connection. Your profiles, macros, manual port bindings and any per-user installations remain intact.
+
+### Portable release
+
+The 3.0.0 archive runs without a compiler. It ships without the Makefile or automatic USB permission setup.
+
 Download the [Linux package](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz) and its [SHA-256 checksum](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz.sha256) to the same directory. The package includes the .NET runtime.
 
 ```bash
@@ -61,13 +87,13 @@ cd M999-3.0-Linux-x64
 ./M999 --real
 ```
 
-To add a desktop launcher, run `./instalar.sh` from the extracted directory. For upgrades, see the [reinstallation instructions in Portuguese](../LEIA-ME.txt). Profiles still use the original `~/.config/M999-Preview3` directory.
+To install a personal copy with a desktop launcher, run `./instalar.sh` from the extracted directory as a regular user. For upgrades, see the [reinstallation instructions in Portuguese](../LEIA-ME.txt). Both methods use the same profiles in `~/.config/M999-Preview3` by default.
 
 ### First connection
 
 1. Connect the receiver or data cable and move the mouse. Press **F8** to show Linux-specific controls.
 2. Confirm the device and use **Read mouse** to inspect the current profile. Press **F7** to query the battery.
-3. If access is denied, review the [USB permission helper](../Linux/permitir-receptor.sh). From the extracted directory, run `./permitir-receptor.sh` for a receiver or `./permitir-receptor.sh --cabo` for a wired mouse. The helper grants processes running as your user access to the configuration interface until disconnection. Never run the app as root.
+3. If access is denied with the portable release, review the [USB permission helper](../Linux/permitir-receptor.sh). From the extracted directory, run `./permitir-receptor.sh` for a receiver or `./permitir-receptor.sh --cabo` for a wired mouse. The helper grants processes running as your user access to the configuration interface until disconnection. Never run the app as root.
 4. Select **Auto-save to mouse** to apply subsequent edits to the mouse. Press **F8** again to hide the controls. See the [KDE startup guide in Portuguese](../GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) for persistent access.
 
 > [!IMPORTANT]

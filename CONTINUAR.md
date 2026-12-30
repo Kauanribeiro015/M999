@@ -16,11 +16,11 @@
 
 1. **Acesso.** O repositório [Kauanribeiro015/M999](https://github.com/Kauanribeiro015/M999) é privado. Se mudou só a conta do Codex, abra uma cópia local do projeto ou conecte o GitHub que já tem acesso. Se mudou também a conta do GitHub, o proprietário precisa dar acesso à nova conta antes de ela poder clonar. Cada conta usa seu próprio login e endereço de commit `noreply`.
 2. **Para desenvolver**, siga [Começar em uma cópia limpa](#começar-em-uma-cópia-limpa) e abra a pasta que contém `M999.csproj`. O ZIP do código também permite compilar e testar. Prefira o clone da `main` para conservar o histórico e enviar commits.
-3. **Para instalar a 3.0 no Linux x86-64**, gere o [pacote local](README.md#como-executar) com `bash Linux/publicar.sh` ou use o arquivo `M999-3.0-Linux-x64.tar.gz` desta revisão. Extraia o arquivo e execute `./instalar.sh` na pasta extraída como usuário comum. O pacote inclui o .NET. Consulte o [LEIA-ME](LEIA-ME.txt) se já houver uma instalação.
-4. **No novo PC**, confirme o aparelho e configure a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
+3. **Para instalar no Linux x86-64**, siga a [instalação pelo código](README.md#instalação) com `sudo make install`. Se usou o instalador pessoal, veja [como migrar](GUIA.md#trocar-a-instalação-pessoal-pela-do-sistema). Abra `m999` como usuário comum. Para desinstalar do sistema, execute `sudo make uninstall` na pasta do projeto.
+4. **No novo PC**, confirme o aparelho e confira o [acesso USB automático](GUIA.md#acesso-usb-automático). Para ativar a gravação ao conectar, vincule a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
-Use o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30) antes de instalar.
+Para usar a [versão portátil](README.md#como-executar), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
 
 ## Mensagem para abrir uma nova sessão
 
@@ -86,6 +86,8 @@ dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 
 O [pacote da versão 3.0](docs/VALIDACAO-3.0.md) passou em **1.090 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
+Para testar o [instalador do sistema](Linux/sistema.sh) e a regra USB, execute `make test-install` sem sudo. O teste usa `DESTDIR` para instalar e remover os arquivos em uma pasta temporária.
+
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 
 ```bash
@@ -127,7 +129,8 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 | Fila de gravação e perfis | [Automático](Telas/Automatico.cs), [perfil real](Telas/PerfilReal.cs), [edições](Core/EdicoesMouse.cs) | [Fila](Tests/TestesAutomatico.cs), [início](Tests/InicioAutomatico.cs) |
 | USB e validação do dispositivo | [HID](Linux/HidLinux.cs), [rádio](Linux/PerfilReceptor.cs), [cabo](Linux/PerfilCabo.cs), [diagnóstico](Usb/UsbWindow.axaml.cs) | [Conexão](Tests/TestesConexao.cs), [cabo](Tests/TestesCabo.cs) |
 | Bateria e repouso | [Bateria](Linux/Bateria.cs), [sessão](Usb/SessaoUsb.cs), [janela](Telas/ConexaoReal.cs), [temporização](Telas/Automatico.cs) | [Protocolo](Tests/TestesBateria.cs), [bandeja](Tests/BateriaBandeja.cs) |
-| Instalação, permissões e início no KDE | [Instalar](Linux/instalar.sh), [remover](Linux/remover.sh), [vincular](Linux/permitir-receptor.sh), [desktop](Linux/Desktop.cs) | [Procedimento no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) |
+| Instalação do sistema e acesso USB | [Makefile](Makefile), [regra do udev](Linux/71-m999-ultra.rules) | [Instalar no sistema](GUIA.md#instalar-no-sistema) |
+| Instalação pessoal, vínculo e início no KDE | [Instalar](Linux/instalar.sh), [remover](Linux/remover.sh), [vincular](Linux/permitir-receptor.sh), [desktop](Linux/Desktop.cs) | [Procedimento no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) |
 
 ## Decisões que evitam regressões
 
@@ -135,7 +138,7 @@ As [imagens de referência](Previews/) incluem estados diferentes dos gerados po
 - **Perfil.** Na sessão automática, a escolha explícita pela janela ou pela bandeja aplica ajustes e botões compatíveis. Restaurar e excluir com confirmação aplicam o perfil resultante na sessão automática. Abrir, reconectar, criar, duplicar ou importar um perfil não envia o perfil inteiro. Respeite a pausa e descarte edições pendentes do perfil anterior. Veja [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse).
 - **Macros.** Mantenha a confirmação específica para envio e os limites por perfil e conexão. Os 213 bytes verificáveis cobrem ajustes e botões. O banco de eventos é separado. Gravar nele pode substituir macros inativas impossíveis de recuperar. Preserve a cópia local e a validação dos vínculos.
 - **Bateria.** Mostre o valor válido enviado pela conexão atual e a hora da resposta. Evite compensar artificialmente diferenças de percentual entre receptor e cabo. Preserve o repouso sem consultas repetidas fora da base. Veja [a correção e as evidências](docs/VALIDACAO-PREVIEW-5.md#bateria-na-base).
-- **Instalação.** Os identificadores históricos `~/.local/opt/m999-preview3` e `$XDG_CONFIG_HOME/M999-Preview3` (por padrão `~/.config/M999-Preview3`) mantêm o atalho e os dados entre prévias. O nome interno não indica qual versão está rodando. O removedor apaga a entrada de início automático. Confira essa opção depois de reinstalar.
+- **Instalação.** O Makefile instala em `/usr/local`. A instalação pessoal permanece em `~/.local/opt/m999-preview3`. Ambas usam `$XDG_CONFIG_HOME/M999-Preview3` (por padrão `~/.config/M999-Preview3`). O nome interno não indica qual versão está rodando. O removedor pessoal apaga a entrada de início automático da sua cópia. Confira essa opção depois de migrar.
 - **Hardware.** Use o [procedimento de teste físico](AGENTS.md#como-repetir-o-teste-físico-com-o-usuário) somente quando necessário. Um VID/PID isolado não identifica o M999. Verifique modelo, revisão, interface, permissão e uma única conexão. Para mudar algo, combine o teste, guarde o estado anterior, limite a duração, restaure no final e confira por releitura. Nunca rode a interface como root.
 
 ## Limites conhecidos e trabalhos opcionais

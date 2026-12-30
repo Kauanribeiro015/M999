@@ -36,6 +36,22 @@ Após a cópia de segurança da Preview 6, o serviço de início do KDE abriu a 
 
 O M999 em 2,4 GHz confirmou o perfil e a gravação automática de ajustes ficou ativa, sem envio de macros. A janela e a bandeja mostraram **95% sem recarga**. Uma primeira conferência independente foi interrompida por falta de confirmação do aparelho. A repetição concluiu a leitura de **800 DPI, 1.000 Hz, 6 ms e luz fixa**. Os **87 bytes do perfil e os 126 bytes dos botões** coincidiram com a coleta anterior à troca. Nenhum ajuste foi gravado no aparelho nesta comparação.
 
+## Instalador pelo Makefile
+
+O [instalador do código-fonte](../README.md#instalação) foi acrescentado após a publicação do pacote portátil 3.0.0. No CachyOS x86-64, `sudo make install` usou o SDK .NET 10 da conta comum. O executável instalado respondeu a `m999 --version` e `m999 --listar-usb` sem sudo. Esses comandos verificam a instalação e enumeram as interfaces sem solicitar a bateria ou alterar o mouse.
+
+| Receptor Telink 0104 em 2,4 GHz | Antes | Após instalar | Após remover a regra |
+| --- | --- | --- | --- |
+| Porta com vínculo anterior, HID 01 | Ler e gravar | Ler e gravar | Vínculo preservado |
+| Outra porta, HID 01 | Sem acesso | Ler e gravar | Sem acesso após desconectar e reconectar na mesma porta |
+| HID 00 nas duas portas | Sem acesso | Sem acesso | Sem acesso |
+
+Nos dois testes, o udev apresentou `M999_ULTRA=receptor` apenas na interface 01 durante a instalação. Após `sudo make uninstall`, a marca desapareceu. Na porta sem vínculo, a permissão de leitura e escrita da conexão atual persistiu até desconectar o USB. A regra para o cabo EVISION está incluída. Este ensaio físico usou o receptor.
+
+O executável pessoal, os atalhos do menu e da inicialização e as duas regras manuais mantiveram as mesmas somas SHA-256. Ao retornar à porta original, o aplicativo pessoal na bandeja leu o perfil e reativou a gravação automática de ajustes sem enviar macros. A carga ficou indisponível no início. Ao colocar o mouse na base, a bandeja indicou recarga e, cerca de 100 segundos depois, mostrou **95% carregando** sem F7.
+
+Use `make test-install` sem sudo para testar instalação, atualização, conflitos e remoção em uma pasta temporária. O teste também valida a regra e, quando o udev permite, simula os eventos de conexão e alteração nas interfaces presentes. A suíte do aplicativo passou novamente nas 1.090 verificações.
+
 ## Como repetir
 
 Use o SDK .NET 10 no Linux. Os testes abaixo usam uma configuração temporária. Os pares de referência do Linux são gerados em Capturas com nomes iniciados por 3.0. O instalador proprietário, as respostas USB pessoais e os arquivos de configuração do usuário ficam fora do repositório.

@@ -1,0 +1,13 @@
+# M999 Ultra 0104. Acesso da sessão local ativa antes de 73-seat-late.rules.
+# Os vínculos /dev/m999/ para gravação automática continuam separados.
+ACTION=="add|change", SUBSYSTEM=="hidraw", KERNEL=="hidraw*", \
+  ENV{ID_BUS}=="usb", ENV{ID_USB_INTERFACE_NUM}=="01", \
+  ATTRS{idVendor}=="320f", ATTRS{idProduct}=="226f", ATTRS{bcdDevice}=="0104", \
+  ATTRS{manufacturer}=="Telink", ATTRS{product}=="2.4G Wireless Receiver", \
+  ENV{M999_ULTRA}="receptor", TAG+="uaccess"
+
+ACTION=="add|change", SUBSYSTEM=="hidraw", KERNEL=="hidraw*", \
+  ENV{ID_BUS}=="usb", ENV{ID_USB_INTERFACE_NUM}=="01", \
+  ATTRS{idVendor}=="320f", ATTRS{idProduct}=="22a4", ATTRS{bcdDevice}=="0104", \
+  ATTRS{manufacturer}=="EVISION", ATTRS{product}=="3-mode mouse", \
+  ENV{M999_ULTRA}="cabo", TAG+="uaccess"

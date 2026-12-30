@@ -3,6 +3,9 @@
 *.csproj text eol=lf
 *.axaml text eol=lf
 *.sh text eol=lf
+Makefile text eol=lf
+*.rules text eol=lf
+*.desktop text eol=lf
 *.rules.in text eol=lf
 *.md text eol=lf
 *.json text eol=lf
