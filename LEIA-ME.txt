@@ -397,5 +397,12 @@ marque novamente Iniciar com o sistema se desejar iniciar com o KDE.
 
 Referência do protocolo e testes públicos do receptor
 https://github.com/krisgfx9/Wireless-Device-Battery-Monitor
-O projeto é independente da Redragon. As marcas e artes pertencem aos
-respectivos titulares. Consulte as licenças das bibliotecas em Licencas.
+
+LICENÇA
+
+O código original do M999 está sob a GNU GPL versão 3 (GPL-3.0-only).
+O texto completo está no arquivo LICENSE. As licenças das bibliotecas
+estão na pasta Licencas.
+
+O projeto é independente da Redragon. A licença do código não abrange
+as marcas nem as imagens de terceiros.

@@ -38,6 +38,7 @@ for etapa in instalação atualização; do
     rodar install
     [[ $bin -ef $app/M999 && -x $bin && $("$bin" --version) == 'M999 3.0.0 • USB' ]]
     [[ -s $app/Exemplos/Movimento.mac && -d $app/Licencas ]]
+    cmp LICENSE "$app/LICENSE"
     cmp Assets/app.png "$icone"
     cmp Linux/m999-preview3.desktop "$desktop"
     cmp Linux/71-m999-ultra.rules "$regra"

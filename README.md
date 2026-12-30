@@ -36,4 +36,8 @@ Reconecte o USB para encerrar a permissão da conexão atual. Seus perfis e macr
 
 [Compilar e testar](GUIA.md#compilar-e-testar) · [Testes de hardware](docs/VALIDACAO-3.0.md#instalador-pelo-makefile) · [Relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new)
 
-Projeto independente, sem vínculo com a Redragon. [Licenças das dependências](Licencas/).
+## Licença
+
+O código original do M999 está sob a [GNU GPL versão 3](LICENSE) (`GPL-3.0-only`). As [dependências](Licencas/) mantêm suas próprias licenças.
+
+Projeto independente, sem vínculo com a Redragon. A licença do código não abrange marcas nem imagens de terceiros.

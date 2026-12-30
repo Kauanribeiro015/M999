@@ -36,4 +36,8 @@ Reconnect the USB device to clear permissions for the current connection. Your p
 
 [Build and test](../GUIA.md#compilar-e-testar) · [Hardware tests](VALIDACAO-3.0.md#instalador-pelo-makefile) · [Report a bug](https://github.com/Kauanribeiro015/M999/issues/new)
 
-Independent project, unaffiliated with Redragon. [Third-party notices](../Licencas/).
+## License
+
+The original M999 source code is licensed under the [GNU GPL version 3](../LICENSE) (`GPL-3.0-only`). [Dependencies](../Licencas/) retain their own licenses.
+
+This project is independent of Redragon. The code license does not cover third-party trademarks or artwork.
