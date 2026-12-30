@@ -20,6 +20,7 @@ static partial class TestesConexao
         var original = new PerfilMouse(mouse.Dados, mouse.Botoes);
         var sessao = new SessaoUsb(() => [alvo])
         {
+            VarreduraPeriodica = false,
             Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = canal => canal.VidPid == alvo.VidPid,
             TesteDePerfil = pacote =>
@@ -142,6 +143,7 @@ static partial class TestesConexao
         List<DispositivoUsb> aparelhos = [radio];
         var sessao = new SessaoUsb(() => aparelhos)
         {
+            VarreduraPeriodica = false,
             Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = canal => vinculada && canal.No == "/dev/hidraw61" && canal.VidPid == radio.VidPid,
             TesteDePerfil = mouse.Trocar,

@@ -102,7 +102,9 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    na base. Deixe o aplicativo na bandeja e aguarde alguns segundos.
    Se o receptor indicar recarga sem percentual confiável, o programa
    volta a consultar após 5 segundos, depois de mais 10 segundos e até
-   seis vezes a cada 20 segundos enquanto houver sinal de recarga.
+   seis vezes a cada 20 segundos. Uma resposta vazia isolada após um
+   sinal de recarga mantém a próxima tentativa dentro desse limite.
+   Duas respostas vazias seguidas encerram a espera prolongada.
    Com o nível confirmado, a atualização volta ao intervalo normal.
    Se o mouse dormir, o receptor pode repetir o último nível conhecido.
 

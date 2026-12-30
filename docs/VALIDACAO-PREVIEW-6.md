@@ -48,7 +48,7 @@ dotnet run --no-build --project Tests/Tests.csproj -- "$area/completa"
 
 No CachyOS x86-64 com o SDK 10.0.405, a compilação terminou sem erros ou avisos. A suíte completa da Preview 6 passou em **1.021 verificações**, das quais **110** fazem parte do recorte de troca de perfis. A suíte inclui o menu em inglês e português, as cores das abas e a alternância do F8 com uma macro protegida.
 
-Na primeira execução da suíte completa, a verificação de alternância entre eco e zero na base falhou. Uma repetição completa com os mesmos binários passou, sem alterações no código da bateria. A causa da falha intermitente permanece em aberto.
+Na primeira execução da suíte completa, a verificação de alternância entre eco e zero na base falhou. Uma repetição completa com os mesmos binários passou. A [investigação da bateria na base](#bateria-na-base-em-24-ghz) reproduziu a falha e registrou a correção.
 
 ### O que foi conferido em memória
 
@@ -78,4 +78,54 @@ O SHA-256 abaixo identifica o pacote local com troca automática usado nas quatr
 0c635a61576c6e4e11671cf440d58caf18c321a7dad4cea8e8d879b08a233b53  M999-3.0-preview6-Linux-x64.tar.gz
 ```
 
-As [verificações restantes](../CONTINUAR.md#proposta-para-a-preview-6) incluem a bateria ao iniciar e retomar o PC e a comparação lado a lado com o aplicativo original.
+### Bateria após reiniciar o CachyOS
+
+Em 29/12/2026, o pacote acima, correspondente à revisão [f76f09f](https://github.com/Kauanribeiro015/M999/commit/f76f09f87df40f99e69a9750607fb7ac7a4e617a), substituiu a Preview 5 no CachyOS com KDE Plasma e Wayland. Os dois perfis, as preferências de início e as regras de acesso USB foram preservados. Antes de reiniciar, a bandeja mostrou 98% sem recarga.
+
+Após a reinicialização do PC, o KDE iniciou uma única instância da Preview 6 em modo real e com a janela oculta. O serviço registrou a leitura do perfil do receptor Telink de 2,4 GHz, revisão 0104. Um verificador temporário observou a dica do ícone pelo D-Bus, sem enviar comandos ao mouse. O horário da resposta HID distingue uma leitura nova de um número em cache.
+
+| Tempo desde o início do aplicativo | Estado da bandeja |
+| ---: | --- |
+| 1,69 s | Ícone registrado e leitura dos ajustes em andamento |
+| 1,87 s | 98% sem recarga, resposta às 20h58min03s |
+| 7,37 s | 98% sem recarga, nova resposta às 20h58min09s |
+
+A leitura automática funcionou neste primeiro login sem precisar abrir a janela ou usar F7. O verificador removeu a própria entrada de início. O ensaio não cobriu a suspensão do PC nem a recarga na base.
+
+### Bateria na base em 2,4 GHz
+
+Em 29/12/2026, a investigação encontrou dois problemas. Os tempos de 35 e 55 segundos abaixo pertencem ao teste em memória.
+
+1. **Falha intermitente do teste.** O temporizador de um segundo podia iniciar uma varredura antes do avanço do relógio de teste. Com uma varredura em curso, a sessão ignorava a solicitação seguinte. Ao provocar essa sobreposição em duas execuções, ambas registraram nove das dez consultas esperadas. Agora os testes com avanço manual em [BateriaBandeja.cs](../Tests/BateriaBandeja.cs) e [InicioAutomatico.cs](../Tests/InicioAutomatico.cs) controlam as varreduras. O aplicativo mantém o temporizador normal de [SessaoUsb.cs](../Usb/SessaoUsb.cs).
+2. **Resposta vazia durante a recarga.** O receptor pode sinalizar recarga com o percentual ainda pendente e depois devolver uma cópia do pedido, chamada de eco. Em duas reproduções com a versão anterior, um eco aos 35 segundos eliminou a tentativa aos 55 segundos. [Automatico.cs](../Telas/Automatico.cs) agora preserva essa tentativa sem tratar o eco como medição. Dois ecos consecutivos devolvem o limite curto. Intercalar ecos e zeros mantém o máximo de oito tentativas em repouso, com intervalos de 5 segundos, 10 segundos e seis de 20 segundos.
+
+**Validação automatizada.** A compilação terminou sem erros ou avisos. A suíte completa passou em **1.035 verificações**. As 15 repetições do recorte de bandeja passaram nas 88 verificações de cada execução. O recorte usa dados de teste e dispensa o aparelho.
+
+```bash
+dotnet run --project Tests/Tests.csproj -- ./Capturas --so-bandeja
+```
+
+**M999 físico.** No CachyOS com KDE, a Preview 6 corrigida ficou na bandeja com a janela oculta. A observação passiva comparou cada resposta de bateria do receptor Telink 0104 com o horário e o estado na dica do ícone. Todas as dez respostas conferiram. O usuário confirmou que a luz de carga acendeu. A consulta foi automática durante todo o teste.
+
+| Condição | Horários das respostas | Bandeja |
+| --- | --- | --- |
+| Na mesa | 21h08min13s e 21h08min19s | 98% sem recarga |
+| Na base | 21h08min26s, 32s, 38s, 44s e 50s | 98% carregando |
+| Fora da base | 21h08min56s, 21h09min02s e 21h09min09s | 98% sem recarga |
+
+Após a última conferência, passaram 25 segundos sem novas respostas com o mouse parado. Neste ciclo físico o receptor informou o nível em todas as leituras. A sequência de eco e zero foi reproduzida em memória. A atualização preservou as configurações, os perfis, o início automático e as regras de acesso USB.
+
+Pacote local testado e instalado sobre a Preview 6 anterior, com a correção da base.
+
+```text
+da9c8862bdfcb87b470eace76a4b81e99fe88f2a45f70d59ab65f9242c553fb9  M999-3.0-preview6-Linux-x64.tar.gz
+```
+
+### Testes adiados
+
+Em 29/12/2026, o usuário decidiu deixar duas verificações pendentes.
+
+- **Retomada do PC em 2,4 GHz.** Na BC-250, o CachyOS estava com `sleep.target` e `suspend.target` bloqueados. O bloqueio foi mantido e o PC permaneceu ligado. A bandeja indicou 98% sem recarga durante o uso normal. Falta confirmar o reconhecimento do receptor e uma nova resposta de bateria após uma suspensão real do computador.
+- **Bluetooth.** A conexão direta ficou pendente. A Preview 6 permite ajustar os tempos de suspensão Bluetooth pelo cabo ou pelo receptor de 2,4 GHz. Ela ainda não se comunica diretamente com o mouse por Bluetooth.
+
+A [próxima verificação](../CONTINUAR.md#proposta-para-a-preview-6) é comparar o aplicativo lado a lado com o original.

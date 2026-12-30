@@ -4,7 +4,7 @@
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
 
-**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.021 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. Para fechar a prévia, priorize a bateria ao iniciar e retomar o PC e a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
+**Preview 6 em desenvolvimento.** A [validação da interface e do pacote](docs/VALIDACAO-PREVIEW-6.md) inclui 1.035 verificações automatizadas, uma instalação isolada e a troca de perfis com macros no mouse físico em 2,4 GHz e por cabo. O [primeiro login após reiniciar o CachyOS](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) confirmou 98% em 1,87 s. A [correção da leitura na base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) foi instalada e testada em 2,4 GHz. Priorize a comparação dos mesmos fluxos com o original. Separe melhorias opcionais de diferenças confirmadas.
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
@@ -22,18 +22,20 @@ Para continuar a Preview 6, use a cópia com [Telas/RevisaoPerfil.cs](Telas/Revi
 
 ## Mensagem para abrir uma nova sessão
 
-> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A próxima etapa sugerida é validar a bateria após iniciar e retomar o PC no CachyOS com KDE. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
+> Continue a Preview 6 do Kauanribeiro015/M999 no Linux. Confira a branch e as alterações locais. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-PREVIEW-6.md. No M999 físico, a troca entre perfis já autorizados na mesma sessão aplicou as macros em 2,4 GHz e pelo cabo com F8 oculto. Rode a suíte sem o mouse. A Preview 6 substituiu a Preview 5 e a bateria foi lida no primeiro login após reiniciar o CachyOS. A leitura na base foi corrigida e testada em 2,4 GHz. A próxima etapa sugerida é a comparação lado a lado com o aplicativo original. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Antes de gravar no mouse, combine as mudanças e como restaurar. Preserve o visual do original da Redragon e mantenha as ferramentas Linux no F8. Fale em português do Brasil, sem aula de C#. Mantenha o repositório privado. Diferencie testes automatizados de resultados no aparelho.
 
 ## Proposta para a Preview 6
 
-A primeira linha registra a validação dos perfis. As duas seguintes tratam das verificações que ainda faltam. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
+As duas primeiras linhas registram os testes de perfis e bateria. A terceira trata da comparação com o original. A última reúne pontos a avaliar. A presença de uma opção oculta nos arquivos do instalador, por si só, não confirma que o M999 ofereça aquela função.
 
 | Prioridade | Situação atual | Próxima verificação |
 | --- | --- | --- |
 | 1. Perfis com macros | [Medições no M999 físico](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico) em 2,4 GHz e pelo cabo. Após a [autorização inicial de cada perfil](GUIA.md#revisar-botões-ao-trocar-de-perfil), só a seleção pela lista alternou a pausa de Voltar entre cerca de 480 e 960 ms nas duas conexões. | Concluída a medição nas duas conexões. Voltar e Avançar responderam e os 213 bytes originais foram restaurados. |
-| 2. Bateria e retomada | A falha apareceu ao reiniciar o PC. A correção foi verificada ao reconectar o receptor e reiniciar o app na mesma sessão. O repouso do mouse foi testado no aparelho. A suspensão do PC só foi simulada. | Com o pacote final, conferir o primeiro login após reiniciar e a retomada após suspender o PC. Verificar perfil, porcentagem e recarga na bandeja, sem F7. |
+| 2. Bateria e retomada | [Primeiro login após reiniciar](docs/VALIDACAO-PREVIEW-6.md#bateria-após-reiniciar-o-cachyos) com o receptor de 2,4 GHz. O KDE mostrou 98% sem recarga e uma segunda leitura 5,5 s depois. | A [base em 2,4 GHz](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) passou no teste físico. A alternância entre eco e zero foi testada em memória. A retomada do PC continua adiada. |
 | 3. Interface | As quatro abas, a lateral e o menu da bandeja foram conferidos com os arquivos de interface do instalador original. [Conferência da Preview 6](docs/VALIDACAO-PREVIEW-6.md). | Comparar a execução lado a lado com o original nos mesmos estados, inclusive gravação REC/STOP, seleção de botões e troca de perfil. Registrar diferenças reproduzíveis. |
 | 4. A avaliar | A instalação limpa foi testada. O vínculo inicial da porta ainda exige configuração. A engrenagem mostra a revisão USB e a versão do app. | Simplificar o primeiro acesso ao USB é opcional. Em `Skin/setwnd.xml`, o botão de atualização começa oculto. Conferir se o original o exibe para o M999 antes de decidir o escopo. O aplicativo Linux não atualiza firmware. |
+
+**[Testes adiados](docs/VALIDACAO-PREVIEW-6.md#testes-adiados).** O usuário deixou pendentes a retomada em 2,4 GHz após suspender o PC e o Bluetooth. Mantenha a suspensão bloqueada na BC-250.
 
 Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a autorização por perfil](Telas/Automatico.cs), [a seleção dos botões](Core/EdicoesMouse.cs), [a cópia local das macros](Core/BancoEnviado.cs), [o menu da bandeja](Program.cs) e [os testes](Tests/TrocaMacros.cs). A releitura dos 213 bytes confirma ajustes e vínculos. Os eventos de macros antigas só podem ser recuperados de uma cópia conhecida. Preserve a confirmação separada antes de substituir o banco.
 
@@ -49,6 +51,8 @@ Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a
 | [Preview 5 · 74eeb90](https://github.com/Kauanribeiro015/M999/commit/74eeb90be72621ab26a8ad7c8681a944978a6ba5) | Revisão visual, novos fluxos do editor, bateria ao vivo na bandeja e correção do encaixe na base. |
 | [Preview 5 · 29/12](docs/VALIDACAO-PREVIEW-5.md#revisão-de-29-de-dezembro) | Conferência da base após respostas vazias, botão Pausar durante a leitura de bateria e imagem atual do início no KDE. |
 | [Preview 5 final · 29f470e](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5) | Recuperação automática do percentual quando o receptor sinaliza recarga antes de informar o nível. A revisão seguinte, `138c054`, registra a validação. |
+| [Preview 6 · perfis e macros](docs/VALIDACAO-PREVIEW-6.md#troca-de-perfis-com-macros) | Troca automática de macros autorizadas pela lista de perfis, com o F8 oculto, pelo cabo e em 2,4 GHz. |
+| [Preview 6 · bateria](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) | Inicialização no KDE, correção das tentativas de leitura durante a recarga e conferência física da bandeja em 2,4 GHz. |
 
 A base comum é `main`. A branch de desenvolvimento usada até aqui é `codex/interface-m999-windows`. Confira as pontas antes de trabalhar. O nome da branch vem da referência visual. A plataforma de destino continua sendo Linux x86-64.
 
@@ -78,7 +82,7 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A [revisão da interface da Preview 6](docs/VALIDACAO-PREVIEW-6.md) passou em **1.021 verificações**. Para repetir apenas os cenários de perfis com macros, acrescente `--so-troca` depois do caminho das capturas. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+A [Preview 6 com a correção da base](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) passou em **1.035 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para abrir a interface no desktop, encerre antes outra instância, inclusive na bandeja. No mesmo terminal Bash, execute o simulador com um diretório de preferências separado.
 

@@ -201,6 +201,12 @@ void StateTests()
 
 try
 {
+    if (args.Contains("--so-bandeja"))
+    {
+        TestesConexao.TestarBateriaBandeja(global, Check);
+        Console.WriteLine($"Concluído • {count} verificações da bateria na bandeja");
+        return;
+    }
     if (args.Contains("--so-troca"))
     {
         TestesConexao.TestarTrocaMacros(global, dir, Check);

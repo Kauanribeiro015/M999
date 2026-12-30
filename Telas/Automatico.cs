@@ -17,6 +17,7 @@ public partial class MainWindow
     int falhasCarga;
     bool conferiuPausaSemNivel;
     bool viuRecargaSemNivel;
+    bool ecoAposRecarga;
     bool enviandoAuto;
     bool atualizarCarga;
     bool iniciouPelaPorta;
@@ -95,8 +96,9 @@ public partial class MainWindow
     bool RecuperandoCarga(DateTimeOffset agora, DateTimeOffset prazo)
     {
         // Em 2,4 GHz o primeiro nível chegou depois de 75 s na base.
-        // Enquanto houver sinal de recarga, permita 5, 10 e mais 6 x 20 s.
-        int limite = RecargaSemNivel ? 8 : 3;
+        // Um eco isolado entre sinais de recarga não encerra a espera
+        // nem reinicia a contagem. Ecos consecutivos voltam ao limite curto.
+        int limite = RecargaSemNivel || ecoAposRecarga ? 8 : 3;
         return falhasCarga >= 1 && falhasCarga <= limite && agora - prazo < TimeSpan.FromSeconds(5);
     }
 
@@ -129,6 +131,7 @@ public partial class MainWindow
             var uso = leituraNormal ? AtividadeUsb.EmMovimento : AtividadeUsb.Recente;
             if (!recuperando && !naBase && !conferirBase && !sessao.PodeConsultarNovamente(leitura.Alvo, uso)) return;
         }
+        bool recargaAnterior = RecargaSemNivel;
         consultandoBateria = true;
         proximaCarga = Usb.Agora().AddMinutes(1);
         try
@@ -143,6 +146,7 @@ public partial class MainWindow
             // O primeiro sinal de recarga pode chegar depois de muitos ecos.
             // Recomece a espera só uma vez até obter um nível válido, mesmo
             // se o receptor alternar entre ecos e zeros com sinal de recarga.
+            ecoAposRecarga = recargaAnterior && Usb.Ativo?.BateriaReceptor == null;
             if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
             else if (RecargaSemNivel && !viuRecargaSemNivel)
             {
@@ -382,6 +386,7 @@ public partial class MainWindow
         falhasCarga = 0;
         conferiuPausaSemNivel = false;
         viuRecargaSemNivel = false;
+        ecoAposRecarga = false;
         iniciouPelaPorta = false;
         atualizarCarga = false;
         proximoPerfil = null;

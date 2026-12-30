@@ -15,6 +15,7 @@ static partial class TestesConexao
         List<DispositivoUsb> aparelhos = [radio with { Transferencias = 10 }];
         var sessao = new SessaoUsb(() => aparelhos)
         {
+            VarreduraPeriodica = false,
             Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = _ => true,
             TesteDePerfil = mouse.Trocar,
@@ -271,6 +272,63 @@ static partial class TestesConexao
             Avancar(20, transferencias);
             check(consultas == inicioEspera + 10 && Aguardando() && mouse.Escritas == 0,
                 "base • alternar eco e zero não reinicia a espera em repouso");
+
+            // Recupere o nível e inicie outro encaixe. O terceiro pedido
+            // depois do sinal de recarga recebe apenas uma cópia do pedido.
+            nivelNaBase = 95;
+            Avancar(1, transferencias += 100);
+            check(janela.EstadoBandeja.Contains("95% • Carregando"),
+                "base • atividade com resposta válida encerra a espera anterior");
+            nivelNaBase = 0;
+            Avancar(5, transferencias += 2);
+            int inicioComEco = consultas;
+            Avancar(5, transferencias += 2);
+            Avancar(10, transferencias += 2);
+            semNivel = true;
+            Avancar(20, transferencias += 2);
+            check(consultas == inicioComEco + 3 && !janela.EstadoBandeja.Contains('%') &&
+                !janela.EstadoBandeja.Contains("Carregando"),
+                "base • o eco aos 35 segundos não serve como medição");
+            semNivel = false;
+            nivelNaBase = 96;
+            Avancar(19, transferencias += 2);
+            check(consultas == inicioComEco + 3, "base • o eco não adianta a próxima tentativa");
+            Avancar(1, transferencias);
+            check(consultas == inicioComEco + 4 && janela.EstadoBandeja.Contains("96% • Carregando") &&
+                !janela.IsVisible && mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
+                "base • um eco aos 35 segundos mantém a tentativa aos 55 segundos sem movimento");
+
+            nivelNaBase = 0;
+            Avancar(5, transferencias += 2);
+            int inicioAlternado = consultas;
+            for (int i = 1; i <= 8; i++)
+            {
+                semNivel = i % 2 == 1;
+                Avancar(i == 1 ? 5 : i == 2 ? 10 : 20, transferencias += 2);
+                check(consultas == inicioAlternado + i && !janela.EstadoBandeja.Contains('%'),
+                    $"base • recarga intercalada com ecos, tentativa {i} sem falso percentual");
+            }
+            Avancar(20, transferencias += 2);
+            Avancar(300, transferencias);
+            check(consultas == inicioAlternado + 8 && !janela.EstadoBandeja.Contains('%') &&
+                mouse.Escritas == 0 && mouse.Comandos.Count == comandosAposTroca,
+                "base • oito tentativas no total mesmo alternando ecos com zeros desde o início");
+
+            nivelNaBase = 94;
+            Avancar(1, transferencias += 100);
+            nivelNaBase = 0;
+            Avancar(5, transferencias += 2);
+            int inicioSemSinal = consultas;
+            Avancar(5, transferencias += 2);
+            Avancar(10, transferencias += 2);
+            semNivel = true;
+            Avancar(20, transferencias += 2);
+            Avancar(20, transferencias += 2);
+            Avancar(20, transferencias += 2);
+            Avancar(120, transferencias);
+            check(consultas == inicioSemSinal + 4 && janela.EstadoBandeja == "Receptor USB • Carga indisponível" &&
+                !sessao.PodeConsultarNovamente(radio) && mouse.Escritas == 0,
+                "base • dois ecos seguidos encerram a espera prolongada com o mouse parado");
         }
         finally { janela.Close(); }
     }
@@ -287,6 +345,7 @@ static partial class TestesConexao
         var mouse = new MouseTeste();
         var sessao = new SessaoUsb(() => aparelhos)
         {
+            VarreduraPeriodica = false,
             Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = _ => true,
             TesteDePerfil = mouse.Trocar,
@@ -373,6 +432,7 @@ static partial class TestesConexao
         bool carregando = false;
         var sessao = new SessaoUsb(() => [radio])
         {
+            VarreduraPeriodica = false,
             Monitor = new MonitorUsb { Agora = () => agora },
             PortaVinculada = _ => true,
             TesteDePerfil = mouse.Trocar,

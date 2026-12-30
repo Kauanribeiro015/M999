@@ -23,6 +23,8 @@ public sealed class SessaoUsb
     private DateTimeOffset? pausaPendente;
     private (uint Antes, DateTimeOffset Fim)? consultaDaBase;
     internal bool Ocupada => pedido != null;
+    // Com relógio controlado, o teste solicita cada amostra em AtualizarAsync.
+    internal bool VarreduraPeriodica { get; init; } = true;
     internal Func<DispositivoUsb, CancellationToken, CargaUsb?>? TransporteDeTeste { get; init; }
     internal Func<byte[], byte[]?>? TesteDePerfil { get; init; }
     internal Func<CanalHid, bool> PortaVinculada { get; init; } = HidLinux.PortaVinculada;
@@ -121,7 +123,7 @@ public sealed class SessaoUsb
         notificar();
         if (!primeira)
             return;
-        timer.Start();
+        if (VarreduraPeriodica) timer.Start();
         _ = AtualizarAsync();
     }
 

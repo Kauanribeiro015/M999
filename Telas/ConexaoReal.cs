@@ -246,6 +246,8 @@ public partial class MainWindow
             if (atualizarCarga && Usb.Marcado(alvo))
             {
                 falhasCarga = 0;
+                ecoAposRecarga = false;
+                if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
                 proximaCarga = Usb.Agora().AddSeconds(Usb.FaltaNivelUsb ? 60 : IntervaloBateriaSegundos);
             }
             if (observando && Usb.Marcado(alvo) && Usb.Ativo?.BateriaHid == null)

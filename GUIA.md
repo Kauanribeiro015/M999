@@ -33,7 +33,9 @@ Os caminhos de instalação e configuração da Preview 3 foram mantidos para pr
 
 Se a conexão USB indicar recarga antes de confirmar o nível, o topo mostra **raio azul e um traço**. A bandeja e as preferências informam que o percentual está pendente.
 
-**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual e o horário da resposta. O menu também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga e o nível. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
+Em 2,4 GHz, o aplicativo tenta obter o nível após 5 segundos, mais 10 segundos e até seis intervalos de 20 segundos. Uma resposta vazia logo após o sinal de recarga preserva a próxima tentativa, sem reiniciar a contagem. Duas respostas vazias seguidas fazem o aplicativo voltar ao limite normal de três tentativas. Um percentual válido encerra a espera.
+
+**Bateria na bandeja.** Com a sessão automática ativa, minimize o M999 e passe o ponteiro sobre o ícone no KDE. A dica mostra a conexão, o percentual, o estado de recarga e o horário da resposta. Com **F8** ativo, o menu da bandeja também mostra o nível e a recarga. O programa consulta a bateria a cada cinco segundos aproximadamente pelo cabo, durante o uso em 2,4 GHz ou enquanto o receptor confirma a recarga e o nível. Em repouso fora da base, as consultas periódicas param. Se a medição vencer, a bandeja identifica a **Última leitura** com o horário. Ao voltar a usar o mouse, o programa atualiza a bateria sem precisar abrir a janela.
 
 ## Reconhecer o mouse ao entrar no KDE
 
@@ -458,6 +460,7 @@ A suíte abre janelas sem monitor físico, usa arquivos temporários e simula a 
 dotnet run --project Tests/Tests.csproj -- ./Capturas
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-interface
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-troca
+dotnet run --project Tests/Tests.csproj -- ./Capturas --so-bandeja
 dotnet run --project Tests/Tests.csproj -- ./Capturas --so-usb
 dotnet run --project Tests/Tests.csproj -- --so-perfil
 bash Linux/publicar.sh
