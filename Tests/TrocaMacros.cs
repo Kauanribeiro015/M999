@@ -142,6 +142,9 @@ static partial class TestesConexao
         var mouse = new MouseTeste { Online = !cabo };
         var sessao = new SessaoUsb(() => [alvo])
         {
+            // O teste controla a reconexão. Uma consulta periódica de bateria
+            // entre Pausar e reabrir o diálogo pode impedir o segundo clique.
+            VarreduraPeriodica = false,
             PortaVinculada = _ => true,
             TesteDePerfil = mouse.Trocar,
             TransporteDeTeste = (_, _) => new CargaUsb(83, false, DateTimeOffset.Now)
