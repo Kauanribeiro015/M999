@@ -20,9 +20,9 @@ cd M999
 sudo make install
 ```
 
-Abra **M999 Ultra 3.0.1** pelo menu ou execute `m999` sem sudo. O instalador configura o [acesso USB](GUIA.md#acesso-usb-automático) para a sessão local ativa. Se aparecer **Sem acesso**, reconecte o cabo ou o receptor.
+Abra **M999 Ultra 3.0.2** pelo menu ou execute `m999` sem sudo. O instalador configura o [acesso USB](GUIA.md#acesso-usb-automático) para a sessão local ativa. Se aparecer **Sem acesso**, reconecte o cabo ou o receptor.
 
-Para carregar o perfil atual, pressione **F8**, clique em **Ler do mouse** (*Read mouse*) e confirme o dispositivo. A [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse) exige autorização separada.
+Para [gravar as próximas edições](GUIA.md#gravação-automática-e-memória-do-mouse), pressione **F8 → Auto-save to mouse**, confira o dispositivo e clique em **Confirm and enable**. O app lê os ajustes primeiro. Para apenas consultar o perfil, use **Read mouse**.
 
 ## Desinstalação
 
@@ -34,7 +34,7 @@ sudo make uninstall
 
 Reconecte o USB para encerrar a permissão da conexão atual. Seus perfis e macros ficam no computador.
 
-[Compilar e testar](GUIA.md#compilar-e-testar) · [Testes de hardware](docs/VALIDACAO-3.0.md#versão-301) · [Relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new)
+[Compilar e testar](GUIA.md#compilar-e-testar) · [Testes de hardware](docs/VALIDACAO-3.0.md#versão-302) · [Relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new)
 
 ## Licença
 

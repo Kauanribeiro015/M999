@@ -170,5 +170,5 @@ done
 recarregar=true
 atualizar_usb || falha 'Não foi possível ativar as permissões USB.'
 ativando=false
-echo "M999 Ultra 3.0.1 instalado em $app."
+echo "M999 Ultra 3.0.2 instalado em $app."
 echo 'Abra pelo menu ou execute m999 sem sudo. Se faltar acesso, reconecte o receptor ou o cabo.'

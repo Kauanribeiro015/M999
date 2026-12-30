@@ -1,6 +1,8 @@
 # Como continuar o M999 Ultra no Linux
 
-**3.0.1** · [Versão no GitHub](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.1) · [Resultados no CachyOS](docs/VALIDACAO-3.0.md#versão-301)
+**3.0.2** · [Versão no GitHub](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.2) · [Resultados no CachyOS](docs/VALIDACAO-3.0.md#versão-302)
+
+**3.0.2.** O campo de atribuição de teclado aceita Tab e Esc. O diálogo de gravação do F8 reúne a confirmação do dispositivo e a ativação em um botão. A opção de lembrar exige uma porta vinculada e uma leitura válida. A permissão de macros dura apenas na sessão atual. Veja os [testes de atalhos](Tests/Atalhos302.cs) e de [autorização inicial](Tests/Autorizacao.cs).
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
 
@@ -10,7 +12,7 @@
 
 **Preview 5 concluída.** O [código compilado](https://github.com/Kauanribeiro015/M999/commit/29f470e1dff6abd177889b6160975a4caf11d3ad) passou em 911 verificações automatizadas. As duas branches receberam o [registro final dos testes](https://github.com/Kauanribeiro015/M999/commit/138c054144e99ecd8c245d661ccf62d45d7494c4). No M999 físico, depois de reconectar a base, a bandeja recuperou sozinha os 95% em 121 segundos a partir do sinal de recarga. [Pacote final e teste físico](docs/VALIDACAO-PREVIEW-5.md#pacote-final-da-preview-5).
 
-**Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e as [instruções de verificação do pacote](#como-verificar-o-pacote-da-versão-301).
+**Bateria no início do KDE.** O receptor 0104 pode reconhecer o perfil antes de informar o nível. Ao testar a inicialização, mova o mouse em 2,4 GHz sem abrir o aplicativo nem usar F7. Se o receptor responder sem percentual, mova o mouse e encaixe-o na base. Observe a bandeja durante a recarga. Consulte o [registro da reinicialização](docs/VALIDACAO-PREVIEW-5.md#reinicialização-e-recarga-pendente) e as [instruções de verificação do pacote](#como-verificar-o-pacote-da-versão-302).
 
 ## Retomar em outro PC ou em outra conta
 
@@ -20,7 +22,7 @@
 4. **No novo PC**, confirme o aparelho e confira o [acesso USB automático](GUIA.md#acesso-usb-automático). Para ativar a gravação ao conectar, vincule a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
-Para usar a [versão portátil](LEIA-ME.txt), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.1) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-301). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
+Para usar a [versão portátil](LEIA-ME.txt), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.2) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-302). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
 
 ## Antes de iniciar o desenvolvimento
 
@@ -58,6 +60,7 @@ Para reproduzir a troca de perfil, veja [a revisão](Telas/RevisaoPerfil.cs), [a
 | [Preview 6 · perfis e macros](docs/VALIDACAO-PREVIEW-6.md#troca-de-perfis-com-macros) | Troca automática de macros autorizadas pela lista de perfis, com o F8 oculto, pelo cabo e em 2,4 GHz. |
 | [Preview 6 · bateria](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz) | Inicialização no KDE, correção das tentativas de leitura durante a recarga e conferência física da bandeja em 2,4 GHz. |
 | [3.0.1](docs/VALIDACAO-3.0.md#versão-301) | Leitura na base, gravação ao sair, instância única, arquivos, instalador e testes no GitHub Actions. |
+| [3.0.2](docs/VALIDACAO-3.0.md#versão-302) | Atribuição de Tab e Esc, confirmação da gravação automática e teste dos dois botões laterais em 2,4 GHz. |
 
 A base comum é `main`. A branch de desenvolvimento usada até aqui é `codex/interface-m999-windows`. Confira as pontas antes de trabalhar. O nome da branch vem da referência visual. A plataforma de destino continua sendo Linux x86-64.
 
@@ -87,7 +90,9 @@ area=$(mktemp -d)
 dotnet run --no-build --project Tests/Tests.csproj -- "$area/Capturas"
 ```
 
-A [versão 3.0.1](docs/VALIDACAO-3.0.md#versão-301) passou em **1.125 verificações**. Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
+A 3.0.2 passou em **1.153 verificações locais**. A suíte gravou Tab e Esc em Avançar com o transporte USB em memória. Também verificou a perda do vínculo durante a leitura e a falha ao salvar a autorização. O [teste físico em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-302) confirmou os atalhos, a gravação automática e a restauração dos laterais.
+
+Depois do caminho das capturas, use `--so-bandeja` para a bateria ou `--so-troca` para perfis com macros. Os demais recortes são `--so-interface`, `--so-usb` e `--so-perfil`.
 
 Para testar o [instalador do sistema](Linux/sistema.sh) e a regra USB, execute `make test-install` sem sudo. O teste usa `DESTDIR` para instalar e remover os arquivos em uma pasta temporária.
 
@@ -111,10 +116,10 @@ Use **F8 → engrenagem → Language and connection** para mudar de inglês para
 
 As [imagens de referência](Previews/) incluem estados diferentes dos gerados por uma execução automática. Compare a mesma aba, o mesmo perfil, o idioma e o estado de F8 antes de substituir uma captura. A troca com macros gera [a janela com pendência](Previews/M999-Perfil-Parcial.png) e [a comparação de intervalos](Previews/M999-Revisar-Botoes.png) com dados simulados.
 
-## Como verificar o pacote da versão 3.0.1
+## Como verificar o pacote da versão 3.0.2
 
-1. Baixe [o pacote](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.1/M999-3.0.1-Linux-x64.tar.gz) e [a soma SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.1/M999-3.0.1-Linux-x64.tar.gz.sha256) na mesma pasta. Execute `sha256sum -c M999-3.0.1-Linux-x64.tar.gz.sha256` e confira o resultado `OK`. A [validação da 3.0.1](docs/VALIDACAO-3.0.md#versão-301) registra a soma do pacote publicado.
-2. Extraia o arquivo em uma pasta vazia. Dentro da pasta extraída, execute `./M999 --version`. A edição esperada é `3.0.1`. Confira as instruções do [LEIA-ME](LEIA-ME.txt).
+1. Baixe [o pacote](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz) e [a soma SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz.sha256) na mesma pasta. Execute `sha256sum -c M999-3.0.2-Linux-x64.tar.gz.sha256` e confira o resultado `OK`. A [validação da 3.0.2](docs/VALIDACAO-3.0.md#versão-302) registra a soma do pacote publicado.
+2. Extraia o arquivo em uma pasta vazia. Dentro da pasta extraída, execute `./M999 --version`. A edição esperada é `3.0.2`. Confira as instruções do [LEIA-ME](LEIA-ME.txt).
 3. Para gerar outra compilação, rode a suíte completa e execute `bash Linux/publicar.sh`. O [script](Linux/publicar.sh) cria uma nova pasta em `Pacotes/` com o runtime e os exemplos. Registre a revisão e o SHA-256 do novo arquivo.
 4. Teste a nova entrega em uma sessão isolada. Confira as abas, o atalho, a reabertura, a remoção, a reinstalação e a migração com perfis fictícios. Registre os resultados físicos em separado.
 

@@ -220,6 +220,7 @@ try
     TestesConexao.CapturarComparacao(global, dir, Check);
     TestesConexao.TestarArquivos(global, dir, Check);
     TestesConexao.TestarMenuMacro(global, dir, Check);
+    TestesConexao.TestarAtalhos302(global, Check);
     if (!args.Contains("--so-interface"))
     {
         TestesBateria.Executar(Check);
@@ -231,6 +232,7 @@ try
         TestesConexao.TestarDesempenho24(global, Check);
         TestesConexao.TestarInicioAutomatico(global, dir, Check);
         TestesConexao.TestarBateriaBandeja(global, Check);
+        TestesConexao.TestarAutorizacao(global, dir, Check);
         TestesConexao.TestarAutomatico(global, dir, Check);
         TestesConexao.TestarTrocaMacros(global, dir, Check);
         TestesConexao.TestarPerfil(global, dir, Check);

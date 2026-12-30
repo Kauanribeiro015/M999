@@ -2,7 +2,7 @@
 
 [Voltar à apresentação](README.md) · [Instalar pelo código](README.md#instalação) · [Pacote portátil](LEIA-ME.txt) · [Exemplo de macro](Exemplos/Movimento-M999.json)
 
-Este guia apresenta a **versão 3.0.1** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
+Este guia apresenta a **versão 3.0.2** para o Redragon King Ultra M999 no Linux x86-64. O aplicativo usa o hidraw do Linux e tem como referência visual as quatro abas do software para Windows. Os resultados físicos das versões anteriores continuam identificados no guia.
 
 | Quero… | Onde começar |
 | --- | --- |
@@ -20,7 +20,7 @@ O percentual da captura vem de um dispositivo de teste. A seção de DPI inclui 
 
 ## Instalar no sistema
 
-Siga os [passos de instalação](README.md#instalação) na versão atual do repositório. O comando `sudo make install` compila com sua conta e instala o aplicativo em `/usr/local`. Abra **M999 Ultra 3.0.1** no menu do KDE ou execute `m999` como usuário comum.
+Siga os [passos de instalação](README.md#instalação) na versão atual do repositório. O comando `sudo make install` compila com sua conta e instala o aplicativo em `/usr/local`. Abra **M999 Ultra 3.0.2** no menu do KDE ou execute `m999` como usuário comum.
 
 Se a atualização falhar durante a troca de arquivos, o instalador tenta restaurar a versão anterior, incluindo o atalho, o ícone e a regra USB. Se a recuperação ficar incompleta, guarde a pasta indicada pelo instalador.
 
@@ -48,11 +48,11 @@ Se estiver ativo, desmarque **Iniciar com o sistema** e confirme em **OK**. Saia
 
 O comando remove o aplicativo do sistema, o atalho, o ícone e a regra de acesso instalada pelo Makefile. Ele preserva os dados pessoais, a cópia que você possa ter instalado com `./instalar.sh` e as regras manuais de vínculo em `/etc/udev/rules.d/`. Essas regras podem manter o acesso na porta vinculada.
 
-## Atualização para a versão 3.0.1
+## Atualização para a versão 3.0.2
 
-Para atualizar pelo pacote portátil, baixe a [versão 3.0.1](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.1) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
+Para atualizar pelo pacote portátil, baixe a [versão 3.0.2](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.2) e siga as [instruções de reinstalação](LEIA-ME.txt). O aplicativo mantém a pasta de perfis e os vínculos das portas USB. O nome interno `m999-preview3` continua nos caminhos dos atalhos pessoais. Para conferir a versão, abra **Sobre** na bandeja ou pressione **F8** e abra a engrenagem. Na tela normal, a linha **MS** mostra a revisão USB do dispositivo.
 
-Veja os [resultados da 3.0.1 em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-301) e a soma SHA-256 do pacote.
+Veja os [resultados da 3.0.2 em 2,4 GHz](docs/VALIDACAO-3.0.md#versão-302) e a soma SHA-256 do pacote.
 
 Na [atualização da Preview 6 para a 3.0](docs/VALIDACAO-3.0.md#instalação-no-cachyos), o KDE reconheceu o receptor em 2,4 GHz. A janela mostrou 95% sem recarga. A conferência confirmou os dois perfis salvos e os 213 bytes de ajustes e botões sem alterações.
 
@@ -113,12 +113,13 @@ O aplicativo aguarda 650 ms para agrupar mudanças. Se você trocar de ideia nes
 
 A aprovação fica na memória da sessão de gravação automática e vale apenas para o perfil original. Um perfil importado ou duplicado começa sem aprovação. O app confere os botões, o modo de repetição, a contagem e os passos, inclusive as esperas. Uma mudança de DPI por si só preserva a aprovação. Pausar, reler o perfil manualmente, mudar de conexão ou fechar o app encerra as permissões.
 
-Para ativar manualmente, conecte apenas o receptor ou apenas o mouse por cabo e abra `./M999 --real`. Pressione **F8** e clique em **Auto-save to mouse** ou **Gravar no mouse automaticamente**.
+**Primeira ativação na 3.0.2.** Com apenas o cabo ou o receptor conectado, pressione **F8 → Gravar no mouse automaticamente** (*Auto-save to mouse*). Confira se a conexão e a porta são do seu M999 e clique em **Confirmar e ativar** (*Confirm and enable*). O app lê o mouse e preserva seu perfil local. A primeira gravação ocorre quando você edita um ajuste ou escolhe um perfil diferente.
 
-1. Sem o vínculo permanente, confira a porta e confirme que a conexão é do seu M999 a cada sessão. O código USB também aparece em outros produtos.
-2. Para atualizar macros, marque a segunda caixa. A substituição do banco pode apagar eventos inativos. A terceira opção atualiza a bateria durante o uso, inclusive com a janela minimizada.
-3. Clique em **Ler e ativar**. O app começa pelo perfil lido no mouse e preserva o perfil local anterior. Nada é enviado nessa etapa.
-4. Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
+- Para repetir a ativação nas próximas conexões, marque **Ativar ao conectar em portas vinculadas** antes de confirmar. Essa opção exige o [vínculo da porta](#reconhecer-o-mouse-ao-entrar-no-kde) e acesso de leitura e escrita. O app salva a preferência depois de validar o perfil. Sem vínculo, confirme a cada conexão.
+- A bateria vem ativada para esta sessão. As macros exigem uma autorização separada. Substituir o banco pode apagar eventos inativos que o aplicativo não consegue recuperar.
+- Para consultar sem ativar a gravação, use **Ler do mouse**.
+
+Edite DPI, taxa ou desempenho. Em **Botões**, salve a escolha no disquete. O aplicativo reúne as edições durante 650 ms, confere o estado atual, guarda uma cópia e verifica a gravação. Antes de desconectar, espere o fim de **Gravando e conferindo…** no painel do F8. Só as falhas de envio geram um aviso na tela.
 
 ![Confirmação da gravação automática](Previews/M999-Ativar.png)
 
@@ -167,7 +168,7 @@ O [menu de funções](Previews/02-Funcoes.png) segue as nove categorias do Windo
 | --- | --- |
 | Padrão, botão do mouse e DPI | Restaure a função original ou escolha um dos cinco botões, aumentar, reduzir ou alternar o DPI. Mantenha um clique esquerdo entre os cinco botões. |
 | [Disparo](Previews/02-Disparo.png) | Escolha de 1 a 255 cliques e de 10 a 255 ms. Ao salvar, intervalos de 1 a 9 ms sobem para 10 ms. O clique duplo usa 50 ms. |
-| [Teclado](Previews/02-Teclado.png) | Combine SHIFT, CTRL, ALT ou WIN com uma tecla. **None** limpa os modificadores. Há suporte a letras, números, navegação, F1 a F12, teclado numérico e pontuação. |
+| [Teclado](Previews/02-Teclado.png) | Combine SHIFT, CTRL, ALT ou WIN com uma tecla. **None** limpa os modificadores. Para atribuir **Tab** ou **Esc**, clique no campo de tecla, pressione a tecla e salve no disquete. Fora do campo, Tab navega e Esc cancela. |
 | [Escritório](Previews/02-Atalho.png) | Os 11 atalhos incluem reduzir e ampliar o zoom. O M999 distingue o Ctrl direito dos atalhos de escritório do Ctrl esquerdo do teclado. |
 | Multimídia e sistema | São 18 ações de mídia, navegador e aplicativos, além de três funções de energia. Selecionar uma função no editor é seguro. Pressionar o botão já programado pode desligar ou suspender o computador. |
 | [Macro](Previews/02-Repeticoes.png) | Escolha uma sequência e um dos cinco modos. O último permite de 1 a 255 repetições. A transferência do banco é experimental e tem uma confirmação separada. |
@@ -405,7 +406,7 @@ Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem rec
 
 **Carga indisponível após iniciar ou reconectar.** O receptor pode repetir o pedido de bateria mesmo com o ponteiro funcionando. Se o movimento parar antes da próxima tentativa, a Preview 5 pode antecipar uma consulta após cerca de sete segundos para verificar se o mouse foi colocado na base. Uma nova resposta vazia não inicia um ciclo de consultas em repouso. Se o nível continuar ausente, mova o mouse na mesa, encaixe-o na base e confira a luz de carga.
 
-**Carregando • Aguardando percentual.** No receptor de 2,4 GHz, a primeira indicação de recarga sem nível confiável inicia uma nova espera, mesmo após várias respostas vazias. As tentativas principais ocorrem após 5 segundos, mais 10 segundos e até seis intervalos de 20 segundos. A versão 3.0.1 também consulta entre esses prazos, aproximadamente a cada cinco segundos, enquanto o receptor confirmar a recarga. Uma resposta vazia interrompe as consultas extras e preserva o próximo prazo. Duas respostas vazias seguidas devolvem o limite normal de três tentativas. Zeros repetidos não renovam a espera. Assim que o receptor informa o percentual, a bandeja mostra o nível e o horário da resposta.
+**Carregando • Aguardando percentual.** No receptor de 2,4 GHz, a primeira indicação de recarga sem nível confiável inicia uma nova espera, mesmo após várias respostas vazias. As tentativas principais ocorrem após 5 segundos, mais 10 segundos e até seis intervalos de 20 segundos. Desde a versão 3.0.1, o app também consulta entre esses prazos, aproximadamente a cada cinco segundos, enquanto o receptor confirmar a recarga. Uma resposta vazia interrompe as consultas extras e preserva o próximo prazo. Duas respostas vazias seguidas devolvem o limite normal de três tentativas. Zeros repetidos não renovam a espera. Assim que o receptor informa o percentual, a bandeja mostra o nível e o horário da resposta.
 
 **Teste físico da troca no CachyOS com KDE.** O M999 informou **94% • Carregando** pelo cabo. Após recolocar o cabo na base, a bandeja mostrou **98% • Sem recarga** cerca de 1,3 segundo após a detecção do receptor 0104. Uma consulta independente confirmou o percentual. O mouse ficou ligado, sem F7, e o aplicativo continuou no mesmo processo. Os 213 bytes do perfil e dos botões permaneceram iguais. Neste ciclo, a resposta chegou na primeira consulta. A recuperação após várias respostas vazias foi verificada em simulação.
 

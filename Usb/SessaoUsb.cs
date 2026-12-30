@@ -32,6 +32,8 @@ public sealed class SessaoUsb
 
     internal EstadoPorta VerificarPorta(DispositivoUsb alvo) => VerificarPorta(alvo, Monitor.Visiveis);
     internal bool Reconhece(DispositivoUsb alvo) => VerificarPorta(alvo) == EstadoPorta.Pronta;
+    internal bool PodeAtivar(DispositivoUsb alvo, bool exigirVinculo) =>
+        VerificarPorta(alvo, Monitor.Visiveis, exigirVinculo) == EstadoPorta.Pronta;
 
     // O receptor pode continuar conectado com o mouse dormindo. Só o aumento
     // entre duas amostras passivas da mesma conexão sugere uso recente.
@@ -100,10 +102,11 @@ public sealed class SessaoUsb
 
     // O link do udev pode aparecer antes da permissão da sessão do KDE.
     // A bandeja distingue as duas etapas. Só Pronta autoriza o acesso automático.
-    private EstadoPorta VerificarPorta(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados)
+    private EstadoPorta VerificarPorta(DispositivoUsb alvo, IReadOnlyList<DispositivoUsb> encontrados,
+        bool exigirVinculo = true)
     {
         if (encontrados is not [var atual] || !HidLinux.MesmoMouse(alvo, encontrados) ||
-            HidLinux.Preparar(atual) is not { Interface: "01" } canal || !PortaVinculada(canal))
+            HidLinux.Preparar(atual) is not { Interface: "01" } canal || (exigirVinculo && !PortaVinculada(canal)))
             return EstadoPorta.SemVinculo;
         var acesso = atual.Interfaces.Single(i => i.Numero == "01").Acessos;
         return acesso?.Any(a => a.No == canal.No && a.Leitura == true && a.Escrita == true) == true

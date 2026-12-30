@@ -20,9 +20,9 @@ cd M999
 sudo make install
 ```
 
-Open **M999 Ultra 3.0.1** from the application menu or run `m999` without sudo. The installer sets up [USB access](../GUIA.md#acesso-usb-automático) for the active local session. If access is denied, reconnect the cable or receiver.
+Open **M999 Ultra 3.0.2** from the application menu or run `m999` without sudo. The installer sets up [USB access](../GUIA.md#acesso-usb-automático) for the active local session. If access is denied, reconnect the cable or receiver.
 
-To load the current profile, press **F8**, select **Read mouse** and confirm the device. [Auto-save to mouse](../GUIA.md#gravação-automática-e-memória-do-mouse) requires separate approval.
+To [save future edits to the mouse](../GUIA.md#gravação-automática-e-memória-do-mouse), press **F8**, select **Auto-save to mouse**, check the device and click **Confirm and enable**. The app reads the current settings first. To read the profile without enabling auto-save, select **Read mouse**.
 
 ## Uninstall
 
@@ -34,7 +34,7 @@ sudo make uninstall
 
 Reconnect the USB device to clear permissions for the current connection. Your profiles and macros stay on your computer.
 
-[Build and test](../GUIA.md#compilar-e-testar) · [Hardware tests](VALIDACAO-3.0.md#versão-301) · [Report a bug](https://github.com/Kauanribeiro015/M999/issues/new)
+[Build and test](../GUIA.md#compilar-e-testar) · [Hardware tests](VALIDACAO-3.0.md#versão-302) · [Report a bug](https://github.com/Kauanribeiro015/M999/issues/new)
 
 ## License
 

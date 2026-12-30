@@ -7,6 +7,9 @@ namespace M999;
 
 public partial class MainWindow
 {
+    // A autorização de macros e a escolha da bateria valem só nesta sessão.
+    readonly record struct AutorizacaoAutomatica(bool Macros, bool Bateria, bool PelaPorta);
+
     EdicoesMouse? automatico;
     Profile? proximoPerfil;
     Button? chaveAutomatica;
@@ -62,10 +65,8 @@ public partial class MainWindow
                 Modal.IsVisible || Choices.IsVisible || recording) return;
 
             perfilLido = new(alvo, dados, DateTime.Now);
-            iniciouPelaPorta = true;
-            atualizarCarga = true;
             // O consentimento salvo cobre somente ajustes. Macros exigem a caixa separada.
-            IniciarComLeitura(alvo, dados, false);
+            IniciarComLeitura(alvo, dados, new AutorizacaoAutomatica(Macros: false, Bateria: true, PelaPorta: true));
             if (automatico != null)
                 Console.WriteLine($"M999 • Perfil lido na porta vinculada ({alvo.VidPid}). Gravação automática ativa sem envio de macros.");
         }
@@ -246,27 +247,40 @@ public partial class MainWindow
         bool receptor = HidLinux.ReceptorApto(alvo);
         string modo = receptor ? "2.4 GHz" : T("USB cable", "Cabo USB");
         Put(painel, $"M999 Ultra    •    {modo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 24, 55, 595, 24);
-        Put(painel, T("After the initial read, editing or selecting a profile updates the mouse.",
-            "Após a leitura inicial, editar ou selecionar um perfil atualiza o mouse."), 24, 86, 593, 24);
-        Put(painel, T("Approved macros follow their profiles until you pause or disconnect.",
-            "Macros autorizadas acompanham o perfil até pausar ou desconectar."), 24, 110, 593, 24);
+        Put(painel, T("Confirm this is your M999. The app will read its settings first.",
+            "Confirme que este é seu M999. O aplicativo vai ler os ajustes primeiro."), 24, 86, 593, 24);
+        Put(painel, T("After that, edits and profile changes are saved to the mouse.",
+            "Depois, o mouse receberá suas edições e trocas de perfil."), 24, 110, 593, 24);
+        bool vinculada = sessao.Reconhece(alvo);
+        bool pelaPorta = vinculada && Data.AutoConnect;
+        var lembrar = Check(vinculada
+            ? T("Auto-save settings on future connections to linked ports.",
+                "Ativar ao conectar em portas vinculadas (somente ajustes).")
+            : T("Auto-save on reconnection (link this USB port first).",
+                "Ativar ao reconectar (vincule esta porta USB primeiro)."),
+            pelaPorta, valor => pelaPorta = valor);
+        lembrar.Name = "RememberAuto";
+        lembrar.IsEnabled = vinculada && !Data.AutoConnect;
+        At(painel, lembrar, 24, 145, 597, 30);
         bool incluir = false, carga = true;
-        var ativar = Btn(T("Read and enable", "Ler e ativar"), () =>
+        var ativar = Btn(T("Confirm and enable", "Confirmar e ativar"), () =>
         {
+            // Não aceitar um clique de um diálogo já descartado ou de outra conexão.
+            if (confirmandoUsb != alvo || !observando || ocupadoPerfil || sessao.Ocupada) return;
             EndDialog();
-            if (!observando || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
+            if (!sessao.PodeAtivar(alvo, pelaPorta))
+            {
+                Toast(T("Check the USB port and read/write access to interface 01.",
+                    "Confira a porta USB e o acesso de leitura e escrita à interface 01."));
+                return;
+            }
             if (!Usb.Marcado(alvo)) sessao.Confirmar(MonitorUsb.Chave(alvo), true);
-            atualizarCarga = carga;
-            if (Usb.Marcado(alvo)) _ = LerAjustesAsync(alvo, false, incluir);
+            if (Usb.Marcado(alvo))
+                _ = LerAjustesAsync(alvo, false, new AutorizacaoAutomatica(incluir, carga, pelaPorta));
         });
         ativar.Name = "StartAuto";
-        ativar.IsEnabled = false;
-        var confirmar = Check(T("This is my M999. Save edits to it automatically.",
-            "Este é meu M999. Gravar automaticamente as edições nele."), false, valor => ativar.IsEnabled = valor);
-        confirmar.Name = "ConfirmAuto";
-        At(painel, confirmar, 24, 145, 597, 30);
-        var macros = Check(T("Also update the macro bank when I save or edit an assigned macro.",
-            "Atualizar também o banco ao salvar ou editar uma macro atribuída."), false, valor => incluir = valor);
+        var macros = Check(T("Also save assigned macros and their edits until I pause or disconnect.",
+            "Gravar também macros atribuídas e suas edições até pausar ou desconectar."), false, valor => incluir = valor);
         macros.Name = "AutoMacros";
         At(painel, macros, 24, 182, 597, 30);
         Put(painel, T("This can replace inactive macros. Previous events cannot be read from the mouse.",
@@ -347,12 +361,18 @@ public partial class MainWindow
             "Reaplicar ao voltar ao perfil até pausar ou desconectar."), 26, 166, 552, 26);
     }
 
-    void IniciarComLeitura(DispositivoUsb alvo, PerfilMouse dados, bool? incluir)
+    void IniciarComLeitura(DispositivoUsb alvo, PerfilMouse dados, AutorizacaoAutomatica? autorizacao)
     {
-        var copia = incluir == true ? BancoEnviado.Buscar(store.DirectoryPath, dados) : null;
+        var copia = autorizacao is { Macros: true } ? BancoEnviado.Buscar(store.DirectoryPath, dados) : null;
         void Usar(BancoEnviado? fonte)
         {
             if (!observando || !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
+            // A porta pode mudar durante a leitura ou enquanto a cópia das macros está em revisão.
+            if (autorizacao is { } pedido && !sessao.PodeAtivar(alvo, pedido.PelaPorta))
+            {
+                Toast(T("USB access changed. Confirm again.", "O acesso USB mudou. Confirme novamente."));
+                return;
+            }
             var lido = fonte?.Associar(P) ?? dados.Carregar(P);
             if (!Store.Export(P).AsSpan().SequenceEqual(Store.Export(lido)))
             {
@@ -365,13 +385,25 @@ public partial class MainWindow
                 macroIndex = rowIndex = -1;
                 SelectedKey = null;
             }
-            if (incluir.HasValue)
-                automatico = new(P, dados, incluir.Value, fonte);
+            if (autorizacao is { } permitir)
+            {
+                automatico = new(P, dados, permitir.Macros, fonte);
+                iniciouPelaPorta = permitir.PelaPorta;
+                atualizarCarga = permitir.Bateria;
+            }
             Draw();
             if (fonte != null) Toast(T("Macro events from the local copy.", "Eventos das macros carregados da cópia local."));
             else if (!iniciouPelaPorta && !dados.BotoesConhecidos) Toast(T("Settings loaded. Device-only assignments preserved.",
                 "Ajustes carregados. Funções exclusivas do mouse foram preservadas."));
-            Save();
+            // Só lembrar depois de conferir o perfil. Cancelar ou falhar não autoriza reconexões.
+            bool lembrar = autorizacao is { PelaPorta: true } && !Data.AutoConnect;
+            if (lembrar) Data.AutoConnect = true;
+            if (!Save())
+            {
+                if (lembrar) Data.AutoConnect = false;
+                return;
+            }
+            if (iniciouPelaPorta) conexaoAtendida = MonitorUsb.Chave(alvo);
             if (automatico != null && atualizarCarga)
                 Dispatcher.UIThread.Post(() => _ = CargaAutomaticaAsync());
         }

@@ -76,9 +76,10 @@ static partial class TestesConexao
             check(loja.Data.Selected.Active == 3 && mouse.Dados[12] == 1, "USB direto • sem ativar só muda a cópia local");
             Clicar(tela, 300, 87);
             check(modal.IsVisible && modal.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "AutoBattery").IsChecked == true &&
-                !modal.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StartAuto").IsEnabled,
-                "USB direto • a ativação exige autorização e oferece atualização da bateria");
-            Clicar(tela, 220, 296);
+                modal.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StartAuto").IsEnabled &&
+                !modal.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "RememberAuto").IsEnabled &&
+                mouse.Comandos.Count == 26 && bateria == 0,
+                "USB direto • a leitura anterior não autoriza gravações nem vincula o cabo");
             Clicar(tela, 720, 466);
             check(Esperar(() => !modal.IsVisible && Confere(800) && sessao.Monitor.Ativo?.BateriaCabo?.Percentual == 86 &&
                 tela.EstadoBandeja.Contains("86% • Carregando")) && bateria == 1 && mouse.Escritas == 0,

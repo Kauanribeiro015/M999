@@ -346,7 +346,6 @@ static partial class TestesConexao
             // Interromper a sessão descarta as permissões, inclusive a do perfil anterior.
             Tocar("AutoMouse");
             Tocar("AutoMouse");
-            Tocar("ConfirmAuto");
             Tocar("AutoBattery");
             Tocar("StartAuto");
             check(Esperar(() => sessao.Monitor.Marcado(alvo) && Acabou()), "reinicia a sessão sem herdar autorizações");

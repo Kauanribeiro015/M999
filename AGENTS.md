@@ -1,4 +1,4 @@
-# King Ultra M999 • 3.0.1
+# King Ultra M999 • 3.0.2
 
 O M999 Ultra é um aplicativo independente em C# com Avalonia e .NET 10. Responda de forma direta em português do Brasil. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
 
@@ -9,6 +9,8 @@ Reproduza no Linux a aparência **e o comportamento** do aplicativo original da 
 Ao retomar em outra sessão, leia [CONTINUAR.md](CONTINUAR.md), a [validação da 3.0](docs/VALIDACAO-3.0.md), os [resultados da Preview 6](docs/VALIDACAO-PREVIEW-6.md) e os [testes físicos da Preview 5](docs/VALIDACAO-PREVIEW-5.md). Use o código e os testes do repositório mesmo sem acesso à conversa anterior. A [comparação no Wine](docs/VALIDACAO-PREVIEW-6.md#comparação-lado-a-lado) cobriu as quatro abas sem acesso ao USB. Na 3.0, o original rodou no Wine com um receptor virtual que reproduziu as respostas do M999. REC/STOP e troca de perfil foram comparados nessa bancada. Ainda falta a comparação direta com o mouse físico no Windows nativo. A pedido do usuário, a retomada da suspensão do PC e o Bluetooth ficam pendentes. Mantenha o bloqueio de suspensão da BC-250.
 
 ## Ponto em que paramos
+
+- Na [3.0.2](docs/VALIDACAO-3.0.md#versão-302), o campo de atalhos captura Tab e Esc. A confirmação explícita em **F8 → Gravar no mouse automaticamente → Confirmar e ativar** vale para a conexão atual. Lembrar a ativação exige o vínculo udev, acesso à interface 01 e leitura validada. O F7 e a leitura manual permanecem independentes. Veja [atalhos](Tests/Atalhos302.cs) e [autorização](Tests/Autorizacao.cs).
 
 - A [3.0.1](docs/VALIDACAO-3.0.md#versão-301) atualiza a leitura da bateria na base, o fechamento com gravação pendente, a abertura de instância única, os arquivos de perfis e macros e a recuperação do instalador. Consulte a [suíte automatizada](.github/workflows/testes.yml) e os resultados no CachyOS.
 

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=M999 Ultra 3.0.1
+Name=M999 Ultra 3.0.2
 Comment=Configure the King Ultra M999 over USB or 2.4 GHz
 Comment[pt_BR]=Configure o King Ultra M999 por USB ou 2,4 GHz
 Exec=/usr/local/bin/m999

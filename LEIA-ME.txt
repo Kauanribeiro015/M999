@@ -1,4 +1,4 @@
-KING ULTRA M999 • 3.0.1 • Linux x86-64
+KING ULTRA M999 • 3.0.2 • Linux x86-64
 Aplicativo independente para configurar o Redragon King Ultra M999 no Linux.
 Nas versões anteriores, a leitura da bateria foi testada no CachyOS com o receptor
 Telink 320f:226f e o cabo USB EVISION 320f:22a4, ambos na revisão 0104.
@@ -44,6 +44,8 @@ os rascunhos e a gravação automática. Com as ferramentas visíveis,
 a engrenagem dá acesso ao diagnóstico USB e às opções de conexão.
 O disquete salva a atribuição e, com o envio automático ativo, também
 a grava no mouse. F7 continua disponível para consultar a bateria.
+Para atribuir Tab ou Esc a um botão, selecione a função de teclado,
+clique no campo de tecla, pressione a tecla e salve no disquete.
 
 INICIAR COM O KDE
 
@@ -79,12 +81,13 @@ TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
    Se aparecer Gravação automática • Pausar, prossiga para o passo 4.
    Caso contrário, clique em Auto-save to mouse (Gravar no mouse
    automaticamente) na parte superior.
-3. Confira o receptor e a porta. Marque a confirmação do seu M999.
-   Para gravar as macros, marque a segunda caixa. Isso pode substituir
-   eventos inativos que o aplicativo não consegue ler. A terceira caixa
-   permite atualizar a bateria em uso, inclusive na bandeja.
-   Selecione Read and enable (Ler e ativar). O perfil local anterior
-   é preservado. A ativação começa lendo o mouse, sem regravar dados.
+3. Confira o receptor e a porta. Se for seu M999, clique em
+   Confirm and enable (Confirmar e ativar). O aplicativo lê o mouse,
+   preserva seu perfil local e atualiza a bateria na bandeja.
+   Se já vinculou a porta, você pode marcar a primeira caixa antes de
+   confirmar para ativar os ajustes nas próximas conexões vinculadas.
+   Só marque a segunda caixa se também quiser gravar macros nesta sessão.
+   Isso pode substituir eventos inativos que o aplicativo não consegue ler.
 4. O percentual aparece no topo. Passe o ponteiro sobre o ícone para
    ver o horário e o estado de recarga. Clique nele ou aperte F7 para
    consultar novamente. Cada leitura vale por dois minutos. Se o receptor
@@ -208,7 +211,7 @@ conectar conforme a seção Iniciar com o KDE. A regra do receptor é separada.
 
 Para liberar só até retirar o cabo, use ./permitir-receptor.sh --cabo.
 Nesse caso, ative a sessão em F8 → Gravar no mouse automaticamente.
-Confirme o mouse e clique em Ler e ativar. O envio de macros é opcional.
+Confira a porta e clique em Confirmar e ativar. O envio de macros é opcional.
 
 Com a gravação ativa, edite o nível de DPI em Outros ajustes e pressione
 Enter. O F8 mostra o último valor conferido em No mouse. O programa lê
@@ -387,9 +390,9 @@ Para ver os dispositivos no terminal sem abrir janela, use ./M999 --listar-usb.
 
 INSTALAÇÃO OPCIONAL
 
-Execute ./instalar.sh como usuário comum. Procure M999 Ultra 3.0.1
+Execute ./instalar.sh como usuário comum. Procure M999 Ultra 3.0.2
 no menu. A instalação local fica em ~/.local/opt/m999-preview3.
-A 3.0.1 mantém a pasta ~/.config/M999-Preview3/ e o atalho das versões anteriores.
+A 3.0.2 mantém a pasta ~/.config/M999-Preview3/ e o atalho das versões anteriores.
 Antes de reinstalar, encerre o app inclusive na bandeja e execute
 ./remover.sh da versão instalada. Esse script preserva os perfis e as
 macros, mas remove a entrada de login gerenciada. Após reinstalar,

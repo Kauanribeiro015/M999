@@ -13,6 +13,7 @@ static partial class TestesConexao
         int consultas = 0;
         var sessao = new SessaoUsb(() => [radio])
         {
+            PortaVinculada = _ => false,
             TesteDePerfil = m.Trocar,
             TransporteDeTeste = (_, _) =>
             {
@@ -55,17 +56,16 @@ static partial class TestesConexao
             F8(tela);
             check(Obter("AutoMouse").IsEffectivelyVisible && extra.IsVisible, "F8 mostra botão e lateral juntos");
             Tocar("AutoMouse");
-            check(modal.IsVisible && !Obter("StartAuto").IsEnabled && m.Comandos.Count == 0 && consultas == 0,
+            check(modal.IsVisible && Obter("StartAuto").IsEnabled && m.Comandos.Count == 0 && consultas == 0,
                 "tela auto • sem aceite não lê nem grava");
-            Tocar("ConfirmAuto");
-            check(Obter("StartAuto").IsEnabled && ((CheckBox)Obter("AutoMacros")).IsChecked == false,
-                "tela auto • banco tem autorização separada");
-            Tocar("AutoMacros");
+            check(Obter("RememberAuto") is CheckBox { IsChecked: false, IsEnabled: false } &&
+                ((CheckBox)Obter("AutoMacros")).IsChecked == false,
+                "tela auto • porta sem vínculo só permite esta sessão e macros começam desligadas");
             Captura(tela, fotos, "M999-Ativar");
-            Tocar("AutoMacros");
             Tocar("StartAuto");
             check(Esperar(() => consultas == 1 && sessao.Monitor.Ativo?.Percentual == 78 && !modal.IsVisible) &&
-                loja.Data.Selected.Rate == 1000 && loja.Data.Profiles[0].Rate == 125 && m.Escritas == 0,
+                loja.Data.Selected.Rate == 1000 && loja.Data.Profiles[0].Rate == 125 && m.Escritas == 0 &&
+                !new Store(loja.DirectoryPath).Data.AutoConnect,
                 "tela auto • ativação lê bateria e perfil sem enviar o perfil local");
             Clicar(tela, 115, 261);
             Captura(tela, fotos, "M999-Automatico");
@@ -121,7 +121,6 @@ static partial class TestesConexao
             Clicar(tela, 300, 580);
             check(loja.Data.Selected.Rate == 1000 && m.Dados[11] == 1, "tela auto • pausar mantém edição local");
             Tocar("AutoMouse");
-            Tocar("ConfirmAuto");
             Tocar("AutoMacros");
             Tocar("AutoBattery");
             Tocar("StartAuto");

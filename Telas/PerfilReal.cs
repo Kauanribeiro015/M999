@@ -66,7 +66,7 @@ public partial class MainWindow
         };
     }
 
-    private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar, bool? incluirMacros = null)
+    private async Task LerAjustesAsync(DispositivoUsb alvo, bool comparar, AutorizacaoAutomatica? autorizacao = null)
     {
         if (ocupadoPerfil || !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
         ocupadoPerfil = true;
@@ -76,7 +76,8 @@ public partial class MainWindow
         modalCleanup = janela.Cancel;
         try
         {
-            var dados = await sessao.PerfilAsync(alvo, janela.Token);
+            var dados = await sessao.PerfilAsync(alvo, janela.Token,
+                exigirVinculo: autorizacao is { PelaPorta: true });
             if (janela.IsCancellationRequested || !observando) return;
             modalCleanup = null;
             EndDialog();
@@ -88,7 +89,7 @@ public partial class MainWindow
                 return;
             }
 
-            IniciarComLeitura(alvo, dados, incluirMacros);
+            IniciarComLeitura(alvo, dados, autorizacao);
         }
         catch (OperationCanceledException)
         {

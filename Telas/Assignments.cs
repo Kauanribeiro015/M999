@@ -296,7 +296,7 @@ public partial class MainWindow
         }
         campo.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key is Key.Escape or Key.Tab) return;
+            // Com o foco neste campo, Tab e Esc fazem parte do atalho.
             e.Handled = true;
             if (e.Key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift
                 or Key.RightShift or Key.LWin or Key.RWin or Key.None) return;
