@@ -1,6 +1,6 @@
 # King Ultra M999 • 3.0 estável
 
-Este é um projeto independente em C# com Avalonia e .NET 10. Converse em português do Brasil, com respostas diretas e sem aula de C# a menos que seja solicitada. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
+O M999 Ultra é um aplicativo independente em C# com Avalonia e .NET 10. Responda de forma direta em português do Brasil. Mantenha o projeto dedicado ao Redragon King Ultra M999 e preserve o visual das quatro abas. Consulte o README.md para a apresentação, o GUIA.md para os procedimentos e o LEIA-ME.txt para o pacote portátil.
 
 ## Preferência permanente do projeto
 

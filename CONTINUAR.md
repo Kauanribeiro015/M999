@@ -22,9 +22,11 @@
 
 Para usar a [versão portátil](LEIA-ME.txt), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
 
-## Mensagem para abrir uma nova sessão
+## Antes de iniciar o desenvolvimento
 
-> Continue o M999 Ultra 3.0 no Linux. Leia AGENTS.md, README.md, CONTINUAR.md e docs/VALIDACAO-3.0.md. Confira a branch e as alterações locais. Preserve o visual da Redragon e as ferramentas Linux no F8. Repita os testes sem o mouse antes de qualquer ensaio físico. Diferencie o receptor virtual usado no Wine dos ensaios reais em Linux. Qualquer gravação física precisa de um plano combinado de teste e restauração. A suspensão da BC-250 e o Bluetooth ficaram pendentes a pedido do usuário. Converse em português do Brasil, sem aula de C#. Mantenha o repositório privado.
+Confira a branch e as alterações locais. Consulte as [orientações do projeto](AGENTS.md) e a [validação da versão 3.0](docs/VALIDACAO-3.0.md). Preserve a interface original e mantenha as ferramentas do Linux no F8.
+
+Execute a suíte sem o mouse antes dos testes físicos. Registre separadamente os resultados do receptor virtual no Wine e do M999 conectado ao Linux. Antes de gravar no dispositivo, combine o procedimento de teste e a restauração dos ajustes. A suspensão da BC-250 e o Bluetooth continuam pendentes. Mantenha o repositório privado.
 
 ## Histórico da Preview 6
 

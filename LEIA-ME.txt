@@ -1,7 +1,7 @@
 KING ULTRA M999 • 3.0 estável • Linux x86-64
-Projeto independente em C# para uso local e estudo. A leitura da bateria
-foi testada no CachyOS com o receptor Telink 320f:226f e com o cabo USB
-direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
+Aplicativo independente para configurar o Redragon King Ultra M999 no Linux.
+A leitura da bateria foi testada no CachyOS com o receptor Telink 320f:226f
+e com o cabo USB direto no mouse EVISION 320f:22a4, ambos na revisão 0104.
 Os perfis ficam no PC. O envio de ajustes ao mouse é experimental.
 
 USAR O MOUSE REAL

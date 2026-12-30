@@ -505,4 +505,4 @@ Para testar o perfil padrão da Redragon, defina `M999_TESTE_PADRAO_WINDOWS` com
 
 A suíte também aceita um relatório de um aparelho incompatível para testar o filtro. Defina a variável `M999_TESTE_EXCLUIDO` com o caminho de um relatório contendo uma etapa e execute os testes. Essa amostra é opcional e não acompanha o projeto.
 
-As marcas e as imagens do instalador fornecido para estudo pertencem aos seus respectivos titulares. Consulte a pasta Licencas para ver as licenças das bibliotecas.
+As marcas e as imagens do instalador original pertencem aos respectivos titulares. Consulte as [licenças das bibliotecas](Licencas/).
