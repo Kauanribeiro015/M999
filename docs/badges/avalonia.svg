@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="136" height="24" role="img" aria-label="Avalonia .NET 10">
+  <title>Avalonia .NET 10</title>
+  <rect width="136" height="24" rx="5" fill="#343942"/>
+  <path d="M70 0h61q5 0 5 5v14q0 5-5 5H70z" fill="#4b479b"/>
+  <g fill="white" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5" text-anchor="middle">
+    <text x="35.0" y="16">Avalonia</text>
+    <text x="103.0" y="16" font-weight="bold">.NET 10</text>
+  </g>
+</svg>

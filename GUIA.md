@@ -155,7 +155,7 @@ git switch codex/interface-m999-windows
 git pull --ff-only
 ```
 
-Para trabalhar na branch de desenvolvimento em outro computador, clone o projeto pelo GitHub Desktop ou pelo terminal. Para usar a versão da main, siga o [início rápido](README.md#como-executar).
+Para trabalhar na branch de desenvolvimento em outro computador, clone o projeto pelo GitHub Desktop ou pelo terminal. Para usar a versão da main, siga as [instruções de compilação](README.md#compilar-e-testar).
 
 ```sh
 git clone --branch codex/interface-m999-windows https://github.com/Kauanribeiro015/M999.git

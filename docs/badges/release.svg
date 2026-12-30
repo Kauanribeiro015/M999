@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116" height="24" role="img" aria-label="release v3.0.0">
+  <title>release v3.0.0</title>
+  <rect width="116" height="24" rx="5" fill="#343942"/>
+  <path d="M59 0h52q5 0 5 5v14q0 5-5 5H59z" fill="#b6172f"/>
+  <g fill="white" font-family="DejaVu Sans, Arial, sans-serif" font-size="11.5" text-anchor="middle">
+    <text x="29.5" y="16">release</text>
+    <text x="87.5" y="16" font-weight="bold">v3.0.0</text>
+  </g>
+</svg>

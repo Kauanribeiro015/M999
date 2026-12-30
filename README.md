@@ -1,89 +1,117 @@
 <h1 align="center">M999 Ultra para Linux</h1>
 
-<p align="center"><strong>3.0 estável</strong> · Linux x86-64 · USB e 2,4 GHz</p>
-
 <p align="center">
-  <a href="https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0"><strong>Baixar a versão 3.0</strong></a> ·
-  <a href="#como-executar">Como executar</a> ·
-  <a href="#perfis-e-macros">Perfis e macros</a> ·
-  <a href="#primeira-conexão">Primeira conexão</a> ·
-  <a href="#intervalos-das-macros">Testes no mouse</a> ·
-  <a href="GUIA.md">Guia completo</a>
+  Configure seu <strong>Redragon King Ultra M999</strong> pelo cabo USB ou pelo receptor de 2,4 GHz.<br>
+  Troque de perfil com um clique e acompanhe a bateria pela bandeja do KDE.
 </p>
 
-Ajuste o DPI, personalize os botões e grave macros no **Redragon King Ultra M999** pelo Linux. Troque de perfil na lista da janela e acompanhe a bateria na bandeja do KDE com o aplicativo minimizado. O aplicativo é desenvolvido em C# com Avalonia e testado no CachyOS com KDE Plasma e Wayland.
+<p align="center">
+  <a href="https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0"><img src="docs/badges/release.svg" alt="Versão estável 3.0.0"></a>
+  <a href="#compatibilidade"><img src="docs/badges/linux.svg" alt="Linux x86-64"></a>
+  <a href="#compilar-e-testar"><img src="docs/badges/avalonia.svg" alt="Avalonia e .NET 10"></a>
+</p>
 
-[![Aba Botões com o botão lateral destacado e a macro Movimento configurada para duas repetições](Previews/M999-Voltar.png)](GUIA.md#funções-dos-botões)
+<p align="center">
+  <strong><a href="https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz">Baixar para Linux</a></strong> ·
+  <a href="#como-executar">Instalação</a> ·
+  <a href="GUIA.md">Guia de uso</a> ·
+  <a href="https://github.com/Kauanribeiro015/M999/issues">Suporte</a> ·
+  <a href="docs/README.en.md">English</a>
+</p>
 
-| [Macros](GUIA.md#salvar-e-editar-macros) | [Outros ajustes](GUIA.md#dpi-do-sensor-0070) | [Desempenho](GUIA.md#recursos-locais-e-desempenho) |
-| :---: | :---: | :---: |
-| [![Editor da macro Movimento](Previews/M999-Macro-Editor.png)](Previews/M999-Macro-Editor.png) | [![Cinco níveis de DPI e quatro taxas USB](Previews/M999-Niveis.png)](Previews/M999-Niveis.png) | [![Suspensão, debounce e iluminação da base](Previews/M999-Desempenho.png)](Previews/M999-Desempenho.png) |
-| Ações, pausas e repetições | DPI e taxa de 125 a 1000 Hz | Suspensão, clique e luz da base |
+<p align="center">
+  <a href="Previews/M999-3.0-CachyOS.png"><img src="Previews/M999-3.0-CachyOS.png" width="740" alt="Janela do M999 Ultra no CachyOS com o mouse em 2,4 GHz e 95% de bateria"></a>
+  <br><sub>Versão 3.0 no CachyOS com KDE Plasma. O receptor informou 95% de bateria.</sub>
+</p>
 
-*As quatro telas mostram o simulador em português. Clique nas miniaturas para ampliar.*
+O **M999 Ultra** é um aplicativo independente que configura o mouse diretamente no Linux, sem precisar do Windows ou do Wine. Você pode, por exemplo, usar um perfil de 800 DPI para o dia a dia e outro de 1.600 DPI para jogar. Com a gravação automática ativa, a escolha na lista aplica os ajustes compatíveis ao mouse.
 
-[Ver a 3.0 em uso no CachyOS](Previews/M999-3.0-CachyOS.png) · [Baixar a comparação das quatro abas em HTML](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/Comparacao-M999-3.0.html) · [Consultar os testes](docs/VALIDACAO-3.0.md)
+| [Botões](GUIA.md#funções-dos-botões) | [Macros](GUIA.md#salvar-e-editar-macros) | [Outros ajustes](GUIA.md#dpi-do-sensor-0070) | [Desempenho](GUIA.md#recursos-locais-e-desempenho) |
+| :---: | :---: | :---: | :---: |
+| [![Atribuição de macro ao botão Voltar](Previews/M999-Voltar.png)](Previews/M999-Voltar.png) | [![Gravação de teclas e movimentos](Previews/M999-Macro-REC.png)](Previews/M999-Macro-REC.png) | [![Nível de 800 DPI ativo a 1.000 Hz](Previews/M999-Niveis.png)](Previews/M999-Niveis.png) | [![Suspensão, debounce e luz da base](Previews/M999-Desempenho.png)](Previews/M999-Desempenho.png) |
 
-## Perfis e macros
+*Clique nas miniaturas para ampliar. Os exemplos das quatro abas usam o simulador.*
 
-O aplicativo configura o M999 diretamente no Linux. O programa da Redragon para Windows é a referência de aparência e funcionamento. O uso diário dispensa o executável original.
+## Recursos
 
-A [janela principal](Previews/M999-Perfil-Parcial.png) mantém as quatro abas do original. O menu da bandeja traz **Configurações**, **Sobre** e **Sair**. A tecla **F8** mostra ou oculta as ferramentas do Linux. [Veja a comparação com o programa da Redragon](docs/VALIDACAO-3.0.md).
+- **DPI e frequência** — configure cinco níveis de sensibilidade e escolha entre 125, 250, 500 ou 1.000 Hz.
+- **Botões e macros** — atribua atalhos, grave teclas e cliques e ajuste a pausa entre as ações. As novas macros ficam disponíveis em todos os perfis, com atribuições independentes.
+- **Desempenho** — ajuste o debounce do clique, os tempos de suspensão e a iluminação da base.
+- **Perfis** — crie, duplique, importe e exporte configurações. As macros já autorizadas acompanham a troca de perfil na mesma sessão.
+- **Bateria** — veja o nível, o estado de recarga e o horário da leitura na bandeja. Fora da base, as consultas periódicas param quando o mouse sem fio entra em repouso.
 
-- **Botões** mantém a seleção em vermelho enquanto você escolhe a função. O disquete salva a atribuição. Com a gravação de ajustes ativa, você pode [autorizar o primeiro envio de uma macro](GUIA.md#salvar-e-editar-macros) nessa mesma tela.
-- **Perfis** mantém o perfil atual ao criar ou duplicar outro. Selecione o novo perfil na lista para aplicá-lo. Com a gravação automática ativa, confirmar a restauração ou a exclusão também aplica o perfil resultante.
-- **Macros** compartilha as novas sequências entre os perfis. Os botões atribuídos e as permissões de envio continuam separados. As macros antigas e importadas continuam locais. Use **+** e **OK** para criar. Clique em **REC** para gravar teclas e cliques dentro da janela. **STOP** insere os eventos e **Esc** cancela.
-- **Exportar perfil** salva um arquivo JSON completo com ajustes, macros e atribuições. **Exportar macro** sugere `.mac` quando o nome e cada passo são preservados. Nos demais casos, salva em JSON. O [guia de arquivos](GUIA.md#importar-do-windows) explica os formatos opcionais disponíveis com **F8**.
+## Compatibilidade
 
-Na [comparação da 3.0](docs/VALIDACAO-3.0.md), o executável original rodou no Wine com um receptor virtual que reproduziu respostas do M999 físico. O teste cobriu a troca de perfil e a gravação de uma macro. A validação em Windows nativo com o mouse conectado continua em aberto.
+Testado no **CachyOS x86-64 com KDE Plasma e Wayland**. Use uma conexão por vez.
 
-## Uso diário
+| Conexão do M999 | Identificação USB | Suporte na 3.0 |
+| --- | --- | --- |
+| Receptor de 2,4 GHz no PC ou na base | `320f:226f` · Telink 0104 | Bateria, perfis, botões e macros |
+| Cabo de dados direto no mouse | `320f:22a4` · EVISION 0104 | Bateria, perfis, botões e macros |
+| Bluetooth direto | — | Sem suporte |
 
-- **Perfis no mouse.** Escolha um perfil na lista para aplicar os ajustes compatíveis e as macros já autorizadas. Basta uma aprovação por perfil na mesma sessão de gravação automática. A troca pela lista funciona com o F8 oculto. Para uma macro nova ou protegida, use [F8 → Revisar botões](GUIA.md#revisar-botões-ao-trocar-de-perfil). O menu de perfis da bandeja também fica no **F8**. Ao abrir ou reconectar, o app começa lendo o mouse.
-- **Início com o KDE.** Com o [início automático configurado](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde), o M999 pode abrir direto na bandeja. Se o mouse estiver dormindo, mova o ponteiro para retomar a leitura.
-- **Bateria na bandeja.** Passe o ponteiro sobre o ícone para conferir o nível e o horário da leitura. O indicador acompanha a troca entre cabo e receptor e atualiza a cada cinco segundos aproximadamente durante o uso ou a recarga. Se aparecer **Carga indisponível** após ligar o PC, mova o mouse e encaixe-o na base. O sinal de recarga pode chegar antes do percentual. O aplicativo [confere o nível automaticamente](GUIA.md#testar-a-bateria). Em 2,4 GHz, as consultas periódicas param quando o mouse está em repouso fora da base.
-- **Recarga na base.** Se a base indicar recarga antes de informar o nível, uma resposta vazia isolada do receptor mantém a próxima tentativa. No [teste com o mouse em 2,4 GHz](docs/VALIDACAO-PREVIEW-6.md#bateria-na-base-em-24-ghz), a bandeja acompanhou a entrada e a saída da base sem precisar de F7.
-- **Intervalos das macros.** Nas novas sequências, a espera de cada linha vem depois da ação. As macros das prévias conservam os tempos originais.
+Outros modelos podem usar os mesmos identificadores. Confirme o modelo antes de autorizar a conexão. A versão 3.0 não faz pareamento nem atualiza o firmware.
 
 ## Como executar
 
-**Pacote portátil para Linux x86-64** · [Versão 3.0.0](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0)
+Baixe o [pacote Linux x86-64](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz) e seu [arquivo SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz.sha256) na mesma pasta. O pacote inclui o runtime do .NET.
 
-1. Baixe o [pacote](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz) e o [arquivo SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/M999-3.0-Linux-x64.tar.gz.sha256) na mesma pasta. O pacote já inclui o .NET.
-2. Nessa pasta, execute `sha256sum -c M999-3.0-Linux-x64.tar.gz.sha256`. Se o resultado for `OK`, extraia o pacote.
-3. Abra a pasta extraída e execute `./M999`. Para adicionar o app ao menu do KDE, execute `./instalar.sh` como usuário comum. Se já houver uma instalação, siga as [instruções de reinstalação](LEIA-ME.txt).
+Confira o download no terminal. Se a verificação falhar, baixe os arquivos novamente.
 
-[Experimentar com dados separados](GUIA.md#testar-os-exemplos) · [Continuar em outro PC ou em outra conta](CONTINUAR.md#retomar-em-outro-pc-ou-em-outra-conta)
+```bash
+sha256sum -c M999-3.0-Linux-x64.tar.gz.sha256
+```
 
-Para compilar e abrir com o **mouse real**, use **Git** e o **SDK .NET 10** no Linux x86-64. A primeira execução baixa as dependências do NuGet. Encerre outra instância do M999, inclusive na bandeja, antes de trocar de compilação.
+Com o resultado `OK`, extraia o pacote e execute o aplicativo como usuário comum.
+
+```bash
+tar -xzf M999-3.0-Linux-x64.tar.gz
+cd M999-3.0-Linux-x64
+./M999 --real
+```
+
+Para adicionar o atalho ao menu, execute `./instalar.sh` na pasta extraída. Se já instalou uma prévia, consulte as [instruções de reinstalação](LEIA-ME.txt). Os perfis ficam em `~/.config/M999-Preview3` por padrão. Esse nome foi mantido para preservar os dados entre versões.
+
+### Primeira conexão
+
+1. Conecte o receptor ou o cabo e mova o mouse. Pressione **F8** para mostrar as ferramentas do Linux.
+2. Para mudar o idioma, abra a engrenagem, entre em **Language and connection** e selecione **Português (Brasil)**.
+3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. Se aparecer **Sem acesso**, siga o [guia de permissões USB](GUIA.md#permissão-temporária). Nunca execute o aplicativo com `sudo`.
+4. Para aplicar as próximas edições, configure a [gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** de novo para ocultar as ferramentas. **F7** solicita uma leitura de bateria.
+
+[Iniciar com o KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) · [Vincular o receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) · [Configurar o cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) · [Salvar perfis](GUIA.md#backup-local)
+
+> [!IMPORTANT]
+> O envio de macros exige autorização separada e pode substituir macros inativas. O mouse permite conferir as atribuições dos botões, mas não fornece os eventos antigos. Guarde uma cópia das suas sequências antes de gravar.
+
+## Compilar e testar
+
+Use Git e o **SDK .NET 10**. A suíte usa dispositivos de teste em memória e pode rodar sem o mouse conectado.
 
 ```bash
 git clone https://github.com/Kauanribeiro015/M999.git
 cd M999
-dotnet run --project M999.csproj -- --real
+dotnet restore Tests/Tests.csproj
+dotnet build Tests/Tests.csproj --no-restore
+dotnet run --no-build --project Tests/Tests.csproj -- ./Capturas
 ```
 
-Para testar apenas a interface, o mesmo programa oferece um modo opcional com dados fictícios. Para isolar as preferências desse teste, execute em Bash
+Para explorar as quatro abas com preferências temporárias, rode o simulador em Bash.
 
 ```bash
-env XDG_CONFIG_HOME="$(mktemp -d)" dotnet run --project M999.csproj -- --simulador
+env XDG_CONFIG_HOME="$(mktemp -d)" dotnet run --no-build --project M999.csproj -- --simulador
 ```
 
-Para gerar o pacote portátil com o runtime incluído, execute `bash Linux/publicar.sh`. O script cria uma pasta e um arquivo `.tar.gz` em `Pacotes/`. Veja as [instruções do pacote](LEIA-ME.txt).
+Para usar o aparelho, encerre outra cópia aberta na bandeja e rode `dotnet run --project M999.csproj -- --real`. O comando `bash Linux/publicar.sh` gera o pacote portátil em `Pacotes/`.
 
-## Primeira conexão
-
-1. Escolha **uma conexão por vez**. Pelo cabo, ligue o mouse diretamente ao PC. Sem fio, coloque a chave em 2,4 GHz e conecte o receptor ao PC ou à base.
-2. Pressione **F8**. Na engrenagem, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Se aparecer **Sem acesso**, consulte as [permissões USB](GUIA.md#permissão-temporária). Execute o aplicativo como usuário comum.
-3. Confirme o dispositivo e use **Ler do mouse** para conferir o perfil. **F7** consulta a bateria. Para enviar as próximas edições, siga o [guia de gravação automática](GUIA.md#gravação-automática-e-memória-do-mouse). Pressione **F8** outra vez para ocultar as ferramentas.
-
-As Previews 5 e 6 foram testadas na revisão **0104** com o receptor Telink `320f:226f` e o cabo direto EVISION `320f:22a4`. Outros modelos podem compartilhar esses códigos. Esta versão não oferece conexão direta por Bluetooth, pareamento ou atualização de firmware.
+A [validação da 3.0](docs/VALIDACAO-3.0.md) registra **1.090 verificações** e a leitura do M999 físico após a instalação. A [comparação das quatro abas](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.0/Comparacao-M999-3.0.html) abre no navegador. O programa original rodou no Wine com respostas reproduzidas em um receptor virtual.
 
 ## Intervalos das macros
 
-**Troca de perfis na Preview 6.** Depois de autorizar dois perfis com a macro Movimento em Voltar, você pode alternar entre pausas de 480 e 960 ms pela lista. [Veja as medições e as condições da troca](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico). Pausar, reler o perfil manualmente, desconectar ou fechar o app encerra as autorizações.
+A [macro de teste](Exemplos/Movimento-M999.json) move o ponteiro 80 unidades à direita e espera 480 ms antes de voltar. Com uma execução, o KDE registrou 480 ms tanto pelo cabo quanto pelo receptor de 2,4 GHz.
 
-A [macro Movimento](Exemplos/Movimento-M999.json) desloca o ponteiro 80 unidades à direita e depois volta ao ponto de partida. A tabela mostra os tempos entre os movimentos recebidos no KDE Wayland com o **M999 físico**, em uma rodada de uma repetição e outra de duas.
+<details>
+<summary>Ver as medições por cabo e pelo receptor</summary>
 
 | Intervalo | Configurado | Cabo USB | Receptor 2,4 GHz |
 | --- | ---: | ---: | ---: |
@@ -94,11 +122,12 @@ A [macro Movimento](Exemplos/Movimento-M999.json) desloca o ponteiro 80 unidades
 
 Nos dois testes, a janela recebeu a pressão e a soltura de **Voltar** e **Avançar** após a restauração. A releitura confirmou os 213 bytes originais de ajustes e botões. A medição começa no primeiro movimento.
 
-> [!IMPORTANT]
-> A gravação de macros exige autorização separada e pode substituir eventos inativos que o aplicativo não consegue recuperar. Para atualizar uma macro enviada antes da correção, confira a cópia local e [salve a atribuição novamente](GUIA.md#salvar-e-editar-macros).
+[Ver o ensaio da troca automática de macros entre perfis](docs/VALIDACAO-PREVIEW-6.md#medições-no-m999-físico)
 
-## Projeto
+</details>
 
-[Guia de uso](GUIA.md) · [Iniciar com o KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde) · [Compilar e testar](GUIA.md#compilar-e-testar) · [Referências técnicas](GUIA.md#referências-técnicas) · [Licenças das bibliotecas](Licencas/)
+## Suporte e contribuições
 
-Projeto independente, sem vínculo com a Redragon. As marcas e artes pertencem aos respectivos titulares.
+Ao [relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new), informe a versão do aplicativo, a distribuição Linux, o ambiente gráfico, a conexão usada e os passos para reproduzir o erro. Remova dados pessoais de capturas e relatórios. Para contribuir com código, confira o [guia de desenvolvimento](CONTINUAR.md).
+
+Projeto independente de [Kauanribeiro015](https://github.com/Kauanribeiro015), sem vínculo oficial com a Redragon. As marcas e artes pertencem aos respectivos titulares. Consulte as [referências técnicas](GUIA.md#referências-técnicas) e as [licenças das dependências](Licencas/).
