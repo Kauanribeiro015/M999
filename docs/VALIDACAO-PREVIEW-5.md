@@ -152,7 +152,7 @@ O arquivo de teste corrigido de 28/12 se chamava `M999-3.0-preview5-Linux-x64.ta
 - No cabo, as medições completas para 125, 250, 500 e 1.000 Hz deram médias de 125,00, 250,25, 501,25 e 995,00 eventos por segundo. Duas tentativas interrompidas por desconexão ficaram fora das médias. O aparelho voltou a 800 DPI e 1.000 Hz.
 - Com o receptor, foram ensaiados frequência, suspensão, debounce, três estados da luz da base, atalhos laterais e os modos de repetição. Consulte [os resultados de desempenho](../GUIA.md#testes-da-preview-4-em-24-ghz).
 - O modo **Parar ao soltar** interrompeu as repetições em duas rodadas válidas por conexão. A edição de uma macro já atribuída alterou o intervalo de 960 para 480 ms sem vincular o botão novamente. A segunda medição deu 479,997 ms pelo cabo e 479,981 ms pelo receptor. Voltar e Avançar foram restaurados.
-- A espera do editor ocorre antes do evento. O M999 0104 executa a espera depois dele. A conversão fica em [MacrosMouse](../Core/MacrosMouse.cs). Nos ensaios com cabo e receptor, a ida e volta ficou próxima de 480 ms e o intervalo entre ciclos em 101,1 ms. Veja os [resultados das macros](../README.md#intervalos-das-macros).
+- A espera do editor ocorre antes do evento. O M999 0104 executa a espera depois dele. A conversão fica em [MacrosMouse](../Core/MacrosMouse.cs). Nos ensaios com cabo e receptor, a ida e volta ficou próxima de 480 ms e o intervalo entre ciclos em 101,1 ms. Veja os [resultados das macros](../GUIA.md#testes-da-preview-4-em-24-ghz).
 
 ## Limites da comparação com o aplicativo da Redragon
 

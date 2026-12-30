@@ -46,9 +46,27 @@ O [instalador do código-fonte](../README.md#instalação) foi acrescentado apó
 | Outra porta, HID 01 | Sem acesso | Ler e gravar | Sem acesso após desconectar e reconectar na mesma porta |
 | HID 00 nas duas portas | Sem acesso | Sem acesso | Sem acesso |
 
-Nos dois testes, o udev apresentou `M999_ULTRA=receptor` apenas na interface 01 durante a instalação. Após `sudo make uninstall`, a marca desapareceu. Na porta sem vínculo, a permissão de leitura e escrita da conexão atual persistiu até desconectar o USB. A regra para o cabo EVISION está incluída. Este ensaio físico usou o receptor.
+Nas duas portas, o udev apresentou `M999_ULTRA=receptor` apenas na interface 01 durante a instalação. Após `sudo make uninstall`, a marca desapareceu. Na porta sem vínculo, a permissão de leitura e escrita da conexão atual persistiu até desconectar o USB.
 
 O executável pessoal, os atalhos do menu e da inicialização e as duas regras manuais mantiveram as mesmas somas SHA-256. Ao retornar à porta original, o aplicativo pessoal na bandeja leu o perfil e reativou a gravação automática de ajustes sem enviar macros. A carga ficou indisponível no início. Ao colocar o mouse na base, a bandeja indicou recarga e, cerca de 100 segundos depois, mostrou **95% carregando** sem F7.
+
+### Cabo USB em outra porta
+
+No CachyOS, conectamos o M999 diretamente pelo cabo de dados a uma porta sem vínculo manual. O receptor estava desconectado. O Linux identificou o mouse como EVISION `320f:22a4`, revisão `0104`.
+
+| Etapa | HID 01 | HID 00 e 02 |
+| --- | --- | --- |
+| Antes da instalação | Sem acesso | Sem acesso |
+| Após `sudo make install` | Leitura e escrita | Sem acesso |
+| Após reconectar o cabo na mesma porta | Leitura e escrita, sem pedir senha | Sem acesso |
+| Após `sudo make uninstall`, ainda conectado | Leitura e escrita | Sem acesso |
+| Após desconectar e reconectar o cabo | Sem acesso | Sem acesso |
+
+O udev aplicou `M999_ULTRA=cabo` e `uaccess` apenas à HID 01. Confirmamos a permissão abrindo o dispositivo para leitura e escrita como usuário comum, tanto após a instalação quanto após a reconexão. Fechamos o dispositivo sem transferir dados. A regra não criou o vínculo de gravação automática `/dev/m999/cabo-0104`.
+
+A desinstalação retirou as duas marcas do udev imediatamente. A permissão da conexão atual só terminou ao desconectar o cabo. O executável pessoal, o atalho, a inicialização do KDE e os vínculos manuais permaneceram intactos.
+
+### Como verificar o instalador sem instalar no sistema
 
 Use `make test-install` sem sudo para testar instalação, atualização, conflitos e remoção em uma pasta temporária. O teste também valida a regra e, quando o udev permite, simula os eventos de conexão e alteração nas interfaces presentes. A suíte do aplicativo passou novamente nas 1.090 verificações.
 

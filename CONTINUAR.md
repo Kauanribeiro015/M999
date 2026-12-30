@@ -20,7 +20,7 @@
 4. **No novo PC**, confirme o aparelho e confira o [acesso USB automático](GUIA.md#acesso-usb-automático). Para ativar a gravação ao conectar, vincule a porta do [receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](GUIA.md#gravar-ajustes-pelo-cabo-usb) conforme a conexão. Os vínculos USB dependem da máquina e da porta. Confira também o [início no KDE](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde).
 5. **Perfis pessoais.** O repositório inclui exemplos. Se quiser levar os seus perfis e macros, use [Exportar perfil](GUIA.md#backup-local) para cada perfil, transfira os JSON por um meio privado e importe no novo PC. Pause a gravação automática antes de trocar de perfil se quiser apenas conferir os arquivos.
 
-Para usar a [versão portátil](README.md#como-executar), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
+Para usar a [versão portátil](LEIA-ME.txt), gere o pacote com `bash Linux/publicar.sh` ou baixe o [pacote da versão estável](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.0) e confira [a soma SHA-256](#como-verificar-o-pacote-da-versão-30). O arquivo publicado inclui o .NET. O script pessoal `./instalar.sh` deixa a configuração do acesso USB a cargo do usuário.
 
 ## Mensagem para abrir uma nova sessão
 

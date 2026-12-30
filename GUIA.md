@@ -36,7 +36,7 @@ Se você usou `./instalar.sh` antes, o atalho pessoal pode continuar abrindo a c
 
 O instalador adiciona a [regra do udev](Linux/71-m999-ultra.rules) em `/usr/local/lib/udev/rules.d/71-m999-ultra.rules`. A marca `uaccess` permite que os programas da sessão local ativa leiam e escrevam na interface HID **01** em qualquer porta USB. A regra confere o fabricante, o produto, os identificadores e a revisão **0104** do receptor Telink ou do cabo EVISION. No receptor, essa interface também declara funções de teclado.
 
-Conecte apenas o receptor **ou** o cabo. Execute `m999 --listar-usb` sem sudo. A linha **HID 01** deve mostrar **Ler e gravar**. Se indicar **Sem acesso**, reconecte o USB e confira novamente na sessão local do KDE. O aplicativo dispensa acesso à interface 00.
+Conecte apenas o receptor **ou** o cabo. Execute `m999 --listar-usb` sem sudo. A linha **HID 01** deve mostrar **Ler e gravar**. Se indicar **Sem acesso**, reconecte o USB e confira novamente na sessão local do KDE. As interfaces 00 e 02 podem indicar **Sem acesso**. Veja os [resultados do teste pelo cabo](docs/VALIDACAO-3.0.md#cabo-usb-em-outra-porta).
 
 Confirme o dispositivo na janela. A instalação preserva os vínculos existentes. Para **Ativar gravação ao conectar**, vincule a porta do [receptor](#vincular-a-porta-do-receptor-no-cachyos) ou do [cabo](#gravar-ajustes-pelo-cabo-usb) se ainda não o fez. O envio de macros exige autorização própria.
 
@@ -184,7 +184,7 @@ git switch codex/interface-m999-windows
 git pull --ff-only
 ```
 
-Para trabalhar na branch de desenvolvimento em outro computador, clone o projeto pelo GitHub Desktop ou pelo terminal. Para usar a versão da main, siga as [instruções de compilação](README.md#compilar-e-testar).
+Para trabalhar na branch de desenvolvimento em outro computador, clone o projeto pelo GitHub Desktop ou pelo terminal. Para usar a versão da `main`, siga as [instruções de compilação](#compilar-e-testar).
 
 ```sh
 git clone --branch codex/interface-m999-windows https://github.com/Kauanribeiro015/M999.git
@@ -237,7 +237,7 @@ O app exige duas leituras idênticas pelo cabo. Antes de gravar, compara os dado
 
 **Teste físico no CachyOS** — A janela do Avalonia foi executada fora da tela com um perfil temporário e comunicação real pelo cabo. Com F8 oculto, editar Dpi2 e pressionar Enter gravou 800 → 1600 → 800 DPI. O usuário percebeu o aumento de velocidade. A leitura independente confirmou mudança apenas nos bytes 25 e 26, com taxa de 1000 Hz, intervalo de 8 ms e botões preservados. Ao final, os 87 bytes do perfil e os 126 dos botões coincidiram com os originais.
 
-**Intervalos da macro por cabo** — No EVISION 0104, uma janela SDL3 no KDE Wayland mediu os movimentos do [exemplo](Exemplos/Movimento-M999.json) atribuído a Voltar. Com uma repetição, a volta ocorreu após 480 ms. Com duas, as voltas ocorreram 480 e 479 ms após as respectivas idas, com 101,1 ms entre ciclos. Só a contagem mudou na segunda rodada. Ao final, os 213 bytes coincidiram com a leitura inicial e a janela recebeu a pressão e a soltura de Voltar e Avançar. A sequência ficou sem vínculo. Veja a [comparação com o receptor de 2,4 GHz](README.md#intervalos-das-macros).
+**Intervalos da macro por cabo** — No EVISION 0104, uma janela SDL3 no KDE Wayland mediu os movimentos do [exemplo](Exemplos/Movimento-M999.json) atribuído a Voltar. Com uma repetição, a volta ocorreu após 480 ms. Com duas, as voltas ocorreram 480 e 479 ms após as respectivas idas, com 101,1 ms entre ciclos. Só a contagem mudou na segunda rodada. Ao final, os 213 bytes coincidiram com a leitura inicial e a janela recebeu a pressão e a soltura de Voltar e Avançar. A sequência ficou sem vínculo. Veja a [comparação com o receptor de 2,4 GHz](#testes-da-preview-4-em-24-ghz).
 
 **Teste da troca automática por cabo no CachyOS** — Na janela de teste com F8 oculto e perfis temporários, selecionar um perfil mudou o nível ativo de 800 para 1600 DPI, o intervalo do clique de 8 para 6 ms e a configuração da luz de Respiração para Fixa. O usuário percebeu o ponteiro mais rápido. A leitura pelo cabo confirmou alterações nos bytes 1, 12, 81 e 86. Selecionar o perfil anterior restaurou os 213 bytes do perfil e dos botões. O ensaio conferiu a configuração da luz na memória do mouse. O efeito visual na base não foi testado nessa etapa. No receptor de 2,4 GHz, a seleção pela bandeja do KDE também aplicou 800 → 1600 → 800 DPI. Só o nível ativo mudou e duas leituras confirmaram o retorno ao perfil inicial.
 
