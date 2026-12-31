@@ -72,6 +72,20 @@ Desmarque Ativar gravação ao conectar para
 impedir ativações futuras. A permissão da porta é separada dessa opção.
 O GUIA.md do projeto explica como instalar e retirar a regra do udev.
 
+ACOMPANHAR A BATERIA SEM GRAVAR AJUSTES
+
+Com o receptor de 2,4 GHz e acesso à interface 01, pressione F7 na
+janela principal. Confirme o receptor e clique em Monitor (Monitorar).
+A bandeja atualiza o nível e o horário durante o uso e a recarga.
+Fora da base, as consultas periódicas param em repouso e voltam com
+o movimento. Para parar, desmarque o receptor no diagnóstico USB.
+Para dispensar essa confirmação no KDE, vincule a porta do receptor
+conforme GUIA.md. Pressione F8 e clique com o botão direito na engrenagem.
+Escolha o modo Real, marque Monitorar bateria ao conectar o receptor
+à porta vinculada, Iniciar com o sistema, Iniciar minimizado e Minimizar
+para a bandeja. Deixe Ativar gravação ao conectar desmarcada e confirme
+em OK. Para interromper nos próximos logins, desmarque a opção de bateria.
+
 TESTE RÁPIDO NO CACHYOS EM 2,4 GHz
 
 1. Extraia a pasta inteira e abra o terminal dentro dela. A versão portátil

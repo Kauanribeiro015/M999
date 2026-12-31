@@ -24,14 +24,17 @@ public partial class MainWindow
     bool ecoAposRecarga;
     bool enviandoAuto;
     bool saidaPendente;
-    bool atualizarCarga;
+    // O monitor pode ser autorizado pelo F7 mesmo sem perfil lido ou fila de gravação.
+    DispositivoUsb? alvoCarga;
+    bool AtualizarCarga => alvoCarga != null;
+    bool bateriaPelaPorta;
     bool iniciouPelaPorta;
     string? conexaoAtendida;
     DateTimeOffset? proximaLeitura;
 
     void VerificarInicioAutomatico()
     {
-        if (!observando || !Data.AutoConnect || !Usb.Iniciou) return;
+        if (!observando || !(Data.AutoConnect || Data.AutoBattery) || !Usb.Iniciou) return;
         if (conexaoAtendida != null && !Usb.Visiveis.Any(d => MonitorUsb.Chave(d) == conexaoAtendida))
         {
             conexaoAtendida = null;
@@ -44,9 +47,18 @@ public partial class MainWindow
         var chave = MonitorUsb.Chave(alvo);
         if (chave == conexaoAtendida && (proximaLeitura == null || Usb.Agora() < proximaLeitura ||
             !sessao.PodeConsultarNovamente(alvo))) return;
+        if (!Data.AutoConnect && (!HidLinux.ReceptorApto(alvo) || AtualizarCarga)) return;
         if (!sessao.Reconhece(alvo)) return;
         conexaoAtendida = chave;
         proximaLeitura = null;
+        // A preferência de bateria não cria uma sessão de edição. Marque a
+        // conexão antes de notificar a janela para não iniciar duas consultas.
+        if (!Data.AutoConnect)
+        {
+            ConfigurarBateria(alvo, pelaPorta: true);
+            if (!Usb.Marcado(alvo)) sessao.Confirmar(chave, true);
+            return;
+        }
         if (!Usb.Marcado(alvo)) _ = IniciarPelaPortaAsync(alvo);
     }
 
@@ -86,7 +98,8 @@ public partial class MainWindow
         {
             if (automatico == null)
             {
-                iniciouPelaPorta = atualizarCarga = false;
+                iniciouPelaPorta = false;
+                ConfigurarBateria(null);
                 perfilLido = null;
                 if (Usb.Marcado(alvo)) sessao.Confirmar(chave, false);
             }
@@ -107,10 +120,9 @@ public partial class MainWindow
 
     async Task CargaAutomaticaAsync()
     {
-        if (!atualizarCarga || !observando || sessao.Ocupada || automatico is not { Pendente: false } ||
-            perfilLido is not { } leitura || ocupadoPerfil || consultandoBateria || Modal.IsVisible ||
-            diagnostico != null || recording || !Usb.Marcado(leitura.Alvo) ||
-            !HidLinux.MesmoMouse(leitura.Alvo, Usb.Visiveis)) return;
+        if (alvoCarga is not { } alvo || !observando || sessao.Ocupada || automatico?.Pendente == true ||
+            ocupadoPerfil || consultandoBateria || Modal.IsVisible || diagnostico != null || recording ||
+            !Usb.Marcado(alvo) || !HidLinux.MesmoMouse(alvo, Usb.Visiveis)) return;
         // A primeira leitura e a recuperação curta independem da janela.
         var agora = Usb.Agora();
         bool conferirBase = false;
@@ -127,7 +139,7 @@ public partial class MainWindow
             bool leituraNormal = falhasCarga == 0 && carga != null;
             bool tentarNaPausa = falhasCarga > 3 && !conferiuPausaSemNivel;
             conferirBase = (leituraNormal || tentarNaPausa) &&
-                sessao.PodeConsultarNovamente(leitura.Alvo, AtividadeUsb.AposPausa);
+                sessao.PodeConsultarNovamente(alvo, AtividadeUsb.AposPausa);
             // Não retomar tentativas antigas após suspensão do PC ou um diálogo longo.
             bool recuperando = RecuperandoCarga(agora, prazo);
             if (agora < prazo && !conferirBase)
@@ -142,7 +154,7 @@ public partial class MainWindow
             }
             bool naBase = carga is { Carregando: true } && !Usb.FaltaNivelUsb;
             var uso = leituraNormal ? AtividadeUsb.EmMovimento : AtividadeUsb.Recente;
-            if (!recuperando && !naBase && !conferirBase && !sessao.PodeConsultarNovamente(leitura.Alvo, uso)) return;
+            if (!recuperando && !naBase && !conferirBase && !sessao.PodeConsultarNovamente(alvo, uso)) return;
         }
         bool recargaAnterior = RecargaSemNivel;
         consultandoBateria = true;
@@ -150,48 +162,50 @@ public partial class MainWindow
         proximaCarga = agora.AddMinutes(1);
         try
         {
-            await sessao.ConsultarBateriaAsync(leitura.Alvo, CancellationToken.None, iniciouPelaPorta,
+            await sessao.ConsultarBateriaAsync(alvo, CancellationToken.None, bateriaPelaPorta,
                 aposPausa: conferirBase);
-            if (!atualizarCarga || perfilLido != leitura || !Usb.Marcado(leitura.Alvo)) return;
-
-            // Só o monitor automático repete a consulta. Uma leitura manual
-            // continua fazendo um único pedido. Nunca repetir um envio de perfil.
-            // Ao voltar do cabo o perfil pode estar pronto antes da bateria.
-            // O primeiro sinal de recarga pode chegar depois de muitos ecos.
-            // Recomece a espera só uma vez até obter um nível válido, mesmo
-            // se o receptor alternar entre ecos e zeros com sinal de recarga.
-            ecoAposRecarga = recargaAnterior && Usb.Ativo?.BateriaReceptor == null;
-            if (manterPrazo != null && Usb.FaltaNivelUsb)
-            {
-                // Não consumir nem reiniciar as oito tentativas principais.
-                proximaCarga = manterPrazo;
-                return;
-            }
-            if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
-            else if (RecargaSemNivel && !viuRecargaSemNivel)
-            {
-                viuRecargaSemNivel = true;
-                falhasCarga = 0;
-            }
-            // Fora da base, após as três tentativas iniciais, exija atividade.
-            // Dê até 15 oportunidades a cada 20 s de uso, sem prolongar o
-            // intervalo reduzido se o receptor continuar sem informar o nível.
-            const int limiteRecuperacao = 3 + 15;
-            conferiuPausaSemNivel = conferirBase && Usb.FaltaNivelUsb;
-            falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, limiteRecuperacao + 1) : 0;
-            // O eco já pode ter custado um segundo. Na recuperação do
-            // receptor, conte o intervalo a partir do envio da consulta.
-            var referencia = falhasCarga > 0 && HidLinux.ReceptorApto(leitura.Alvo) ? agora : Usb.Agora();
-            proximaCarga = referencia.AddSeconds(falhasCarga switch
-            {
-                0 => IntervaloBateriaSegundos,
-                1 => 5, 2 => 10, 3 => 20,
-                >= 4 and <= limiteRecuperacao when HidLinux.ReceptorApto(leitura.Alvo) => 20,
-                _ => 60
-            });
+            if (ReferenceEquals(alvoCarga, alvo) && Usb.Marcado(alvo))
+                AgendarProximaCarga(alvo, agora, recargaAnterior, conferirBase, manterPrazo);
         }
         catch (Exception e) { Toast(e.Message); }
         finally { TerminarConsultaBateria(); }
+    }
+
+    // O mesmo intervalo e os mesmos limites valem após F7 e após uma leitura periódica.
+    void AgendarProximaCarga(DispositivoUsb alvo, DateTimeOffset agora, bool recargaAnterior,
+        bool conferirBase = false, DateTimeOffset? manterPrazo = null)
+    {
+        // Um eco isolado não cancela a recuperação na base. Reinicie a espera
+        // pelo nível só no primeiro sinal de carga, mesmo se chegarem mais zeros.
+        ecoAposRecarga = recargaAnterior && Usb.Ativo?.BateriaReceptor == null;
+        if (manterPrazo != null && Usb.FaltaNivelUsb)
+        {
+            // Não consumir nem reiniciar as oito tentativas principais.
+            proximaCarga = manterPrazo;
+            return;
+        }
+        if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
+        else if (RecargaSemNivel && !viuRecargaSemNivel)
+        {
+            viuRecargaSemNivel = true;
+            falhasCarga = 0;
+        }
+        // Fora da base, após as três tentativas iniciais, exija atividade.
+        // Dê até 15 oportunidades a cada 20 s de uso, sem prolongar o
+        // intervalo reduzido se o receptor continuar sem informar o nível.
+        const int limiteRecuperacao = 3 + 15;
+        conferiuPausaSemNivel = conferirBase && Usb.FaltaNivelUsb;
+        falhasCarga = Usb.FaltaNivelUsb ? Math.Min(falhasCarga + 1, limiteRecuperacao + 1) : 0;
+        // O eco já pode ter custado um segundo. Na recuperação do
+        // receptor, conte o intervalo a partir do envio da consulta.
+        var referencia = falhasCarga > 0 && HidLinux.ReceptorApto(alvo) ? agora : Usb.Agora();
+        proximaCarga = referencia.AddSeconds(falhasCarga switch
+        {
+            0 => IntervaloBateriaSegundos,
+            1 => 5, 2 => 10, 3 => 20,
+            >= 4 and <= limiteRecuperacao when HidLinux.ReceptorApto(alvo) => 20,
+            _ => 60
+        });
     }
 
     void MostrarAutomatico(DispositivoUsb alvo)
@@ -389,7 +403,7 @@ public partial class MainWindow
             {
                 automatico = new(P, dados, permitir.Macros, fonte);
                 iniciouPelaPorta = permitir.PelaPorta;
-                atualizarCarga = permitir.Bateria;
+                ConfigurarBateria(permitir.Bateria ? alvo : null, permitir.PelaPorta);
             }
             Draw();
             if (fonte != null) Toast(T("Macro events from the local copy.", "Eventos das macros carregados da cópia local."));
@@ -404,7 +418,7 @@ public partial class MainWindow
                 return;
             }
             if (iniciouPelaPorta) conexaoAtendida = MonitorUsb.Chave(alvo);
-            if (automatico != null && atualizarCarga)
+            if (automatico != null && AtualizarCarga)
                 Dispatcher.UIThread.Post(() => _ = CargaAutomaticaAsync());
         }
         if (copia == null)
@@ -433,6 +447,17 @@ public partial class MainWindow
         At(painel, usar, 417, 190, 182, 34);
     }
 
+    void ConfigurarBateria(DispositivoUsb? alvo, bool pelaPorta = false)
+    {
+        alvoCarga = alvo;
+        bateriaPelaPorta = alvo != null && pelaPorta;
+        proximaCarga = null;
+        falhasCarga = 0;
+        conferiuPausaSemNivel = false;
+        viuRecargaSemNivel = false;
+        ecoAposRecarga = false;
+    }
+
     void PararAutomatico()
     {
         if (saidaPendente)
@@ -442,13 +467,8 @@ public partial class MainWindow
                 "Envio interrompido. Confira os ajustes do mouse."));
         }
         pausaEnvio.Stop();
-        proximaCarga = null;
-        falhasCarga = 0;
-        conferiuPausaSemNivel = false;
-        viuRecargaSemNivel = false;
-        ecoAposRecarga = false;
+        ConfigurarBateria(null);
         iniciouPelaPorta = false;
-        atualizarCarga = false;
         proximoPerfil = null;
         automatico = null;
         AtualizarAutomatico();

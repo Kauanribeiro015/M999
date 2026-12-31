@@ -178,8 +178,16 @@ public partial class MainWindow
         var battery = At(dialog, Input(d.Battery.ToString(), 3, true), 265, 202, 86, 30);
         var chargeBox = At(dialog, Check(T("Charging", "Carregando"), charging, v => charging = v), 375, 201, 222, 32);
         var valorReal = Put(dialog, "", 265, 202, 330, 30, 13.5);
-        var tip = Put(dialog, "", 25, 240, 570, 28, 12.5);
+        var tip = Put(dialog, T("Simulation only. No commands are sent to the device.",
+            "Apenas simulação. Nenhum comando é enviado ao mouse."), 25, 240, 570, 28, 12.5);
         tip.Foreground = Brush.Parse("#BDBDBD");
+        bool bateriaAuto = d.AutoBattery;
+        var monitorar = Check(T("Monitor battery when the receiver connects to its linked port",
+            "Monitorar bateria ao conectar o receptor à porta vinculada"), bateriaAuto, valor => bateriaAuto = valor);
+        monitorar.Name = "BatteryOnConnect";
+        ToolTip.SetTip(monitorar, T("Requires the receiver udev rule. No profile or macro transfers.",
+            "Requer a regra udev do receptor. Não transfere perfis ou macros."));
+        At(dialog, monitorar, 24, 238, 573, 32);
         void AtualizarModo()
         {
             battery.IsEnabled = battery.IsVisible = chargeBox.IsEnabled = chargeBox.IsVisible = !real;
@@ -187,7 +195,9 @@ public partial class MainWindow
             var alvo = Usb.Ativo;
             valorReal.Text = alvo != null ? MonitorUsb.Carga(alvo, d.Portuguese)
                 : !d.Real ? T("Available after confirming", "Consulta após clicar em OK") : T("Not reported", "Não informada");
-            tip.Text = real ? T("Click the battery for F7. Review changes before applying them.", "F7 consulta a bateria. Confira as alterações antes de aplicar.") : T("Simulation only. No commands are sent to the device.", "Apenas simulação. Nenhum comando é enviado ao mouse.");
+            tip.IsVisible = !real;
+            monitorar.IsVisible = real;
+            monitorar.IsEnabled = bateriaAuto || Usb.Visiveis.Any(a => HidLinux.ReceptorApto(a) && sessao.Reconhece(a));
         }
 
         Drop(dialog, labels[real ? 4 : (int)link], labels, n =>
@@ -237,6 +247,15 @@ public partial class MainWindow
             d.StartHidden = start;
             d.NotifyLow = alerts;
             d.RestoreProfile = restore;
+            if (bateriaAuto != d.AutoBattery)
+            {
+                d.AutoBattery = bateriaAuto;
+                if (!d.AutoConnect)
+                {
+                    if (!bateriaAuto && bateriaPelaPorta) ConfigurarBateria(null);
+                    conexaoAtendida = null;
+                }
+            }
             if (vincular != d.AutoConnect)
             {
                 d.AutoConnect = vincular;

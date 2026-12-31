@@ -2,6 +2,16 @@
 
 A versão estável abrange o M999 de revisão 0104 pelo receptor de 2,4 GHz ou pelo cabo USB de dados, uma conexão por vez. A referência foi o programa da Redragon fornecido pelo usuário. O aplicativo Linux funciona sem Wine no uso diário.
 
+## Bateria no login após a 3.0.2
+
+Na compilação local de 30/12/2026, o receptor Telink 0104 passou de **100% carregando** para **100% sem recarga** ao sair da base. O indicador registrou mais duas medições sem recarga enquanto o mouse estava em uso.
+
+Com o receptor vinculado à porta e a gravação de ajustes desativada, o serviço de início do KDE abriu uma instância na bandeja e nenhuma janela visível. O M999 recebeu duas leituras de **100% sem recarga** com 13 segundos de diferença, sem F7.
+
+**Após reiniciar o computador**, o KDE iniciou o M999 na bandeja 18 segundos depois do início do sistema. A interface 01 ficou acessível na porta vinculada sem nova autorização. Com o mouse fora da base, a bandeja indicou **100% sem recarga**. Ao mover o mouse, o horário da medição avançou duas vezes, com seis segundos entre as duas últimas leituras. O aplicativo manteve uma única instância, sem janela visível e sem ativar a gravação automática.
+
+Passaram 1.174 verificações, incluindo 118 de bateria na bandeja. [Os testes em memória](../Tests/BateriaBandeja.cs) cobrem permissão atrasada, perda do vínculo, revogação da confirmação e reconexão sem comandos de perfil. A regra de acesso passou nas simulações de conexão e alteração das interfaces 00 e 01.
+
 ## Versão 3.0.2
 
 [Baixar para Linux x86-64](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz) · [SHA-256](https://github.com/Kauanribeiro015/M999/releases/download/v3.0.2/M999-3.0.2-Linux-x64.tar.gz.sha256) · [Repetir os testes](../GUIA.md#compilar-e-testar)

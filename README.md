@@ -22,6 +22,8 @@ sudo make install
 
 Abra **M999 Ultra 3.0.2** pelo menu ou execute `m999` sem sudo. O instalador configura o [acesso USB](GUIA.md#acesso-usb-automático) para a sessão local ativa. Se aparecer **Sem acesso**, reconecte o cabo ou o receptor.
 
+Na versão compilada deste repositório, pressione **F7**, confirme o receptor e clique em **Monitor** para acompanhar **somente a bateria em 2,4 GHz**. Para iniciar o monitor automaticamente ao entrar no KDE, [vincule a porta do receptor](GUIA.md#vincular-a-porta-do-receptor-no-cachyos) e configure o [início na bandeja](GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde). A gravação de ajustes pode continuar desligada. Essa opção foi adicionada após o pacote portátil 3.0.2.
+
 Para [gravar as próximas edições](GUIA.md#gravação-automática-e-memória-do-mouse), pressione **F8 → Auto-save to mouse**, confira o dispositivo e clique em **Confirm and enable**. O app lê os ajustes primeiro. Para apenas consultar o perfil, use **Read mouse**.
 
 ## Desinstalação
@@ -34,7 +36,7 @@ sudo make uninstall
 
 Reconecte o USB para encerrar a permissão da conexão atual. Seus perfis e macros ficam no computador.
 
-[Compilar e testar](GUIA.md#compilar-e-testar) · [Testes de hardware](docs/VALIDACAO-3.0.md#versão-302) · [Relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new)
+[Compilar e testar](GUIA.md#compilar-e-testar) · [Testes de hardware](docs/VALIDACAO-3.0.md#bateria-no-login-após-a-302) · [Relatar um problema](https://github.com/Kauanribeiro015/M999/issues/new)
 
 ## Licença
 

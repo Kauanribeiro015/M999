@@ -16,7 +16,7 @@ public partial class MainWindow
         {
             if (consultandoBateria || ocupadoPerfil || Modal.IsVisible || recording || diagnostico != null) return;
             if (automatico?.Pendente == true) return;
-            PararAutomatico();
+            if (automatico != null) PararAutomatico();
             if (Usb.Marcado(d)) _ = LerAjustesAsync(d, comparar);
             else ConfirmarUsb(d, comparar);
         }

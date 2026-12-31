@@ -50,20 +50,20 @@ public partial class MainWindow
                 var origem = OrigemBandeja(d);
                 if (d.Percentual.HasValue || d.NivelPendente)
                     return $"{origem} • {MonitorUsb.Carga(d, Data.Portuguese)}";
-                if (atualizarCarga && Usb.UltimaCargaReceptor is { } ultima)
+                if (AtualizarCarga && Usb.UltimaCargaReceptor is { } ultima)
                     return $"{origem} • {T("Last reading", "Última leitura")} • {ultima.Percentual}% • {ultima.Hora.ToLocalTime():HH:mm}";
                 if (ocupadoPerfil && perfilLido == null)
                     return $"{origem} • {T("Reading settings…", "Lendo ajustes…")}";
-                if (consultandoBateria || (atualizarCarga && proximaCarga == null))
+                if (consultandoBateria || (AtualizarCarga && proximaCarga == null))
                     return $"{origem} • {T("Reading battery…", "Lendo bateria…")}";
-                if (atualizarCarga && proximaCarga is { } prazo && RecuperandoCarga(Usb.Agora(), prazo))
+                if (AtualizarCarga && proximaCarga is { } prazo && RecuperandoCarga(Usb.Agora(), prazo))
                     return $"{origem} • {T("Waiting for battery…", "Aguardando bateria…")}";
                 return $"{origem} • {T("Battery unknown", "Carga indisponível")}";
             }
 
             // Após uma falha de leitura a confirmação temporária é desfeita.
             // O vínculo da porta continua válido enquanto o mouse dorme.
-            if (Data.AutoConnect && Usb.Visiveis is [var alvo])
+            if ((Data.AutoConnect || Data.AutoBattery) && Usb.Visiveis is [var alvo])
             {
                 var porta = sessao.VerificarPorta(alvo);
                 if (porta == EstadoPorta.SemAcesso)
@@ -130,6 +130,19 @@ public partial class MainWindow
     {
         if (!Data.Real)
             return;
+        if (alvoCarga is { } monitorado && (!Usb.Marcado(monitorado) ||
+            !sessao.PodeAtivar(monitorado, bateriaPelaPorta)))
+        {
+            bool perdeuPorta = bateriaPelaPorta && !iniciouPelaPorta && Usb.Marcado(monitorado);
+            ConfigurarBateria(null);
+            if (perdeuPorta)
+            {
+                // Uma permissão atrasada pode voltar. A revogação explícita
+                // pelo usuário, por sua vez, vale até a próxima conexão.
+                sessao.Confirmar(MonitorUsb.Chave(monitorado), false);
+                conexaoAtendida = null;
+            }
+        }
         if (perfilLido != null && (!Usb.Marcado(perfilLido.Alvo) || !HidLinux.MesmoMouse(perfilLido.Alvo, Usb.Visiveis)
             || (iniciouPelaPorta && !sessao.Reconhece(perfilLido.Alvo))))
         {
@@ -148,7 +161,7 @@ public partial class MainWindow
         var d = Usb.Ativo;
         var estado = Usb.Estado;
         string chave = (d ?? UsbPendente) is { } alvo ? MonitorUsb.Chave(alvo) : "";
-        var historico = atualizarCarga ? Usb.UltimaCargaReceptor : null;
+        var historico = AtualizarCarga ? Usb.UltimaCargaReceptor : null;
         string marca = $"{estado}/{chave}/{d?.Percentual}/{d?.Carregando}/{historico?.Hora:O}/{Data.NotifyLow}/{Usb.Visiveis.Count}/{EstadoBandeja}";
         bool mesmoEstado = ultimaLeitura == marca;
         if (mesmoEstado && horaLeitura == d?.BateriaHid?.Hora)
@@ -197,7 +210,12 @@ public partial class MainWindow
             return;
         }
         if (Usb.Ativo is { } ativo && HidLinux.MouseApto(ativo) && Usb.Marcado(ativo))
-            _ = ConsultarPeloTopoAsync(ativo);
+        {
+            // Confirmar um perfil ou o diagnóstico não autoriza consultas periódicas.
+            if (HidLinux.ReceptorApto(ativo) && automatico == null && !AtualizarCarga)
+                ConfirmarUsb(ativo);
+            else _ = ConsultarPeloTopoAsync(ativo);
+        }
         else if (LinuxTools)
             AbrirDiagnostico();
     }
@@ -211,10 +229,17 @@ public partial class MainWindow
         modalCleanup = () => confirmandoUsb = null;
         string tipo = cabo ? T("EVISION USB cable", "EVISION por cabo") : "Telink 2,4 GHz";
         Put(painel, $"{tipo}    •    {alvo.VidPid}    •    USB {alvo.Porta}", 20, 52, 440, 24, 14);
-        Put(painel, comparar != null ? T("Read settings without changing the mouse.",
-            "Esta consulta só lê os ajustes do mouse.") : T("Confirm this USB connection for one battery reading.",
-            "Confirme a conexão para consultar a bateria uma vez."), 20, 77, 440, 23, 13);
-        var consultar = Btn(comparar != null ? T("Read mouse", "Ler do mouse") : T("Check battery", "Consultar"), () =>
+        bool monitorar = comparar == null && !cabo;
+        string detalhe = comparar != null ? T("Read settings without changing the mouse.",
+            "Esta consulta só lê os ajustes do mouse.") : monitorar
+            ? T("Refresh battery during use and charging without saving settings.",
+                "Atualizar a bateria em uso e na base sem gravar ajustes.")
+            : T("Confirm this USB connection for one battery reading.",
+                "Confirme a conexão para consultar a bateria uma vez.");
+        Put(painel, detalhe, 20, 77, 440, 23, 13);
+        string acao = comparar != null ? T("Read mouse", "Ler do mouse") :
+            monitorar ? T("Monitor", "Monitorar") : T("Check battery", "Consultar");
+        var consultar = Btn(acao, () =>
         {
             EndDialog();
             // O mouse pode ter sido desconectado com a confirmação ainda aberta.
@@ -226,7 +251,12 @@ public partial class MainWindow
             sessao.Confirmar(MonitorUsb.Chave(alvo), true);
             if (!Usb.Marcado(alvo)) return;
             if (comparar is bool revisar) _ = LerAjustesAsync(alvo, revisar);
-            else _ = ConsultarPeloTopoAsync(alvo);
+            else
+            {
+                if (monitorar && sessao.PodeAtivar(alvo, exigirVinculo: false))
+                    ConfigurarBateria(alvo);
+                _ = ConsultarPeloTopoAsync(alvo);
+            }
         });
         consultar.IsEnabled = false;
         string confirmar = cabo ? T("This is my M999 Ultra connected by cable", "Este é meu M999 Ultra ligado pelo cabo")
@@ -240,15 +270,16 @@ public partial class MainWindow
     private async Task ConsultarPeloTopoAsync(DispositivoUsb alvo)
     {
         consultandoBateria = true;
+        var inicio = Usb.Agora();
+        bool recargaAnterior = RecargaSemNivel;
         try
         {
-            string resultado = await sessao.ConsultarBateriaAsync(alvo, CancellationToken.None);
-            if (atualizarCarga && Usb.Marcado(alvo))
+            string resultado = await sessao.ConsultarBateriaAsync(alvo, CancellationToken.None, bateriaPelaPorta);
+            if (AtualizarCarga && Usb.Marcado(alvo))
             {
+                inicioUltimaConsulta = inicio;
                 falhasCarga = 0;
-                ecoAposRecarga = false;
-                if (!Usb.FaltaNivelUsb) viuRecargaSemNivel = false;
-                proximaCarga = Usb.Agora().AddSeconds(Usb.FaltaNivelUsb ? 60 : IntervaloBateriaSegundos);
+                AgendarProximaCarga(alvo, inicio, recargaAnterior);
             }
             if (observando && Usb.Marcado(alvo) && Usb.Ativo?.BateriaHid == null)
                 Toast(resultado);

@@ -150,7 +150,8 @@ public class App : Application
                 window.Opened -= Initial;
                 // Com o vínculo ativo, abrir pelo menu deve exibir a janela mesmo após sair.
                 bool login = desktop.Args?.Contains("--autostart") == true;
-                if (window.Data.StartHidden && ModoInicial == null && (login || !window.Data.AutoConnect))
+                if (window.Data.StartHidden && ModoInicial == null &&
+                    (login || !(window.Data.AutoConnect || window.Data.AutoBattery)))
                     Dispatcher.UIThread.Post(() =>
                     {
                         if (CanHide())

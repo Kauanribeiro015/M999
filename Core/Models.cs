@@ -155,6 +155,9 @@ public sealed partial class Settings
     // A autorização para enviar macros nunca é persistida com esta preferência.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool AutoConnect { get; set; }
+    // Apenas consultas no receptor da porta vinculada, sem ler ou aplicar perfis.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AutoBattery { get; set; }
     public bool RestoreProfile { get; set; } = true;
     public bool NotifyLow { get; set; } = true;
     public bool Portuguese { get; set; }

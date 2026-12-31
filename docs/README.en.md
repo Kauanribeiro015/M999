@@ -22,6 +22,8 @@ sudo make install
 
 Open **M999 Ultra 3.0.2** from the application menu or run `m999` without sudo. The installer sets up [USB access](../GUIA.md#acesso-usb-automático) for the active local session. If access is denied, reconnect the cable or receiver.
 
+In a build from this repository, press **F7**, confirm the 2.4 GHz receiver and select **Monitor** to track the battery with auto-save off. To start tracking automatically at KDE login, [link the receiver's USB port](../GUIA.md#vincular-a-porta-do-receptor-no-cachyos) and [enable tray startup](../GUIA.md#reconhecer-o-mouse-ao-entrar-no-kde). Select **Monitor battery when the receiver connects to its linked port**. This option was added after the 3.0.2 portable release.
+
 To [save future edits to the mouse](../GUIA.md#gravação-automática-e-memória-do-mouse), press **F8**, select **Auto-save to mouse**, check the device and click **Confirm and enable**. The app reads the current settings first. To read the profile without enabling auto-save, select **Read mouse**.
 
 ## Uninstall
@@ -34,7 +36,7 @@ sudo make uninstall
 
 Reconnect the USB device to clear permissions for the current connection. Your profiles and macros stay on your computer.
 
-[Build and test](../GUIA.md#compilar-e-testar) · [Hardware tests](VALIDACAO-3.0.md#versão-302) · [Report a bug](https://github.com/Kauanribeiro015/M999/issues/new)
+[Build and test](../GUIA.md#compilar-e-testar) · [Hardware tests](VALIDACAO-3.0.md#bateria-no-login-após-a-302) · [Report a bug](https://github.com/Kauanribeiro015/M999/issues/new)
 
 ## License
 

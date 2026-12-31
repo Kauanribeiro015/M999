@@ -1,9 +1,173 @@
+using Avalonia.Headless;
+using Avalonia.Input;
 using M999;
 
 static partial class TestesConexao
 {
+    static void TestarBateriaNoLogin(string temp, Action<bool, string> check)
+    {
+        var agora = DateTimeOffset.Now;
+        var radio = TestesBateria.Receptor() with { Transferencias = 100 };
+        var mouse = new MouseTeste();
+        List<DispositivoUsb> aparelhos = [radio];
+        bool vinculada = false;
+        int consultas = 0;
+        var sessao = new SessaoUsb(() => aparelhos)
+        {
+            VarreduraPeriodica = false,
+            Monitor = new MonitorUsb { Agora = () => agora },
+            PortaVinculada = _ => vinculada,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (_, _) => new CargaUsb(90 - Interlocked.Increment(ref consultas), false, agora)
+        };
+        var pasta = Path.Combine(temp, "login-bateria");
+        var loja = new Store(pasta);
+        check(!loja.Data.AutoBattery, "login • monitoração por porta desativada por padrão");
+        loja.Data.AutoBattery = loja.Data.StartHidden = loja.Data.Tray = true;
+        loja.Data.Selected.Rate = 125;
+        loja.Save();
+        loja = new Store(pasta);
+        var janela = new MainWindow(loja, sessao);
+        void Avancar(params DispositivoUsb[] lista)
+        {
+            agora = agora.AddSeconds(6);
+            aparelhos = [.. lista];
+            var tarefa = sessao.AtualizarAsync();
+            if (!Esperar(() => tarefa.IsCompleted && !sessao.Ocupada)) throw new TimeoutException();
+            tarefa.GetAwaiter().GetResult();
+            Flush();
+        }
+        janela.Show();
+        janela.Hide();
+        try
+        {
+            check(Esperar(() => sessao.Monitor.Iniciou) && loja.Data.AutoBattery && !loja.Data.AutoConnect &&
+                consultas == 0 && sessao.Monitor.Ativo == null, "login • somente bateria exige porta vinculada");
+            vinculada = true;
+            Avancar(TestesBateria.Cabo(radio));
+            Avancar(radio, radio with { Instancia = 15, Porta = "2-3" });
+            Avancar(radio with { RevisaoUsb = "0105" });
+            Avancar(radio with { Interfaces = [radio.Interfaces[0], radio.Interfaces[1] with { Acessos = [] }] });
+            check(consultas == 0 && sessao.Monitor.Ativo == null,
+                "login • aguarda receptor único, revisão correta e permissão da interface 01");
+            Avancar(radio);
+            check(consultas == 1 && janela.EstadoBandeja.Contains("89%") && !janela.IsVisible,
+                "login • a permissão atrasada inicia uma só leitura na bandeja sem F7");
+            Avancar(radio with { Transferencias = 102 });
+            Avancar(radio with { Transferencias = 152 });
+            check(consultas == 2 && janela.EstadoBandeja.Contains("88%"), "login • atividade renova a carga");
+            vinculada = false;
+            Avancar(radio);
+            check(consultas == 2 && sessao.Monitor.Ativo == null, "login • retirar o vínculo encerra a leitura");
+            vinculada = true;
+            Avancar(radio);
+            check(consultas == 3 && janela.EstadoBandeja.Contains("87%"), "login • retorno do vínculo recupera o nível");
+            sessao.Confirmar(MonitorUsb.Chave(radio), false);
+            Avancar(radio);
+            check(consultas == 3 && sessao.Monitor.Ativo == null,
+                "login • desmarcar o receptor impede nova ativação na mesma conexão");
+            Avancar();
+            Avancar(radio with { Instancia = 18 });
+            check(consultas == 4 && janela.EstadoBandeja.Contains("86%") && !janela.IsVisible &&
+                mouse.Comandos.Count == 0 && loja.Data.Selected.Rate == 125 && !loja.Data.AutoConnect,
+                "login • reconectar restaura apenas a bateria, sem comandos de perfil ou macros");
+        }
+        finally { janela.Close(); }
+    }
+
+    static void TestarBateriaSemGravacao(string temp, Action<bool, string> check)
+    {
+        var agora = DateTimeOffset.Now;
+        var radio = TestesBateria.Receptor() with { Transferencias = 100 };
+        var mouse = new MouseTeste();
+        int consultas = 0;
+        bool naBase = true, eco = false;
+        var sessao = new SessaoUsb(() => [radio])
+        {
+            VarreduraPeriodica = false,
+            Monitor = new MonitorUsb { Agora = () => agora },
+            PortaVinculada = _ => false,
+            TesteDePerfil = mouse.Trocar,
+            TransporteDeTeste = (_, _) =>
+            {
+                Interlocked.Increment(ref consultas);
+                return eco ? null : new CargaUsb(99, naBase, agora);
+            }
+        };
+        var loja = new Store(Path.Combine(temp, "bateria-sem-gravacao"));
+        loja.Data.Portuguese = true;
+        var janela = new MainWindow(loja, sessao);
+        void Avancar(int segundos, uint trafego = 0)
+        {
+            agora = agora.AddSeconds(segundos);
+            radio = radio with { Transferencias = radio.Transferencias + trafego };
+            var tarefa = sessao.AtualizarAsync();
+            if (!Esperar(() => tarefa.IsCompleted && !sessao.Ocupada)) throw new TimeoutException();
+            tarefa.GetAwaiter().GetResult();
+            Flush();
+        }
+        void F7()
+        {
+            janela.KeyPress(Key.F7, RawInputModifiers.None, PhysicalKey.None, null);
+            janela.KeyRelease(Key.F7, RawInputModifiers.None, PhysicalKey.None, null);
+            Flush();
+        }
+        janela.Show();
+        try
+        {
+            check(Esperar(() => sessao.Monitor.Estado == EstadoUsb.AConfirmar), "bateria • receptor sem vínculo");
+            F7();
+            Clicar(janela, 291, 340);
+            Avancar(10, 35);
+            check(consultas == 0, "bateria • aguarda a confirmação antes de iniciar o monitor");
+            Clicar(janela, 650, 386);
+            check(Esperar(() => !sessao.Ocupada && janela.EstadoBandeja.Contains("99% • Carregando")) &&
+                consultas == 1, "bateria • F7 confirma a base sem ativar a gravação");
+            janela.Hide();
+            naBase = false;
+            Avancar(1, 2);
+            Avancar(4, 30);
+            check(consultas == 2 && janela.EstadoBandeja.Contains("99% • Sem recarga") &&
+                sessao.Monitor.Ativo?.BateriaHid?.Hora == agora, "bateria • sair da base atualiza a bandeja sem outro F7");
+            Avancar(1, 2);
+            Avancar(3, 50);
+            check(consultas == 2, "bateria • respeita o intervalo com a janela oculta");
+            Avancar(1, 60);
+            check(consultas == 3 && sessao.Monitor.Ativo?.BateriaHid?.Hora == agora,
+                "bateria • renova a hora mesmo quando o percentual não muda");
+            Avancar(1, 2);
+            Avancar(121);
+            check(consultas == 3 && janela.EstadoBandeja.Contains("Última leitura • 99%"),
+                "bateria • em repouso distingue o histórico de uma medição nova");
+            Avancar(1, 70);
+            check(consultas == 4 && janela.EstadoBandeja.Contains("99% • Sem recarga"),
+                "bateria • volta a medir depois do repouso");
+            janela.Show();
+            eco = true;
+            F7();
+            check(Esperar(() => consultas == 5 && !sessao.Ocupada), "bateria • F7 atualiza imediatamente");
+            eco = false;
+            Avancar(1, 2);
+            Avancar(4);
+            check(consultas == 6 && janela.EstadoBandeja.Contains("99% • Sem recarga"),
+                "bateria • eco no F7 não adia a recuperação por um minuto");
+            sessao.Confirmar(MonitorUsb.Chave(radio), false);
+            Avancar(1, 2);
+            Avancar(5, 90);
+            check(consultas == 6 && !janela.EstadoBandeja.Contains('%'), "bateria • revogar encerra a monitoração");
+            radio = radio with { Instancia = radio.Instancia + 1 };
+            Avancar(1);
+            Avancar(6, 90);
+            check(consultas == 6 && sessao.Monitor.Ativo == null && !loja.Data.AutoConnect &&
+                mouse.Comandos.Count == 0, "bateria • sem comandos de perfil e sem autorização após reconectar");
+        }
+        finally { janela.Close(); }
+    }
+
     internal static void TestarBateriaBandeja(string temp, Action<bool, string> check)
     {
+        TestarBateriaNoLogin(temp, check);
+        TestarBateriaSemGravacao(temp, check);
         TestarPrimeiroNivel(temp, check);
         TestarTrocaDeFonte(temp, check);
         TestarBaseNaBandeja(temp, check);

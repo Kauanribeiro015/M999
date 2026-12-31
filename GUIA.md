@@ -76,7 +76,11 @@ Em 2,4 GHz, enquanto o receptor indicar recarga sem percentual, o M999 verifica 
 
 O receptor testado não informa um número de série. O vínculo usa a porta física, a identificação USB e a interface HID 01. Um receptor idêntico na mesma porta pode apresentar os mesmos dados. O aplicativo ainda valida o protocolo, o sensor e o perfil antes de ativar a gravação.
 
-Pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado** e **Minimizar para a bandeja**. Se já vinculou a porta, também pode marcar **Ativar gravação ao conectar**. Confirme em **OK**. A última opção depende do vínculo e do acesso à porta. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
+Pressione **F8** e clique com o botão direito na engrenagem. No modo **Real**, marque **Iniciar com o sistema**, **Iniciar minimizado** e **Minimizar para a bandeja**.
+
+Para acompanhar só a bateria, [vincule a porta do receptor](#vincular-a-porta-do-receptor-no-cachyos), marque **Monitorar bateria ao conectar o receptor à porta vinculada** e deixe **Ativar gravação ao conectar** desmarcada. Confirme em **OK**. O M999 aguarda o acesso da sessão local à interface 01 e consulta a bateria sem ler o perfil ou enviar ajustes. O monitor volta após o login ou a reconexão na mesma porta. Para desativá-lo, desmarque a opção de bateria. A regra de acesso USB permanece até ser removida.
+
+**Ativar gravação ao conectar** é uma autorização separada. Se estiver marcada, a sessão de gravação terá prioridade. Para desativá-la, desmarque a caixa mesmo com o receptor desconectado.
 
 ![Configuração da Preview 5 para iniciar na bandeja do KDE e ativar a gravação ao conectar](Previews/M999-Inicio.png)
 
@@ -84,7 +88,7 @@ Esta captura usa um receptor de teste. Na instalação real, a bateria e os ajus
 
 Em uma instalação nova, **Ativar gravação ao conectar** vem desmarcada. Se você reinstalar com os scripts do pacote, os perfis e as macros ficam salvos. Confira **Iniciar com o sistema** novamente, pois o desinstalador remove o atalho de login.
 
-Ao iniciar ou reconectar, o app lê o perfil sem gravar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual.
+Com **Ativar gravação ao conectar** marcada, o app lê o perfil ao iniciar ou reconectar. Se o mouse estiver dormindo, uma nova tentativa requer atividade no receptor e pelo menos dez segundos desde a falha. As edições posteriores usam as mesmas cópias e verificações do modo manual. O envio de macros exige permissão separada. **Pausar** interrompe a sessão atual.
 
 Na bandeja, **Lendo ajustes…** e **Lendo bateria…** indicam o andamento da conexão. Se aparecer **Aguardando o mouse**, mova o M999 na mesa. **Aguardando bateria…** indica uma nova tentativa automática. Se essas tentativas terminarem sem um nível válido, a bandeja mostra **Carga indisponível**.
 
@@ -147,7 +151,7 @@ Ao fechar o painel, pressione **F8** outra vez para esconder as ferramentas. A g
 A interface reproduz as quatro abas e os menus observados diretamente no Redragon M999 para Windows. Os controles extras do Linux ficam recolhidos ao abrir. A primeira execução usa inglês. O idioma escolhido em instalações anteriores é preservado.
 
 - **Engrenagem** abre a [tabela de versões](Previews/06-Configuracoes.png). Para mudar o idioma, pressione **F8**, abra **Language and connection**, escolha **Português (Brasil)** e confirme em **OK**. Pressione **F8** de novo para ocultar as ferramentas. A linha **MS** mostra a revisão USB disponível, como **V0104**. O aplicativo não consulta atualizações. Para ver a versão do programa, use **Sobre** na bandeja ou abra a engrenagem com o F8 ativo.
-- **F7** ou um clique na bateria pede uma leitura pela conexão confirmada. A tela fica sem percentual até receber um dado válido.
+- **F7** ou um clique na bateria abre a confirmação do receptor. **Monitorar** acompanha a bateria em 2,4 GHz mesmo com a gravação de ajustes desativada. Depois disso, F7 pede uma leitura imediata. A tela fica sem percentual até receber um dado válido.
 - **F8** mostra ou esconde os controles de gravação, **Ler do mouse**, **Aplicar no mouse** e as ferramentas de teste. A tecla preserva a aba, os rascunhos e a sessão de gravação. Com as ferramentas visíveis, a engrenagem oferece **Diagnóstico USB** e **Idioma e conexão**. O botão direito na engrenagem abre as preferências diretamente.
 - Quando o [dispositivo estiver ausente](Previews/M999-ausente.png), **OK** minimiza a janela e o monitor continua ativo. Use **F8** para acessar as ferramentas de conexão.
 - Para [criar um perfil](Previews/06-Adicionar-perfil.png), use **+** e confirme em **OK**. Copiar também pede confirmação e gera um nome disponível. Para renomear o perfil, clique no lápis, edite o nome e pressione **Enter** ou clique novamente no lápis. **Esc** cancela a edição. Abra a lista e use o botão esquerdo ou **Enter** para trocar de perfil. O clique direito não aplica uma escolha.
@@ -386,7 +390,7 @@ A imagem acima usa um receptor simulado com 68%. No teste com o M999 físico em 
 
 **Teste físico pelo cabo USB** — O M999 EVISION 0104 informou **100% • Carregando** ao abrir a janela da Preview 4, ao consultar com F7 e na atualização automática um minuto depois. O indicador USB e a bandeja mostraram o mesmo percentual. O Linux não forneceu uma medição própria. O raio reflete o sinal enviado pelo mouse. O zero provisório pelo cabo foi testado em simulação. Veja o [exemplo simulado do diagnóstico por cabo](Previews/USB-F7-Cabo.png).
 
-1. Para usar o cabo, retire o receptor e ligue o cabo de dados diretamente ao M999. Para usar 2,4 GHz, solte o cabo do mouse e conecte o receptor na base ou no PC. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme a conexão e clique em **Consultar**.
+1. Para usar o cabo, retire o receptor e ligue o cabo de dados diretamente ao M999. Para usar 2,4 GHz, solte o cabo do mouse e conecte o receptor na base ou no PC. Clique na bateria da tela principal ou aperte **F7**. Se solicitado, confirme a conexão e clique em **Monitorar** no receptor ou **Consultar** no cabo.
 2. Para ver os detalhes, abra **F8 → Engrenagem → Diagnóstico USB**. Se necessário, confirme o M999 pela caixa à esquerda. **F5** atualiza a lista. **F6** confere apenas metadados pelo kernel.
 3. Confira a linha **01**. Se ela estiver sem acesso, leia a seção de permissões antes de continuar. O acesso à linha 00 é desnecessário.
 4. Clique em **Consultar** uma vez. O percentual recebido aparece no diagnóstico e, no modo real da mesma sessão, na tela principal e na bandeja. Em 2,4 GHz, coloque o mouse na base, aguarde alguns segundos e aperte **F7** no teclado para comparar. O receptor pode repetir um valor antigo quando o mouse está inativo.
@@ -400,7 +404,9 @@ Nos testes da Preview 4, o receptor informou 88% antes da desconexão. Ao recone
 
 Na Preview 4 instalada no CachyOS, o receptor físico informou **88% • Sem recarga** e, com o mouse na base, **88% • Carregando**. O raio azul apareceu junto do percentual. A passagem direta de zero provisório para 88% na consulta automática seguinte, sem reconexão, foi reproduzida em simulação.
 
-**F7** envia um único pedido. Na sessão automática, a primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
+**Monitorar a bateria sem gravar ajustes.** Na janela principal, **F7 → Monitorar** (em inglês, **Monitor**) inicia a leitura periódica do receptor confirmado. Não exige vínculo de porta, leitura de perfil ou gravação automática. A interface 01 precisa de acesso de leitura e escrita para enviar a consulta. Mova o mouse fora da base e confira se o horário na bandeja avança mesmo quando o percentual é igual. Em repouso as consultas periódicas param e voltam com o uso. Para interromper, desmarque o receptor no diagnóstico USB. A autorização termina com a desconexão ou ao sair do programa.
+
+No diagnóstico USB, **F7** continua fazendo uma consulta avulsa. Na sessão de gravação automática, a opção de bateria dessa sessão prevalece. A primeira consulta ocorre após a leitura do perfil, inclusive ao iniciar minimizado. Uma resposta vazia pode gerar até três novas consultas de bateria em intervalos de 5, 10 e 20 segundos. O aplicativo descarta tentativas atrasadas, por exemplo após a suspensão do computador.
 
 **Ao voltar do cabo para 2,4 GHz**, deixe a chave do mouse em 2,4 GHz, conecte o receptor à porta vinculada e mova o ponteiro. O aplicativo descarta a medição do cabo e solicita o estado completo do receptor. O perfil pode ficar disponível antes da bateria. Se as três tentativas iniciais terminarem sem nível e sem sinal de recarga, o programa espera atividade do receptor. Durante o uso contínuo, tenta ler a cada 20 segundos por até 15 tentativas e depois passa a um minuto. Uma resposta válida restabelece o intervalo normal.
 

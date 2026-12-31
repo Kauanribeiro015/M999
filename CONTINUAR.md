@@ -2,6 +2,8 @@
 
 **3.0.2** · [Versão no GitHub](https://github.com/Kauanribeiro015/M999/releases/tag/v3.0.2) · [Resultados no CachyOS](docs/VALIDACAO-3.0.md#versão-302)
 
+**Após a 3.0.2.** A bateria do receptor pode ser monitorada independentemente da gravação de ajustes. Na janela principal, **F7 → Monitorar** vale para a conexão atual. A preferência `AutoBattery` usa a porta vinculada para iniciar no KDE e reconectar sem F7. Mantenha `AutoConnect` desligado para testar só a bateria. A suíte passou em 1.174 verificações. Veja o [teste após reiniciar o computador](docs/VALIDACAO-3.0.md#bateria-no-login-após-a-302) e os [testes em memória](Tests/BateriaBandeja.cs).
+
 **3.0.2.** O campo de atribuição de teclado aceita Tab e Esc. O diálogo de gravação do F8 reúne a confirmação do dispositivo e a ativação em um botão. A opção de lembrar exige uma porta vinculada e uma leitura válida. A permissão de macros dura apenas na sessão atual. Veja os [testes de atalhos](Tests/Atalhos302.cs) e de [autorização inicial](Tests/Autorizacao.cs).
 
 **Objetivo definido pelo usuário.** Reproduzir no Linux o visual e o funcionamento do aplicativo original do **Redragon King Ultra M999** para Windows. Manter o uso diário fiel ao original, sem acrescentar controles ou etapas visíveis por iniciativa própria. As ferramentas específicas do Linux ficam no **F8**. A comunicação entre os dois aplicativos é opcional. Veja a [orientação para as próximas sessões](AGENTS.md#preferência-permanente-do-projeto).
